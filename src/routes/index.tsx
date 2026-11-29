@@ -1,12 +1,14 @@
 // @refresh reset
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { TodayTodoListSheet } from "@/components/library/TodayTodoListSheet";
+import { ForestFocusGoalCard } from "@/components/library/ForestFocusGoalCard";
 import { fetchDailyFocusTime, fetchStudyTodos, fetchUserBuddies } from "@/lib/library";
 import { fetchProfile } from "@/lib/profile";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { BookOpenCheck, Bookmark, CircleAlert, History, Clock, Flame, PlayCircle } from "lucide-react";
+import { BookOpenCheck, Bookmark, CircleAlert, History, Clock, Flame, PlayCircle, Sparkles } from "lucide-react";
+import { openElixirAI } from "@/components/qbank/ElixirAI";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BlitzCard, BlitzRankLine } from "@/components/qbank/Blitz";
@@ -301,12 +303,13 @@ function Index() {
           </>
         ) : (
           <>
-                        {/* Home Greeting & 3 Slim Inline Action Pills */}
-            <div className="mb-5">
+                        {/* Home Greeting & Prominent Forest-Style Focus Goal Hero Module */}
+            <div className="mb-5 space-y-3">
               <h1 className="font-display text-2xl sm:text-3xl text-primary">
                 Hi, {firstName}
               </h1>
 
+<<<<<<< ours
               <div className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                 {/* Pill 1: Focus Timer (High-contrast in Light and Dark mode) */}
                 <button
@@ -317,8 +320,18 @@ function Index() {
                   <span className="text-[#082428] dark:text-[#E5B95C]">⏱</span>
                   <span>{focusHrs} / {goalHrs}h</span>
                 </button>
+=======
+              {/* Prominent Forest-Style Focus Goal Module */}
+              <ForestFocusGoalCard
+                focusHrs={focusHrs}
+                goalHrs={goalHrs}
+                onOpenSanctuary={openOverlay}
+              />
+>>>>>>> theirs
 
-                {/* Pill 2: Today's To Do List */}
+              {/* Action Pills Row: Tasks, Study Together, Elixir AI, and Homies Live */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                {/* Pill 1: Today's To Do List */}
                 <button
                   type="button"
                   onClick={() => setTodoSheetOpen(true)}
@@ -328,7 +341,11 @@ function Index() {
                   <span>{pendingTasks} Tasks</span>
                 </button>
 
+<<<<<<< ours
                 {/* Pill 3: Study Together (Navigates directly to Study Rooms) */}
+=======
+                {/* Pill 2: Study Together (Navigates directly to Study Rooms) */}
+>>>>>>> theirs
                 <Link
                   to="/homies"
                   search={{ tab: "rooms" }}
@@ -337,10 +354,25 @@ function Index() {
                   <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-[#E5B95C]" />
                   <span>Study Together</span>
                 </Link>
+<<<<<<< ours
               </div>
 
               {/* Row 2: Homies Live status pill */}
               <div className="mt-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+=======
+
+                {/* Pill 3: Elixir AI (Ask Your Doubt) */}
+                <button
+                  type="button"
+                  onClick={openElixirAI}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#013c44] to-[#082428] dark:from-[#43a9af]/25 dark:to-[#4ba09f]/25 text-[#f1fbfd] dark:text-[#43a9af] border border-[#43a9af]/50 hover:border-[#43a9af] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#43a9af] shrink-0" />
+                  <span>Elixir AI</span>
+                </button>
+
+                {/* Pill 4: Homies Live status pill */}
+>>>>>>> theirs
                 <Link
                   to="/homies"
                   search={{ tab: "homies" }}
@@ -407,6 +439,27 @@ function Index() {
               <div className={isApp ? "order-first mb-5" : "mt-4"}>
               {isApp && <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-xl text-primary">Revision tools</h2><Link to="/" hash="qbanks" onClick={goHome} className="text-xs font-semibold text-accent">All Q-Banks →</Link></div>}
               <div className={`grid gap-3 ${isApp ? "grid-cols-1" : "sm:grid-cols-2"}`} aria-label="Study tools">
+                {/* Elixir AI Doubt Solver Card */}
+                <Button
+                  variant="study"
+                  className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border-[#43a9af]/40 bg-gradient-to-br from-[#013c44]/15 via-card to-card hover:border-[#43a9af] transition-all cursor-pointer col-span-full"
+                  onClick={openElixirAI}
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#013c44] text-[#43a9af] border border-[#43a9af]/30 shadow-xs">
+                    <Sparkles className="h-5 w-5 text-[#43a9af]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="block font-display text-lg text-primary">Elixir AI</span>
+                      <span className="rounded-full bg-[#43a9af]/20 px-2 py-0.5 text-[10px] font-bold text-[#013c44] dark:text-[#43a9af] border border-[#43a9af]/30">
+                        Ask Your Doubt
+                      </span>
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground mt-0.5">
+                      Clinical doubt resolution strictly verified from 19 MBBS subjects
+                    </span>
+                  </span>
+                </Button>
                 <Feature name="bookmarks"><Button variant="study" className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left" data-active={studyTool === "bookmarks"} onClick={() => setStudyTool(v => v === "bookmarks" ? null : "bookmarks")} aria-expanded={studyTool === "bookmarks"}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-accent"><Bookmark /></span>
                   <span className="min-w-0"><span className="block font-display text-lg text-primary">Bookmarks</span><span className="block text-xs font-normal text-muted-foreground">{marked.data?.bookmarks.length ?? 0} saved questions</span></span>

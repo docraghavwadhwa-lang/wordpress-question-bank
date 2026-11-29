@@ -149,6 +149,16 @@ export function FocusTimerOverlay() {
     enabled: !!user?.id,
   });
 
+  const profileQuery = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: () => (user?.id ? fetchProfile(user.id) : Promise.resolve(null)),
+    enabled: !!user?.id,
+  });
+
+  const goalHours = profileQuery.data?.daily_focus_goal_minutes
+    ? Math.round(profileQuery.data.daily_focus_goal_minutes / 60)
+    : 4;
+
   const todayFocusSeconds = dailyQuery.data ?? 0;
   const todayFocusHours = (todayFocusSeconds / 3600).toFixed(1);
 
@@ -203,14 +213,16 @@ export function FocusTimerOverlay() {
             variant="ghost"
             size="sm"
             onClick={closeOverlay}
-            className="text-[#F7F5F0]/80 hover:text-[#E5B95C] hover:bg-[#0D4347] gap-1.5"
+            className="rounded-full bg-[#0D4347]/80 text-[#F7F5F0] hover:text-[#43a9af] hover:bg-[#0D4347] border border-[#0D4347] gap-2 px-3.5 py-1.5 transition-all cursor-pointer shrink-0"
+            aria-label="Back to dashboard"
           >
-            <ArrowLeft className="h-4 w-4" /> Minimize to Study
+            <ArrowLeft className="h-4 w-4 text-[#4ba09f]" />
+            <span className="text-xs font-semibold">Back</span>
           </Button>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0D4347] text-[#E5B95C] border border-[#0D4347]/60">
-              ⏱ {todayFocusHours}h
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0D4347] text-[#43a9af] border border-[#43a9af]/30 font-mono tabular-nums">
+              ⏱ {todayFocusHours} / {goalHours}h
             </span>
             <AmbiencePopover compact />
             <NotificationBell compact />
@@ -228,6 +240,13 @@ export function FocusTimerOverlay() {
       </header>
 
       <main className="mx-auto max-w-xl px-4 py-6 space-y-6">
+        {/* Prominent Forest-Style Focus Goal Hero Module */}
+        <ForestFocusGoalCard
+          focusHrs={todayFocusHours}
+          goalHrs={goalHours}
+          hideButton={true}
+        />
+
         {/* Timer container card */}
         <div className="rounded-3xl border border-[#0D4347] bg-[#082428] p-6 shadow-2xl flex flex-col items-center">
           {/* Pause warning banner */}

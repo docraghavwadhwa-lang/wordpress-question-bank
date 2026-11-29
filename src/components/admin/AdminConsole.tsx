@@ -1,6 +1,6 @@
 import { useState, useDeferredValue } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, RefreshCw, ShieldCheck, Phone, Pencil, Plus, Check, X, Users, Route, SlidersHorizontal, Crown, Ticket, BookOpen, History, Bell, Trash2, AlertTriangle } from "lucide-react";
+import { Search, RefreshCw, ShieldCheck, Phone, Pencil, Plus, Check, X, Users, Route, SlidersHorizontal, Crown, Ticket, BookOpen, History, Bell, Trash2, AlertTriangle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,9 +23,10 @@ import { todayKey } from "@/lib/daily";
 import { TRIAL_PRESETS, trialEnd, trialSchema } from "@/lib/trials";
 import { Trials, TrialEngagement } from "./Trials";
 import { AdminNotifications } from "./AdminNotifications";
+import { ElixirAINotesAdmin } from "./ElixirAINotesAdmin";
 
 type Target = { user: string; name: string; plan: string; amount: number; months: number; request?: string; subscription?: Subscription };
-const TAB_ITEMS = [{ key: "journeys", label: "Purchase progress", icon: Route }, { key: "students", label: "Students", icon: Users }, { key: "notifications", label: "Notifications", icon: Bell }, { key: "trials", label: "Trials", icon: Crown }, { key: "payments", label: "Payments", icon: Check }, { key: "access", label: "Subscriptions", icon: Crown }, { key: "plans", label: "Plans & pricing", icon: Crown }, { key: "features", label: "Features", icon: SlidersHorizontal }, { key: "content", label: "Q-bank content", icon: BookOpen }, { key: "coupons", label: "Coupons", icon: Ticket }, { key: "audit", label: "Change history", icon: History }];
+const TAB_ITEMS = [{ key: "journeys", label: "Purchase progress", icon: Route }, { key: "students", label: "Students", icon: Users }, { key: "notifications", label: "Notifications", icon: Bell }, { key: "trials", label: "Trials", icon: Crown }, { key: "payments", label: "Payments", icon: Check }, { key: "access", label: "Subscriptions", icon: Crown }, { key: "plans", label: "Plans & pricing", icon: Crown }, { key: "features", label: "Features", icon: SlidersHorizontal }, { key: "content", label: "Q-bank content", icon: BookOpen }, { key: "coupons", label: "Coupons", icon: Ticket }, { key: "elixir_ai", label: "Elixir AI Notes", icon: Sparkles }, { key: "audit", label: "Change history", icon: History }];
 function useAdminAction() {
   const qc = useQueryClient(); const [busy, setBusy] = useState(false);
   return { busy, run: async (fn: () => Promise<unknown>, message: string) => { setBusy(true); try { await fn(); toast.success(message); await qc.invalidateQueries({ predicate: q => ["admin", "features", "plans", "plan-subjects", "access", "decks"].includes(String(q.queryKey[0])) }); return true; } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save this change"); return false; } finally { setBusy(false); } } };
@@ -48,6 +49,7 @@ export function AdminConsole() {
       <TabsContent value="features"><Features /></TabsContent>
       <TabsContent value="content"><Content /></TabsContent>
       <TabsContent value="coupons"><Coupons /></TabsContent>
+      <TabsContent value="elixir_ai"><ElixirAINotesAdmin /></TabsContent>
       <TabsContent value="audit"><Audit /></TabsContent>
     </Tabs>
     {target && <Allocation target={target} plans={plans.data ?? []} onClose={() => setTarget(null)} />}

@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, LogOut, Smartphone, UserRound, Crown, ShieldCheck, Phone, Moon, Sun, Users } from "lucide-react";
+import { useState } from "react";
+import { BarChart3, LogOut, Smartphone, UserRound, Crown, ShieldCheck, Phone, Moon, Sun, Users, Sparkles } from "lucide-react";
+import { ElixirAI, openElixirAI } from "@/components/qbank/ElixirAI";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +60,7 @@ function GetHelpItem() {
 /** Unified persistent AppHeader: Elixir Logo (left) and Headphones, Bell, Crown, Avatar (right) */
 export function AppHeader({ onHome }: { onHome?: () => void }) {
   const { user } = useAuth();
+  const [aiOpen, setAiOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => user ? fetchProfile(user.id) : Promise.resolve(null), enabled: !!user });
@@ -90,6 +93,15 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
 
           {/* Right Action Icons: Headphones, Bell, Crown, Avatar */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={openElixirAI}
+              aria-label="Ask Your Doubt (Elixir AI)"
+              className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#013c44] to-[#082428] dark:from-[#43a9af]/20 dark:to-[#4ba09f]/20 px-2.5 sm:px-3 text-xs font-semibold text-[#f1fbfd] dark:text-[#43a9af] border border-[#43a9af]/50 hover:border-[#43a9af] hover:shadow-sm transition-all cursor-pointer shadow-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#43a9af] shrink-0" />
+              <span className="font-semibold tracking-tight">Elixir AI</span>
+            </button>
             <AmbiencePopover compact />
 
             {!isApp && !user && (
@@ -110,6 +122,9 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{name}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={openElixirAI}>
+                      <Sparkles className="h-4 w-4 text-[#43a9af]" /> Ask Doubt (Elixir AI)
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate({ to: "/homies" })}>
                       <Users className="h-4 w-4" /> Homies & study rooms
                     </DropdownMenuItem>

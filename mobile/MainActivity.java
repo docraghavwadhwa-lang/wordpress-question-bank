@@ -18,6 +18,7 @@ import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.KeyEvent;
 import android.view.animation.Animation;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.RotateAnimation;
@@ -28,7 +29,7 @@ import android.widget.TextView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
-/** Serves question images (/qimg/*) from inside the APK so they show with no internet. */
+/** Serves question images (/qimg/*) from inside the APK and handles hardware volume buttons. */
 public class MainActivity extends BridgeActivity {
   private FrameLayout opening;
 
@@ -89,6 +90,31 @@ public class MainActivity extends BridgeActivity {
         finishOpening();
       }
     }, "ElixirLaunch");
+  }
+
+  /** Hardware volume rocker handling: dispatches custom event to WebView while maintaining system sound */
+  @Override
+  public boolean dispatchKeyEvent(KeyEvent event) {
+    int action = event.getAction();
+    int keyCode = event.getKeyCode();
+    if (action == KeyEvent.ACTION_DOWN) {
+      if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+        runOnUiThread(() -> {
+          if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('hardwareVolume', { detail: { direction: 'up' } }));", null);
+          }
+        });
+      } else if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+        runOnUiThread(() -> {
+          if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('hardwareVolume', { detail: { direction: 'down' } }));", null);
+          }
+        });
+      }
+    }
+    return super.dispatchKeyEvent(event);
   }
 
   /** Bold launch spinner: a faint full ring with a thick white arc sweeping round it. */

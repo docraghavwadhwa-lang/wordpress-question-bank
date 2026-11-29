@@ -47,6 +47,23 @@ function ProfilePage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [goalHoursInput, setGoalHoursInput] = useState<string>("");
+  const [goalError, setGoalError] = useState<string | null>(null);
+
+  const validateGoal = (input: string): { valid: boolean; error?: string; minutes?: number } => {
+    const trimmed = input.trim();
+    if (!trimmed) {
+      return { valid: false, error: "Daily focus goal is required." };
+    }
+    const val = parseFloat(trimmed);
+    if (isNaN(val) || val <= 0 || val > 20) {
+      return {
+        valid: false,
+        error: "Daily focus goal must be greater than 0 and up to 20 hours (0, 20].",
+      };
+    }
+    return { valid: true, minutes: Math.round(val * 60) };
+  };
 
   async function handleDeleteAccount() {
     if (deleteConfirmationText.trim() !== "DELETE") {
@@ -78,7 +95,15 @@ function ProfilePage() {
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (profile.data) setForm(profile.data);
+    if (profile.data) {
+      setForm(profile.data);
+      setGoalHoursInput(
+        profile.data.daily_focus_goal_minutes
+          ? (profile.data.daily_focus_goal_minutes / 60).toString()
+          : "4"
+      );
+      setGoalError(null);
+    }
   }, [profile.data]);
 
   const googlePhoto = (user?.user_metadata?.["avatar_url"] || user?.user_metadata?.["picture"]) as string | undefined;
@@ -93,6 +118,13 @@ function ProfilePage() {
 
   async function save() {
     if (!user) return;
+    const check = validateGoal(goalHoursInput);
+    if (!check.valid) {
+      setGoalError(check.error || "Daily focus goal must be greater than 0 and up to 20 hours.");
+      toast.error(check.error || "Daily focus goal must be greater than 0 and up to 20 hours.");
+      return;
+    }
+    setGoalError(null);
     setSaving(true);
     try {
       const patch: Partial<Profile> = {
@@ -102,11 +134,12 @@ function ProfilePage() {
         handle: form.handle ? form.handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30) : null,
         dream_specialisation: form.dream_specialisation?.trim().slice(0, 80) || null,
         todays_mood: form.todays_mood?.trim().slice(0, 50) || null,
-        daily_focus_goal_minutes: form.daily_focus_goal_minutes ? Number(form.daily_focus_goal_minutes) : 240,
+        daily_focus_goal_minutes: check.minutes ?? 240,
         study_hours_visibility: form.study_hours_visibility || "all_buddies",
       };
       await updateProfile(user.id, patch);
       await qc.invalidateQueries({ queryKey: ["profile", user.id] });
+      await qc.invalidateQueries({ queryKey: ["home_profile", user.id] });
       toast.success("Profile saved");
     } catch (e) {
       toast.error((e as Error).message);
@@ -192,14 +225,37 @@ function ProfilePage() {
             />
 
             <div className="space-y-1.5">
-              <Label>Daily Focus Goal (Hours)</Label>
+              <Label htmlFor="daily-focus-goal-field">Daily Focus Goal (Hours)</Label>
               <Input
+                id="daily-focus-goal-field"
                 type="number"
-                min={1}
-                max={16}
-                value={form.daily_focus_goal_minutes ? Math.round(form.daily_focus_goal_minutes / 60) : 4}
-                onChange={(e) => set("daily_focus_goal_minutes", Number(e.target.value) * 60)}
+                step="0.5"
+                min="0.1"
+                max="20"
+                value={goalHoursInput}
+                onChange={(e) => {
+                  setGoalHoursInput(e.target.value);
+                  if (goalError) setGoalError(null);
+                }}
+                onBlur={() => {
+                  const check = validateGoal(goalHoursInput);
+                  if (!check.valid) {
+                    setGoalError(check.error || "Daily focus goal must be greater than 0 and up to 20 hours.");
+                  } else {
+                    setGoalError(null);
+                    set("daily_focus_goal_minutes", check.minutes);
+                  }
+                }}
+                placeholder="e.g. 4 or 6.5"
+                className={`font-mono ${goalError ? "border-destructive focus-visible:ring-destructive" : ""}`}
               />
+              {goalError ? (
+                <p className="text-xs font-medium text-destructive mt-1">{goalError}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Type any manual value greater than 0 and up to 20 hours (decimals supported, e.g. 4.5).
+                </p>
+              )}
             </div>
 
             <div className="sm:col-span-2 space-y-2 pt-2 border-t">

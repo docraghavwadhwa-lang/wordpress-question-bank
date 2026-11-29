@@ -30,9 +30,13 @@ export function StudyProfileSettingsDialog({
   const [handle, setHandle] = useState(profile?.handle || "");
   const [mood, setMood] = useState(profile?.todays_mood || "");
   const [dreamSpec, setDreamSpec] = useState(profile?.dream_specialisation || "");
-  const [goalHours, setGoalHours] = useState<number>(
-    (profile?.daily_focus_goal_minutes || 240) / 60
+  
+  // Custom goal string state allowing users to clear and type any manual value
+  const [goalHoursInput, setGoalHoursInput] = useState<string>(
+    ((profile?.daily_focus_goal_minutes || 240) / 60).toString()
   );
+  const [goalError, setGoalError] = useState<string | null>(null);
+
   const [visibility, setVisibility] = useState(
     profile?.study_hours_visibility || "all_buddies"
   );
@@ -42,18 +46,40 @@ export function StudyProfileSettingsDialog({
       setHandle(profile.handle || "");
       setMood(profile.todays_mood || "");
       setDreamSpec(profile.dream_specialisation || "");
-      setGoalHours((profile.daily_focus_goal_minutes || 240) / 60);
+      setGoalHoursInput(((profile.daily_focus_goal_minutes || 240) / 60).toString());
       setVisibility(profile.study_hours_visibility || "all_buddies");
+      setGoalError(null);
     }
   }, [profile]);
 
+  // Validation helper: strictly validates (0, 20]
+  const validateGoal = (input: string): { valid: boolean; error?: string; minutes?: number } => {
+    const trimmed = input.trim();
+    if (!trimmed) {
+      return { valid: false, error: "Daily focus goal is required." };
+    }
+    const val = parseFloat(trimmed);
+    if (isNaN(val) || val <= 0 || val > 20) {
+      return {
+        valid: false,
+        error: "Daily focus goal must be greater than 0 and up to 20 hours (0, 20].",
+      };
+    }
+    return { valid: true, minutes: Math.round(val * 60) };
+  };
+
   const saveSettingsMutation = useMutation({
     mutationFn: async () => {
+      const check = validateGoal(goalHoursInput);
+      if (!check.valid) {
+        throw new Error(check.error || "Daily focus goal must be greater than 0 and up to 20 hours.");
+      }
+
       await updateProfile(currentUserId, {
         handle: handle.trim().toLowerCase().replace(/^@/, ""),
         todays_mood: mood.trim() || null,
         dream_specialisation: dreamSpec.trim() || null,
-        daily_focus_goal_minutes: Math.max(15, Math.round(Number(goalHours) * 60)),
+        daily_focus_goal_minutes: check.minutes ?? 240,
         study_hours_visibility: visibility as any,
       });
     },
@@ -61,16 +87,23 @@ export function StudyProfileSettingsDialog({
       toast.success("Sanctuary profile & privacy updated!");
       onOpenChange(false);
       void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["home_profile"] });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update settings"),
+    onError: (err: any) => {
+      const msg = err.message || "Failed to update settings";
+      setGoalError(msg);
+      toast.error(msg);
+    },
   });
+
+  const parsedGoal = parseFloat(goalHoursInput);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0]">
+      <DialogContent className="max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] font-sans">
         <DialogHeader className="border-b border-[#0D4347] pb-3">
-          <DialogTitle className="font-display text-xl text-[#E5B95C] flex items-center gap-2">
-            <Sparkles className="h-5 w-5" /> Sanctuary Profile & Privacy
+          <DialogTitle className="font-sans text-xl text-primary flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-[#4ba09f]" /> Sanctuary Profile & Privacy
           </DialogTitle>
           <p className="text-xs text-[#F7F5F0]/70">
             Customize how other students find and see your study presence.
@@ -119,11 +152,16 @@ export function StudyProfileSettingsDialog({
             />
           </div>
 
+          {/* Daily Focus Goal (Hours) with Preset Pills & Manual Decimal Input */}
           <div>
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold text-[#F7F5F0]">Daily Focus Target (Hours)</Label>
-              <span className="text-xs font-bold text-[#E5B95C]">{goalHours} hrs / day</span>
+              <Label className="text-xs font-semibold text-[#F7F5F0]">Daily Focus Goal (Hours)</Label>
+              <span className="text-xs font-bold font-mono text-[#4ba09f]">
+                {!isNaN(parsedGoal) && parsedGoal > 0 ? `${parsedGoal} hrs / day` : "Set goal"}
+              </span>
             </div>
+
+            {/* Quick Presets */}
             <div className="flex gap-2 mt-1.5">
               {[2, 4, 6, 8].map((h) => (
                 <Button
@@ -131,35 +169,62 @@ export function StudyProfileSettingsDialog({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className={`h-7 text-xs flex-1 font-semibold transition-colors ${
-                    goalHours === h
-                      ? "bg-[#E5B95C] text-[#082428] font-bold shadow-sm"
+                  className={`h-7 text-xs flex-1 font-semibold transition-colors cursor-pointer ${
+                    parsedGoal === h
+                      ? "bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-sm"
                       : "bg-[#0D4347] text-[#F4F1EA] border border-[#4BA09F]/30 hover:bg-[#165E63]"
                   }`}
-                  onClick={() => setGoalHours(h)}
+                  onClick={() => {
+                    setGoalHoursInput(h.toString());
+                    setGoalError(null);
+                  }}
                 >
                   {h}h
                 </Button>
               ))}
             </div>
-            <div className="mt-2 flex items-center gap-2">
-              <Input
-                type="number"
-                step="0.5"
-                min="0.5"
-                max="24"
-                value={goalHours || ""}
-                onChange={(e) => setGoalHours(parseFloat(e.target.value) || 0)}
-                placeholder="Custom hours"
-                className="h-8 text-xs w-28 bg-[#0D4347]/40 border-[#0D4347] text-[#F7F5F0]"
-              />
-              <span className="text-xs text-[#F7F5F0]/60">hours per day</span>
+
+            {/* Manual Decimal Input with Clear & Validation */}
+            <div className="mt-2">
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  step="0.5"
+                  min="0.1"
+                  max="20"
+                  value={goalHoursInput}
+                  onChange={(e) => {
+                    setGoalHoursInput(e.target.value);
+                    if (goalError) setGoalError(null);
+                  }}
+                  onBlur={() => {
+                    const check = validateGoal(goalHoursInput);
+                    if (!check.valid) {
+                      setGoalError(check.error || "Goal must be greater than 0 and up to 20 hours.");
+                    } else {
+                      setGoalError(null);
+                    }
+                  }}
+                  placeholder="Custom hours"
+                  className={`h-8 text-xs w-32 bg-[#0D4347]/40 border-[#0D4347] text-[#F7F5F0] font-mono ${
+                    goalError ? "border-red-500 ring-1 ring-red-500" : ""
+                  }`}
+                />
+                <span className="text-xs text-[#F7F5F0]/70">hours per day (0 to 20]</span>
+              </div>
+              {goalError ? (
+                <p className="text-xs font-medium text-red-400 mt-1">{goalError}</p>
+              ) : (
+                <p className="text-[11px] text-[#F7F5F0]/60 mt-1">
+                  Type any manual value greater than 0 and up to 20 (including decimals e.g. 3.5).
+                </p>
+              )}
             </div>
           </div>
 
           <div className="border-t border-[#0D4347] pt-3">
             <Label className="text-xs font-semibold flex items-center gap-1.5 text-[#F7F5F0]">
-              <Shield className="h-3.5 w-3.5 text-[#E5B95C]" /> Study-Hours Visibility
+              <Shield className="h-3.5 w-3.5 text-[#4ba09f]" /> Study-Hours Visibility
             </Label>
             <p className="text-[11px] text-[#F7F5F0]/60 mb-2">
               Controls who can view your focus hours and see you on Leaderboards.
@@ -175,7 +240,7 @@ export function StudyProfileSettingsDialog({
                   key={opt.id}
                   className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
                     visibility === opt.id
-                      ? "bg-[#0D4347] border-[#E5B95C] text-[#E5B95C]"
+                      ? "bg-[#0D4347] border-[#4ba09f] text-[#4ba09f]"
                       : "border-[#0D4347] hover:bg-[#0D4347]/40 text-[#F7F5F0]"
                   }`}
                 >
@@ -185,7 +250,7 @@ export function StudyProfileSettingsDialog({
                     value={opt.id}
                     checked={visibility === opt.id}
                     onChange={() => setVisibility(opt.id as any)}
-                    className="accent-[#E5B95C]"
+                    className="accent-[#4ba09f]"
                   />
                   <span className="font-medium">{opt.label}</span>
                 </label>
@@ -196,7 +261,7 @@ export function StudyProfileSettingsDialog({
           <Button
             onClick={() => saveSettingsMutation.mutate()}
             disabled={saveSettingsMutation.isPending}
-            className="w-full mt-2 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90"
+            className="w-full mt-2 bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold hover:brightness-105"
           >
             {saveSettingsMutation.isPending ? "Saving..." : "Save Preferences"}
           </Button>

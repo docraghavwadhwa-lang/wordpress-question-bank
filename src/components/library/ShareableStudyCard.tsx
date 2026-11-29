@@ -37,7 +37,7 @@ export function ShareableStudyCardModal({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleShareOrDownload = async () => {
+  const handleShareOrDownload = async (action: "download" | "share" = "download") => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -46,199 +46,140 @@ export function ShareableStudyCardModal({
 
     try {
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Could not initialize canvas context");
+      if (!ctx) throw new Error("Could not initialize 2D canvas context");
 
+      // Set fixed 9:16 Instagram Story dimensions: 1080 x 1920
       const width = 1080;
       const height = 1920;
       canvas.width = width;
       canvas.height = height;
 
-      // 1. Background: Deep Elixir Sanctuary Teal Gradient (#082428 -> #165E63)
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, "#082428");
-      bgGrad.addColorStop(0.5, "#0D3E43");
-      bgGrad.addColorStop(1, "#165E63");
-      ctx.fillStyle = bgGrad;
+      // 1. Deep Medical Sanctuary Background Gradient
+      const bgGradient = ctx.createLinearGradient(0, 0, width, height);
+      bgGradient.addColorStop(0, "#013c44");
+      bgGradient.addColorStop(0.4, "#082428");
+      bgGradient.addColorStop(1, "#012a30");
+      ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Decorative Sanctuary Radial Glows
-      const radial1 = ctx.createRadialGradient(width / 2, 450, 40, width / 2, 450, 650);
-      radial1.addColorStop(0, "rgba(75, 160, 159, 0.28)");
-      radial1.addColorStop(1, "rgba(75, 160, 159, 0)");
-      ctx.fillStyle = radial1;
-      ctx.fillRect(0, 0, width, height);
-
-      const radial2 = ctx.createRadialGradient(width / 2, 1200, 50, width / 2, 1200, 700);
-      radial2.addColorStop(0, "rgba(229, 185, 92, 0.16)");
-      radial2.addColorStop(1, "rgba(229, 185, 92, 0)");
-      ctx.fillStyle = radial2;
-      ctx.fillRect(0, 0, width, height);
-
-      // 3. Elegant Gold & Paper Frames
-      ctx.strokeStyle = "rgba(244, 241, 234, 0.15)";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(60, 60, width - 120, height - 120);
-
-      // Inner Gold Accent Line (#E5B95C / 40)
-      ctx.strokeStyle = "rgba(229, 185, 92, 0.4)";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(80, 80, width - 160, height - 160);
-
-      // 4. Header: Elixir Logo & Brand Badge
-      // Draw crisp pure white logo directly onto teal background (no white box)
-      const logoImg = new Image();
-      logoImg.crossOrigin = "anonymous";
-      logoImg.src = "/elixir-header-latest.webp";
-      await new Promise<void>((resolve) => {
-        logoImg.onload = () => resolve();
-        logoImg.onerror = () => resolve();
-      });
-
-      if (logoImg.naturalWidth) {
-        const logoW = 320;
-        const logoH = (logoW / logoImg.naturalWidth) * logoImg.naturalHeight;
-        const tCanvas = document.createElement("canvas");
-        tCanvas.width = logoImg.naturalWidth;
-        tCanvas.height = logoImg.naturalHeight;
-        const tCtx = tCanvas.getContext("2d");
-        if (tCtx) {
-          tCtx.drawImage(logoImg, 0, 0);
-          tCtx.globalCompositeOperation = "source-in";
-          tCtx.fillStyle = "#FFFFFF";
-          tCtx.fillRect(0, 0, tCanvas.width, tCanvas.height);
-          ctx.drawImage(tCanvas, width / 2 - logoW / 2, 160, logoW, logoH);
-        } else {
-          ctx.drawImage(logoImg, width / 2 - logoW / 2, 160, logoW, logoH);
-        }
-      } else {
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "700 60px 'Newsreader', Georgia, serif";
-        ctx.textAlign = "center";
-        ctx.fillText("ELIXIR", width / 2, 210);
-      }
-
-      ctx.fillStyle = "#E5B95C";
-      ctx.font = "600 24px 'Hanken Grotesk', sans-serif";
-      ctx.letterSpacing = "6px";
-      ctx.textAlign = "center";
-      ctx.fillText("ELIXIR • SANCTUARY", width / 2, 280);
-
-      // Subtle Divider
-      ctx.strokeStyle = "rgba(229, 185, 92, 0.5)";
+      // 2. Subtle Decorative Glow Rings
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(360, 330);
-      ctx.lineTo(720, 330);
+      ctx.arc(width / 2, 420, 360, 0, 2 * Math.PI);
+      ctx.strokeStyle = "rgba(67, 169, 175, 0.12)";
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 5. Student Details
+      ctx.beginPath();
+      ctx.arc(width / 2, 420, 280, 0, 2 * Math.PI);
+      ctx.strokeStyle = "rgba(75, 160, 159, 0.16)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Header & Brand Title
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#E5B95C";
+      ctx.font = "bold 32px 'Montserrat', sans-serif";
+      ctx.letterSpacing = "4px";
+      ctx.fillText("ELIXIR • NIRMAYA CARE", width / 2, 130);
+
+      ctx.fillStyle = "#43a9af";
+      ctx.font = "600 24px 'Montserrat', sans-serif";
+      ctx.letterSpacing = "6px";
+      ctx.fillText("SANCTUARY FOCUS ARCHIVE", width / 2, 175);
+
+      // 4. User Identity & College
       ctx.fillStyle = "#F7F5F0";
-      ctx.font = "bold 54px 'Newsreader', Georgia, serif";
-      ctx.fillText(userName, width / 2, 430);
+      ctx.font = "bold 64px 'Montserrat', sans-serif";
+      const displayName = userName?.trim() ? `Dr. ${userName.replace(/^Dr\.\s*/i, "")}` : "Dr. Medical Scholar";
+      ctx.fillText(displayName, width / 2, 280);
 
-      if (userHandle || college) {
-        ctx.fillStyle = "#4BA09F";
-        ctx.font = "600 28px 'Hanken Grotesk', sans-serif";
-        const sub = [userHandle ? `@${userHandle.replace(/^@/, "")}` : "", college || ""].filter(Boolean).join(" • ");
-        ctx.fillText(sub, width / 2, 485);
-      }
-
-      // Date in IST
-      const todayStr = new Intl.DateTimeFormat("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(new Date());
+      const subLine = [
+        userHandle ? `@${userHandle}` : null,
+        college ? college : "Medical College",
+      ]
+        .filter(Boolean)
+        .join("  •  ");
 
       ctx.fillStyle = "rgba(247, 245, 240, 0.75)";
-      ctx.font = "500 26px 'Hanken Grotesk', sans-serif";
-      ctx.fillText(todayStr, width / 2, 545);
+      ctx.font = "28px 'Montserrat', sans-serif";
+      ctx.fillText(subLine, width / 2, 330);
 
-      // 6. Stat Tiles with Glassmorphism
+      // 5. Hero Circle: Total Focus Time
+      const heroY = 620;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(width / 2, heroY, 210, 0, 2 * Math.PI);
+      ctx.fillStyle = "#0D2F33";
+      ctx.fill();
+      ctx.strokeStyle = "#4ba09f";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(247, 245, 240, 0.8)";
+      ctx.font = "600 24px 'Montserrat', sans-serif";
+      ctx.fillText("TODAY'S FOCUS DURATION", width / 2, heroY - 70);
+
+      ctx.fillStyle = "#F7F5F0";
+      ctx.font = "bold 88px 'Montserrat', monospace";
+      const durationStr = formatFocusDuration(todaySeconds);
+      ctx.fillText(durationStr, width / 2, heroY + 25);
+
+      ctx.fillStyle = "#43a9af";
+      ctx.font = "bold 26px 'Montserrat', sans-serif";
+      ctx.fillText("SEALED IN SANCTUARY", width / 2, heroY + 95);
+      ctx.restore();
+
+      // 6. Metrics Tiles (Vials Sealed & MCQs Solved)
+      const tileY = 960;
+      const tileW = 430;
+      const tileH = 200;
+      const spacing = 40;
+      const startX = (width - (tileW * 2 + spacing)) / 2;
+
+      // Tile 1: Sealed Vials
       drawStatTile(
         ctx,
-        140,
-        630,
-        800,
-        240,
-        "rgba(8, 36, 40, 0.65)",
-        "TODAY'S DEEP FOCUS",
-        formatFocusDuration(todaySeconds),
+        startX,
+        tileY,
+        tileW,
+        tileH,
+        "#013c44",
+        "COMPLETED VIALS",
+        String(completedVials),
+        "#4ba09f"
+      );
+
+      // Tile 2: MCQs Mastered
+      drawStatTile(
+        ctx,
+        startX + tileW + spacing,
+        tileY,
+        tileW,
+        tileH,
+        "#013c44",
+        "QUESTIONS SOLVED",
+        String(mcqsSolvedToday),
         "#E5B95C"
       );
 
-      drawStatTile(
-        ctx,
-        140,
-        910,
-        800,
-        220,
-        "rgba(8, 36, 40, 0.65)",
-        "APOTHECARY VIALS SEALED",
-        `${completedVials} Vials Distilled`,
-        "#4BA09F"
-      );
-
-      drawStatTile(
-        ctx,
-        140,
-        1170,
-        800,
-        220,
-        "rgba(8, 36, 40, 0.65)",
-        "MCQS SOLVED TODAY",
-        `${mcqsSolvedToday} Questions Solved`,
-        "#F7F5F0"
-      );
-
-      // 7. Medical Quote in Normal (Non-Italic) Style with strict boundary wrapping
-      ctx.fillStyle = "#F4F1EA";
-      ctx.font = "500 32px 'Newsreader', Georgia, serif"; // Strictly non-italic
+      // 7. Medical Quote & Discipline Affirmation
       ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(247, 245, 240, 0.9)";
+      ctx.font = "italic 32px 'Newsreader', serif";
+      const quoteText = '"Medicine is an art whose practice is guided by science and sealed by discipline."';
+      const quoteMaxW = 860;
+      const quoteEndY = wrapText(ctx, quoteText, width / 2, 1280, quoteMaxW, 46);
 
-      function wrapCanvasText(
-        context: CanvasRenderingContext2D,
-        text: string,
-        x: number,
-        y: number,
-        maxWidth: number,
-        lineHeight: number
-      ) {
-        const words = text.split(" ");
-        let line = "";
-        let currentY = y;
-        for (let n = 0; n < words.length; n++) {
-          const testLine = line + words[n] + " ";
-          const metrics = context.measureText(testLine);
-          if (metrics.width > maxWidth && n > 0) {
-            context.fillText(line.trim(), x, currentY);
-            line = words[n] + " ";
-            currentY += lineHeight;
-          } else {
-            line = testLine;
-          }
-        }
-        context.fillText(line.trim(), x, currentY);
-        return currentY;
-      }
-
-      const quoteMaxW = width - 260; // 820px max inside 1080px canvas (130px padding on each side)
-      const quoteEndY = wrapCanvasText(
-        ctx,
-        '"Medicine is an art whose practice is guided by science."',
-        width / 2,
-        1530,
-        quoteMaxW,
-        46
-      );
-
-      ctx.font = "24px 'Hanken Grotesk', sans-serif";
-      ctx.fillStyle = "rgba(244, 241, 234, 0.75)";
+      ctx.font = "24px 'Montserrat', sans-serif";
+      ctx.fillStyle = "rgba(247, 245, 240, 0.75)";
       ctx.fillText("— Sir William Osler", width / 2, quoteEndY + 45);
 
       // 8. Footer Link
-      ctx.fillStyle = "#E5B95C";
-      ctx.font = "600 26px 'Hanken Grotesk', sans-serif";
+      ctx.fillStyle = "#43a9af";
+      ctx.font = "600 26px 'Montserrat', sans-serif";
       ctx.fillText("elixir.nirmayacare.com", width / 2, 1750);
 
       const dataUrl = canvas.toDataURL("image/png");
@@ -246,32 +187,67 @@ export function ShareableStudyCardModal({
 
       // 9. Platform-Specific Export (Capacitor Native vs Web)
       if (Capacitor.isNativePlatform()) {
-        try {
-          const base64Data = dataUrl.split(",")[1];
-          if (!base64Data) throw new Error("Could not generate image data");
-          const writeResult = await Filesystem.writeFile({
-            path: fileName,
-            data: base64Data,
-            directory: Directory.Cache,
-          });
+        const base64Data = dataUrl.split(",")[1];
+        if (!base64Data) throw new Error("Could not generate image data");
 
-          await Share.share({
-            title: "Elixir • Sanctuary Focus Progress",
-            text: "Today's medical study progress on Elixir Sanctuary",
-            url: writeResult.uri,
-            dialogTitle: "Share Today's Focus Card",
-          });
+        if (action === "download") {
+          // Native Download: Write to Documents
+          try {
+            await Filesystem.writeFile({
+              path: fileName,
+              data: base64Data,
+              directory: Directory.Documents,
+              recursive: true,
+            });
+            toast.dismiss(toastId);
+            toast.success("Focus card saved to your device Documents!");
+            return;
+          } catch (docErr) {
+            console.warn("Could not write to Documents, falling back to Cache with share sheet", docErr);
+            const cacheResult = await Filesystem.writeFile({
+              path: fileName,
+              data: base64Data,
+              directory: Directory.Cache,
+              recursive: true,
+            });
+            await Share.share({
+              title: "Elixir • Sanctuary Focus Progress",
+              text: "Today's medical study progress on Elixir Sanctuary",
+              url: cacheResult.uri,
+              dialogTitle: "Save / Download Focus Card",
+            });
+            toast.dismiss(toastId);
+            toast.success("Focus card ready to save!");
+            return;
+          }
+        } else {
+          // Native Share: Write to Cache and open Android share sheet
+          try {
+            const writeResult = await Filesystem.writeFile({
+              path: fileName,
+              data: base64Data,
+              directory: Directory.Cache,
+              recursive: true,
+            });
 
-          toast.dismiss(toastId);
-          toast.success("Card opened in Android share sheet!");
-          return;
-        } catch (nativeErr: any) {
-          console.warn("Capacitor native share error, falling back to Web Share / Download", nativeErr);
+            await Share.share({
+              title: "Elixir • Sanctuary Focus Progress",
+              text: "Today's medical study progress on Elixir Sanctuary",
+              url: writeResult.uri,
+              dialogTitle: "Share Today's Focus Card",
+            });
+
+            toast.dismiss(toastId);
+            toast.success("Card opened in Android share sheet!");
+            return;
+          } catch (nativeErr: any) {
+            console.warn("Capacitor native share error, falling back to download", nativeErr);
+          }
         }
       }
 
-      // Web: Check for Web Share API with File support
-      if (typeof navigator !== "undefined" && navigator.canShare) {
+      // Web / Browser Export: Check for Web Share API
+      if (action === "share" && typeof navigator !== "undefined" && navigator.canShare) {
         try {
           const res = await fetch(dataUrl);
           const blob = await res.blob();
@@ -287,17 +263,19 @@ export function ShareableStudyCardModal({
             return;
           }
         } catch {
-          /* ignore and proceed to <a> download */
+          /* ignore and proceed to download */
         }
       }
 
-      // Default Web: <a download> flow
+      // Default Web: Safe <a> download
       const link = document.createElement("a");
       link.download = fileName;
       link.href = dataUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
       toast.dismiss(toastId);
-      toast.success("Focus card downloaded for WhatsApp & Instagram story!");
+      toast.success("Focus card downloaded successfully!");
     } catch (err: any) {
       toast.dismiss(toastId);
       toast.error(err.message || "Failed to generate focus card");
@@ -318,89 +296,117 @@ export function ShareableStudyCardModal({
     accentColor: string
   ) {
     ctx.save();
-    // Glassmorphic Tile
     ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 28);
-    ctx.fill();
-
-    // Subtle Gold Border
-    ctx.strokeStyle = "rgba(229, 185, 92, 0.35)";
+    ctx.strokeStyle = "rgba(67, 169, 175, 0.3)";
     ctx.lineWidth = 2;
+
+    // Rounded rectangle
+    const r = 24;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(247, 245, 240, 0.7)";
-    ctx.font = "bold 22px 'Hanken Grotesk', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(label, x + w / 2, y + 65);
-
     ctx.fillStyle = accentColor;
-    ctx.font = "bold 64px 'Newsreader', Georgia, serif";
-    ctx.fillText(value, x + w / 2, y + 155);
+    ctx.font = "bold 64px 'Montserrat', monospace";
+    ctx.fillText(value, x + w / 2, y + 105);
+
+    ctx.fillStyle = "rgba(247, 245, 240, 0.75)";
+    ctx.font = "600 20px 'Montserrat', sans-serif";
+    ctx.letterSpacing = "2px";
+    ctx.fillText(label, x + w / 2, y + 155);
+
     ctx.restore();
   }
 
+  function wrapText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    lineHeight: number
+  ) {
+    const words = text.split(" ");
+    let line = "";
+    let curY = y;
+
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + " ";
+      const metrics = ctx.measureText(testLine);
+      const testWidth = metrics.width;
+      if (testWidth > maxWidth && n > 0) {
+        ctx.fillText(line.trim(), x, curY);
+        line = words[n] + " ";
+        curY += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line.trim(), x, curY);
+    return curY;
+  }
+
   return (
-    <Dialog {...(open === undefined ? {} : { open })} {...(onOpenChange ? { onOpenChange } : {})}>
-      <DialogContent className="max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0]">
-        <DialogHeader className="border-b border-[#0D4347] pb-3">
-          <DialogTitle className="font-display text-xl text-[#E5B95C] flex items-center gap-2">
-            <Sparkles className="h-5 w-5" /> Today's Focus Card
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm sm:max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
+        <DialogHeader className="border-b border-[#0D4347] pb-3 text-center sm:text-left">
+          <DialogTitle className="font-sans text-lg text-primary flex items-center justify-center sm:justify-start gap-2">
+            <Sparkles className="h-4 w-4 text-[#4ba09f]" /> Share Today's Study Card
           </DialogTitle>
           <p className="text-xs text-[#F7F5F0]/70">
-            Export a high-resolution story card to celebrate your daily discipline.
+            Export a high-res story card for Instagram, WhatsApp, or batchmate study groups.
           </p>
         </DialogHeader>
 
-        {/* Card Preview with Deep Teal Gradient & Gold Accents */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#E5B95C]/40 bg-gradient-to-b from-[#082428] via-[#0D3E43] to-[#165E63] p-6 text-center text-[#F7F5F0] shadow-2xl">
-          <div className="flex items-center justify-center gap-2 mb-1">
-            <img
-              src="/elixir-header-latest.webp"
-              alt="Elixir"
-              className="h-5 w-auto object-contain brightness-0 invert"
-            />
-            <span className="font-display text-xs tracking-widest text-[#E5B95C] uppercase font-bold">
-              SANCTUARY
+        {/* Live Card Preview */}
+        <div className="relative mt-2 rounded-2xl bg-gradient-to-br from-[#013c44] via-[#082428] to-[#012a30] p-6 border border-[#43a9af]/30 shadow-2xl flex flex-col items-center">
+          <div className="text-center">
+            <span className="text-[10px] tracking-widest font-bold text-[#E5B95C] uppercase block">
+              Elixir • Nirmaya Care
             </span>
+            <span className="text-[9px] tracking-widest font-semibold text-[#43a9af] uppercase">
+              Sanctuary Focus Archive
+            </span>
+            <h3 className="text-lg font-bold text-[#F7F5F0] mt-1">
+              {userName?.trim() ? `Dr. ${userName.replace(/^Dr\.\s*/i, "")}` : "Dr. Medical Scholar"}
+            </h3>
+            <p className="text-xs text-[#F7F5F0]/70">
+              {[userHandle ? `@${userHandle}` : null, college || "Medical College"].filter(Boolean).join(" • ")}
+            </p>
           </div>
 
-          <h3 className="mt-2 font-display text-2xl font-bold text-[#F7F5F0]">{userName}</h3>
-          {college && <p className="text-xs text-[#F7F5F0]/70">{college}</p>}
+          <div className="my-5 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-[#0D2F33] border-4 border-[#4ba09f] shadow-inner">
+            <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">Focus Time</span>
+            <span className="font-mono text-xl font-bold text-[#F7F5F0] tracking-tight">
+              {formatFocusDuration(todaySeconds)}
+            </span>
+            <span className="text-[9px] text-[#43a9af] font-semibold mt-0.5">Sealed</span>
+          </div>
 
-          <div className="mt-5 space-y-3">
-            <div className="rounded-xl bg-[#082428]/60 p-3.5 border border-[#E5B95C]/30 shadow-inner">
-              <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/75 tracking-wider flex items-center justify-center gap-1.5">
-                <Flame className="h-3.5 w-3.5 text-[#E5B95C]" /> Focus Duration Today
-              </span>
-              <p className="mt-1 font-display text-2xl font-bold text-[#E5B95C]">
-                {formatFocusDuration(todaySeconds)}
-              </p>
+          <div className="grid w-full grid-cols-2 gap-3 text-center">
+            <div className="rounded-xl bg-[#013c44] p-3 border border-[#43a9af]/20">
+              <span className="text-xl font-mono font-bold text-[#4ba09f] block">{completedVials}</span>
+              <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">Vials Sealed</span>
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#082428]/60 p-3 border border-[#0D4347]">
-                <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/75 tracking-wider flex items-center justify-center gap-1">
-                  <FlaskConical className="h-3.5 w-3.5 text-[#4BA09F]" /> Vials Sealed
-                </span>
-                <p className="mt-1 font-display text-xl font-bold text-[#4BA09F]">
-                  {completedVials}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-[#082428]/60 p-3 border border-[#0D4347]">
-                <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/75 tracking-wider flex items-center justify-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-sky-400" /> MCQs Solved
-                </span>
-                <p className="mt-1 font-display text-xl font-bold text-[#F7F5F0]">
-                  {mcqsSolvedToday}
-                </p>
-              </div>
+            <div className="rounded-xl bg-[#013c44] p-3 border border-[#43a9af]/20">
+              <span className="text-xl font-mono font-bold text-[#E5B95C] block">{mcqsSolvedToday}</span>
+              <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">MCQs Solved</span>
             </div>
           </div>
 
           <div className="mt-5 max-w-[280px] sm:max-w-xs mx-auto text-center">
-            <p className="font-display text-xs text-[#F7F5F0]/85 leading-relaxed break-words">
+            <p className="font-serif italic text-xs text-[#F7F5F0]/85 leading-relaxed break-words">
               "Medicine is an art whose practice is guided by science."
             </p>
             <p className="text-[10px] text-[#F7F5F0]/60 mt-1">— Sir William Osler</p>
@@ -410,28 +416,28 @@ export function ShareableStudyCardModal({
         {/* Hidden canvas for high-resolution 1080x1920 PNG export */}
         <canvas ref={canvasRef} style={{ display: "none" }} />
 
-        <div className="mt-4">
+        {/* Action Buttons: Native/Web Download and Share */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Button
-            onClick={handleShareOrDownload}
+            onClick={() => handleShareOrDownload("download")}
             disabled={isExporting}
-            className="w-full gap-2 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-md"
+            className="w-full gap-2 bg-[#4ba09f] text-[#082428] font-bold hover:bg-[#4ba09f]/90 shadow-md cursor-pointer"
           >
-            {Capacitor.isNativePlatform() ? (
-              <>
-                <Share2 className="h-4 w-4" /> Share Story to Instagram / WhatsApp
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" /> Download Story PNG (1080x1920)
-              </>
-            )}
+            <Download className="h-4 w-4" /> Download Card (PNG)
+          </Button>
+
+          <Button
+            onClick={() => handleShareOrDownload("share")}
+            disabled={isExporting}
+            className="w-full gap-2 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-md cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" /> Share to Story
           </Button>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
-
 
 export function ShareableStudyCard({
   onClose,

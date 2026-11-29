@@ -68,30 +68,34 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-danger-soft: var(--danger-soft);
+  --color-elixir-deep: #013c44;
+  --color-elixir-teal: #4ba09f;
+  --color-elixir-aqua: #43a9af;
+  --color-elixir-offwhite: #f1fbfd;
   --font-display: var(--face-display);
   --font-sans: var(--face-body);
 }
 
 :root {
-  --brand: oklch(0.5537 0.0897 200.89);
-  --brand-foreground: oklch(1 0 0);
+  --brand: #4ba09f;
+  --brand-foreground: #013c44;
   --header: #43a9af;
-  --launch: oklch(0.584 0.093 196.5);
-  --launch-foreground: oklch(1 0 0);
-  --background: oklch(0.9761 0.0040 91.46);
-  --foreground: oklch(0.2391 0.0293 206.74);
-  --card: oklch(1.000000 0.000000 89.876);
-  --card-foreground: oklch(0.2391 0.0293 206.74);
-  --popover: oklch(1.000000 0.000000 89.876);
-  --popover-foreground: oklch(0.2391 0.0293 206.74);
-  --primary: oklch(0.3609 0.0567 201.99);
-  --primary-foreground: oklch(1.000000 0.000000 89.876);
-  --secondary: oklch(0.9570 0.0149 202.44);
-  --secondary-foreground: oklch(0.2391 0.0293 206.74);
-  --muted: oklch(0.9570 0.0149 202.44);
-  --muted-foreground: oklch(0.4950 0.0245 207.68);
-  --accent: oklch(0.4661 0.0749 201.15);
-  --accent-foreground: oklch(1.000000 0.000000 89.876);
+  --launch: #4ba09f;
+  --launch-foreground: #013c44;
+  --background: #f1fbfd;
+  --foreground: #013c44;
+  --card: #ffffff;
+  --card-foreground: #013c44;
+  --popover: #ffffff;
+  --popover-foreground: #013c44;
+  --primary: #013c44;
+  --primary-foreground: #ffffff;
+  --secondary: #e6f6f8;
+  --secondary-foreground: #013c44;
+  --muted: #e6f6f8;
+  --muted-foreground: #2d6b73;
+  --accent: #43a9af;
+  --accent-foreground: #013c44;
   --destructive: oklch(0.544071 0.185911 25.950);
   --destructive-foreground: oklch(1.000000 0.000000 89.876);
   --success: oklch(0.5273 0.1371 150.09);
@@ -115,7 +119,7 @@
   --sidebar-border: oklch(0.9242 0.0097 197.59);
   --sidebar-ring: oklch(0.4661 0.0749 201.15);
   --face-display: "Newsreader", Georgia, serif;
-  --face-body: "Hanken Grotesk", system-ui, sans-serif;
+  --face-body: "Montserrat", "Hanken Grotesk", system-ui, sans-serif;
 }
 
 .dark {

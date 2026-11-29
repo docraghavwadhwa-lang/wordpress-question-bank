@@ -20,6 +20,8 @@ import { DeviceGate } from "@/components/qbank/DeviceGate";
 import { LibraryTimerProvider } from "@/contexts/LibraryTimerContext";
 import { FloatingMiniTimer } from "@/components/library/FloatingMiniTimer";
 import { FocusTimerOverlay } from "@/components/library/FocusTimerOverlay";
+import { ElixirAI } from "@/components/qbank/ElixirAI";
+import { useHardwareVolumeRocker } from "@/lib/volume-rocker";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -115,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.json" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..800;1,300..800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -145,6 +147,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useHardwareVolumeRocker();
   useEffect(() => {
     void registerAppServiceWorker();
     initNativeAuth();
@@ -161,6 +164,7 @@ function RootComponent() {
           <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>
           <FloatingMiniTimer />
           <FocusTimerOverlay />
+          <ElixirAI />
           <Toaster />
         </LibraryTimerProvider>
       </AppearanceProvider>

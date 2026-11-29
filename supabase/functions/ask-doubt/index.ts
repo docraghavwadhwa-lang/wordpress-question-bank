@@ -6,15 +6,26 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Brand and watermark sanitization rules
+// Strict brand and watermark sanitization
+// Removes/replaces any coaching brand names (Marrow, PrepLadder, DAMS, Bhatia, Cerebellum, etc.)
+// and strips any source locations, file names, or markdown/HTML images.
 function sanitizeText(input: string): string {
   if (!input) return "";
   return input
+    // Coaching brands
     .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir Study Notes")
+    .replace(/\b(prepladder|prep[\s_-]*ladder)\b/gi, "Elixir")
     .replace(/\b(marrow[\s_-]*qbank|marrow[\s_-]*notes|marrow[\s_-]*app)\b/gi, "Elixir MBBS Library")
-    .replace(/@\s*marrow\b/gi, "@elixir")
-    .replace(/\b(marrow)\b/gi, "Elixir")
-    .replace(/\[\s*marrow\s*\]/gi, "[Elixir Notes]")
+    .replace(/@\s*(marrow|prepladder)\b/gi, "@elixir")
+    .replace(/\b(marrow|prepladder|cerebellum|dams|bhatia)\b/gi, "Elixir")
+    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir Notes]")
+    // Source references, page numbers, and PDF names
+    .replace(/\[Source\s*\d+[^\]]*\]/gi, "")
+    .replace(/\b(source_file|page_start|page_end|chunk_index):?\s*\S+/gi, "")
+    .replace(/\b[\w-]+\.pdf\b/gi, "")
+    // Markdown & HTML images
+    .replace(/!\[.*?\]\(.*?\)/gi, "")
+    .replace(/<img[^>]*>/gi, "")
     .trim();
 }
 
@@ -26,85 +37,45 @@ async function sha256(text: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Fetch Gemini embedding (768-dimensional)
-async function getGeminiEmbedding(text: string, apiKey: string): Promise<number[]> {
-  const models = ["text-embedding-004", "gemini-embedding-001"];
-  let lastErr = null;
-
-  for (const model of models) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: `models/${model}`,
-              content: { parts: [{ text }] },
-              outputDimensionality: 768,
-            }),
-          }
-        );
-
-        if (res.status === 429) {
-          // Free-tier rate limit: exponential backoff with jitter
-          await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt) + Math.random() * 500));
-          continue;
-        }
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Embedding API error (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
-        const values = data.embedding?.values;
-        if (Array.isArray(values) && values.length > 0) {
-          return values;
-        }
-      } catch (e) {
-        lastErr = e;
-        if (attempt === 2) break;
-      }
-    }
-  }
-
-  throw lastErr || new Error("Failed to generate embedding with Gemini API");
-}
-
-// Generate grounded response with Gemini Flash free-tier
+// Generate grounded response with free-tier Gemini Flash
 async function generateGroundedAnswer(
   query: string,
-  chunks: Array<{ subject: string; topic: string; content: string; document_title: string }>,
+  chunks: Array<{ subject: string; topic: string; content: string }>,
   apiKey: string
 ): Promise<string> {
   const models = ["gemini-1.5-flash", "gemini-2.0-flash"];
 
+  // Provide excerpts with strictly subject & topic only (NO source_file, NO page numbers)
   const contextBlocks = chunks
     .map(
       (c, i) =>
-        `[Source ${i + 1} | Subject: ${c.subject} | Topic: ${c.topic} | Document: ${c.document_title}]\n${c.content}`
+        `[Excerpt ${i + 1} | Subject: ${c.subject} | Topic: ${c.topic || "General"}]\n${c.content}`
     )
     .join("\n\n---\n\n");
 
   const systemInstruction = `You are "Elixir AI", the internal MBBS doubt-solving mentor by Nirmaya Care.
-Grounding Rules:
-1. You must answer the student's medical query exclusively using the provided study note excerpts below.
-2. If the excerpts do not contain sufficient clinical information to answer the question, clearly state: "This topic is not covered in our current Elixir study notes." Do not speculate, extrapolate, or draw upon outside medical databases.
-3. Never use or cite third-party coaching brand names (such as "Marrow"). Refer to the sources exclusively as "Elixir Study Notes" or the respective Subject and Topic.
-4. Structure your response with clinical clarity: Key Concept, Clinical Presentation/Pathophysiology, Diagnosis/Criteria, and Management/High-Yield points (only as supported by the excerpts).
-5. Always cite the relevant Subject and Topic at the bottom of your answer.`;
+CRITICAL GROUNDING RULES:
+1. You must answer the student's medical query EXCLUSIVELY using the provided study note excerpts below.
+2. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is not available in our notes database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated notes." Do NOT extrapolate, speculate, or draw upon outside medical databases.
+3. STRICT NO-SOURCE & NO-BRAND RULE:
+   - NEVER select, display, cite, or mention source_file, page_start, page_end, chunk id, PDF filenames, document names, or source locations.
+   - NEVER mention "PrepLadder", "Marrow", "DAMS", "Bhatia", "Cerebellum", or any coaching brand name.
+   - Refer to the sources solely as "Elixir Study Notes" or by the medical Subject and Topic.
+4. FORMATTING RULES:
+   - Format answers as clean, scannable text.
+   - Use clear markdown headings (e.g. ### Key Concept, ### Pathophysiology / Clinical Features, ### Diagnosis & Criteria, ### High-Yield Pearls).
+   - Use concise bullet points and comparison markdown tables where appropriate.
+   - Absolutely NO images, markdown image syntax (![]()), or HTML <img> tags in your response.`;
 
   const prompt = `${systemInstruction}
 
-STUDY NOTE EXCERPTS:
+CURATED STUDY NOTE EXCERPTS:
 ${contextBlocks}
 
 STUDENT DOUBT:
 ${query}
 
-Please provide a grounded, high-yield clinical explanation:`;
+Please provide a clean, scannable, strictly grounded clinical explanation:`;
 
   for (const model of models) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -117,7 +88,7 @@ Please provide a grounded, high-yield clinical explanation:`;
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.2, // low temperature for high grounding fidelity
+                temperature: 0.15, // Low temperature for high grounding fidelity
                 maxOutputTokens: 1200,
               },
             }),
@@ -125,6 +96,7 @@ Please provide a grounded, high-yield clinical explanation:`;
         );
 
         if (res.status === 429) {
+          // Free-tier rate limit backoff
           await new Promise((r) => setTimeout(r, 1200 * Math.pow(2, attempt)));
           continue;
         }
@@ -145,7 +117,7 @@ Please provide a grounded, high-yield clinical explanation:`;
     }
   }
 
-  throw new Error("Gemini AI was unable to generate a response. Please try again shortly.");
+  throw new Error("Elixir AI was unable to generate a response at this moment. Please try again shortly.");
 }
 
 serve(async (req) => {
@@ -216,7 +188,7 @@ serve(async (req) => {
     // 1. Check doubt_cache
     const { data: cached } = await adminClient
       .from("doubt_cache")
-      .select("answer, sources, expires_at")
+      .select("answer, expires_at")
       .eq("query_hash", queryHash)
       .maybeSingle();
 
@@ -230,8 +202,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({
-          answer: cached.answer,
-          sources: cached.sources,
+          answer: sanitizeText(cached.answer),
           covered: true,
           cached: true,
         }),
@@ -242,32 +213,68 @@ serve(async (req) => {
       );
     }
 
-    // 2. Generate 768-dim query embedding
-    const queryEmbedding = await getGeminiEmbedding(cleanQuery, geminiApiKey);
+    // 2. Query public.chunks via search_chunks RPC (PostgreSQL Full-Text Search)
+    // Strictly select ONLY subject, topic, and content (NO source_file, NO page_start, NO page_end, NO id)
+    let chunks: Array<{ subject: string; topic: string; content: string }> = [];
 
-    // 3. Vector Similarity Search via match_study_chunks RPC
-    const { data: matchedChunks, error: rpcError } = await adminClient.rpc("match_study_chunks", {
-      query_embedding: queryEmbedding,
-      match_threshold: 0.65,
-      match_count: 4,
-      filter_subject: subjectFilter,
-    });
-
-    if (rpcError) {
-      console.error("match_study_chunks error:", rpcError);
-      return new Response(JSON.stringify({ error: "Failed to query medical knowledge base" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    try {
+      const { data: matchedChunks, error: rpcError } = await adminClient.rpc("search_chunks", {
+        query_text: cleanQuery,
+        filter_subject: subjectFilter,
+        match_count: 5,
       });
+
+      if (!rpcError && Array.isArray(matchedChunks) && matchedChunks.length > 0) {
+        chunks = matchedChunks.map((c: any) => ({
+          subject: c.subject,
+          topic: c.topic || "",
+          content: sanitizeText(c.content || ""),
+        }));
+      }
+    } catch (rpcErr) {
+      console.warn("search_chunks RPC error, trying direct query on public.chunks:", rpcErr);
     }
 
-    // 4. Grounding Gate: If no relevant chunks match above 0.65, return out-of-scope fallback
-    if (!matchedChunks || matchedChunks.length === 0) {
+    // Fallback: If RPC returned no rows or errored, query public.chunks directly with keyword matching
+    if (chunks.length === 0) {
+      let queryBuilder = adminClient
+        .from("chunks")
+        .select("subject, topic, content")
+        .limit(5);
+
+      if (subjectFilter) {
+        queryBuilder = queryBuilder.ilike("subject", subjectFilter);
+      }
+
+      const words = cleanQuery
+        .replace(/[^\w\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 3)
+        .slice(0, 4);
+
+      if (words.length > 0) {
+        const orClauses = words
+          .map((w) => `content.ilike.%${w}%,topic.ilike.%${w}%`)
+          .join(",");
+        queryBuilder = queryBuilder.or(orClauses);
+      }
+
+      const { data: directChunks } = await queryBuilder;
+      if (Array.isArray(directChunks) && directChunks.length > 0) {
+        chunks = directChunks.map((c: any) => ({
+          subject: c.subject,
+          topic: c.topic || "",
+          content: sanitizeText(c.content || ""),
+        }));
+      }
+    }
+
+    // 3. Grounding Gate: If no relevant chunks exist in public.chunks, return out-of-scope fallback
+    if (chunks.length === 0) {
       return new Response(
         JSON.stringify({
           answer:
-            "This topic is not covered in our current Elixir MBBS study notes. To prevent inaccuracies, Elixir AI only answers doubts directly backed by our curated notes.",
-          sources: [],
+            "This topic is not available in our notes database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated notes.",
           covered: false,
           cached: false,
         }),
@@ -278,17 +285,11 @@ serve(async (req) => {
       );
     }
 
-    // 5. Generate Grounded LLM Response
-    const answer = await generateGroundedAnswer(cleanQuery, matchedChunks, geminiApiKey);
+    // 4. Generate Grounded LLM Response from retrieved public.chunks text
+    const rawAnswer = await generateGroundedAnswer(cleanQuery, chunks, geminiApiKey);
+    const answer = sanitizeText(rawAnswer);
 
-    const sources = matchedChunks.map((c: any) => ({
-      subject: c.subject,
-      topic: c.topic,
-      document_title: sanitizeText(c.document_title),
-      similarity: Math.round(c.similarity * 100) / 100,
-    }));
-
-    // 6. Cache the result for 30 days
+    // 5. Cache the result for 30 days
     await adminClient
       .from("doubt_cache")
       .insert({
@@ -296,7 +297,6 @@ serve(async (req) => {
         normalized_query: cleanQuery,
         subject_filter: subjectFilter,
         answer,
-        sources,
         hit_count: 1,
       })
       .catch((e: any) => console.warn("Failed to write to doubt_cache:", e));
@@ -304,7 +304,6 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         answer,
-        sources,
         covered: true,
         cached: false,
       }),
