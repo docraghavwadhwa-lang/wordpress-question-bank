@@ -299,7 +299,6 @@ serve(async (req) => {
         answer,
         hit_count: 1,
       })
-      .catch((e: any) => console.warn("Failed to write to doubt_cache:", e));
 
     return new Response(
       JSON.stringify({
