@@ -43,7 +43,7 @@ async function generateGroundedAnswer(
   chunks: Array<{ subject: string; topic: string; content: string }>,
   apiKey: string
 ): Promise<string> {
-  const models = ["gemini-1.5-flash", "gemini-2.0-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   // Provide excerpts with strictly subject & topic only (NO source_file, NO page numbers)
   const contextBlocks = chunks
@@ -112,7 +112,7 @@ Please provide a clean, scannable, strictly grounded clinical explanation:`;
           return sanitizeText(candidate);
         }
       } catch (err) {
-        if (attempt === 2) break;
+        console.error(`Gemini attempt ${attempt + 1} (${model}) failed:`, err); if (attempt === 2) break;
       }
     }
   }
