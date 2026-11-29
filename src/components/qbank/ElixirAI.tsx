@@ -1,22 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Sparkles,
-  Search,
-  BookOpen,
+  ArrowLeft,
+  RotateCcw,
   Copy,
   Check,
   AlertCircle,
   Loader2,
-  ShieldCheck,
-  X,
-  ChevronRight,
   Filter,
+  Send,
+  HelpCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 
 export const MBBS_SUBJECTS = [
   "All Subjects",
@@ -49,6 +50,15 @@ const SUGGESTED_DOUBTS = [
   "Cushing triad vs Beck triad differences",
 ];
 
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  subject?: string;
+  covered?: boolean;
+  timestamp: string;
+}
+
 interface DoubtResponse {
   answer: string;
   covered: boolean;
@@ -59,10 +69,10 @@ interface DoubtResponse {
  * Renders scannable markdown text with headings, bullets, and tables.
  * STRICT ENFORCEMENT: Never renders any images.
  */
-function ScannableAnswerContent({ text }: { text: string }) {
+export function ScannableAnswerContent({ text }: { text: string }) {
   if (!text) return null;
 
-  // Strip any markdown or HTML images
+  // Strictly strip any markdown or HTML images
   const clean = text
     .replace(/!\[.*?\]\(.*?\)/gi, "")
     .replace(/<img[^>]*>/gi, "");
@@ -128,7 +138,7 @@ function ScannableAnswerContent({ text }: { text: string }) {
       elements.push(
         <h3
           key={`h3-${i}`}
-          className="text-sm font-bold text-primary mt-4 mb-1.5 flex items-center gap-1.5 border-b border-[#43a9af]/20 pb-1"
+          className="text-sm font-bold text-primary mt-3.5 mb-1.5 flex items-center gap-1.5 border-b border-[#43a9af]/20 pb-1"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#4ba09f]" />
           {line.replace(/^###\s+/, "")}
@@ -184,53 +194,74 @@ function ScannableAnswerContent({ text }: { text: string }) {
 
 export function openElixirAI() {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("open-elixir-ai"));
+    if (window.location.pathname !== "/ai") {
+      window.location.href = "/ai";
+    }
   }
 }
 
-export function ElixirAI({
-  isOpen: controlledIsOpen,
-  onClose: controlledOnClose,
-}: {
-  isOpen?: boolean;
-  onClose?: () => void;
-} = {}) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalOpen;
+/**
+ * Full-page dedicated chat workspace for Elixir AI.
+ */
+export function ElixirAI() {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem("elixir_ai_conversation_v2");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  const handleClose = () => {
-    setInternalOpen(false);
-    controlledOnClose?.();
-  };
-
-  React.useEffect(() => {
-    const handleOpen = () => setInternalOpen(true);
-    window.addEventListener("open-elixir-ai", handleOpen);
-    return () => window.removeEventListener("open-elixir-ai", handleOpen);
-  }, []);
-
-  const [query, setQuery] = useState("");
+  const [inputQuery, setInputQuery] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("All Subjects");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<DoubtResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // All React hooks are strictly above this early return
-  if (!isOpen) return null;
+  useEffect(() => {
+    try {
+      localStorage.setItem("elixir_ai_conversation_v2", JSON.stringify(messages));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [messages]);
 
-  async function handleAsk(e?: React.FormEvent, customQuery?: string) {
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  const handleClearHistory = () => {
+    if (messages.length === 0) return;
+    setMessages([]);
+    try {
+      localStorage.removeItem("elixir_ai_conversation_v2");
+    } catch {
+      /* ignore */
+    }
+    toast.success("Chat history cleared");
+  };
+
+  const handleAsk = async (e?: React.FormEvent, directPrompt?: string) => {
     if (e) e.preventDefault();
-    const doubtText = (customQuery || query).trim();
+    const doubtText = (directPrompt || inputQuery).trim();
     if (!doubtText || loading) return;
 
-    if (customQuery) {
-      setQuery(customQuery);
+    if (!directPrompt) {
+      setInputQuery("");
     }
 
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: doubtText,
+      subject: selectedSubject,
+      timestamp: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
     setLoading(true);
-    setError(null);
-    setResult(null);
 
     try {
       const {
@@ -249,201 +280,275 @@ export function ElixirAI({
       });
 
       if (res.error) {
-        throw new Error(res.error.message || "Failed to solve doubt. Please try again.");
+        throw new Error(res.error.message || "Failed to resolve doubt. Please try again.");
       }
 
-      setResult(res.data as DoubtResponse);
+      const data = res.data as DoubtResponse;
+      const assistantMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: data.answer,
+        covered: data.covered,
+        timestamp: new Date().toISOString(),
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
     } catch (err: any) {
       console.error("Elixir AI error:", err);
-      setError(err.message || "An unexpected error occurred. Please try again.");
+      const errorMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content:
+          err.message ||
+          "An unexpected error occurred while resolving this doubt. Please try again.",
+        covered: false,
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
       toast.error(err.message || "Failed to resolve doubt");
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  function handleCopy() {
-    if (!result?.answer) return;
-    navigator.clipboard.writeText(result.answer);
-    setCopied(true);
-    toast.success("Answer copied to clipboard");
-    setTimeout(() => setCopied(false), 2000);
-  }
+  const handleCopy = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in-0 duration-200">
-      <div
-        className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl bg-card border border-[#43a9af]/30 dark:border-[#0D4347] shadow-2xl overflow-hidden font-sans"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="elixir-ai-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#43a9af]/20 bg-gradient-to-r from-[#013c44]/10 via-transparent to-[#4ba09f]/10 dark:from-[#013c44]/40">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-xs">
-              <Sparkles className="h-5 w-5 text-[#082428]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="elixir-ai-title" className="text-base font-bold text-primary tracking-tight">
+    <div className="flex flex-col min-h-screen bg-background pb-20 sm:pb-24">
+      {/* Top Workspace Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#43a9af]/20 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-card hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors shadow-xs"
+              title="Return to Home"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] shadow-xs">
+                <Sparkles className="h-4 w-4 text-[#082428]" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold text-primary leading-none">
                   Elixir AI
+                </h1>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Clinical Doubt Workspace
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <AmbiencePopover compact />
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearHistory}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer border border-border/60"
+                title="Start a new chat"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">New Chat</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Workspace Body */}
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-4 sm:px-6 space-y-4">
+        {/* Subject Filter Ribbon */}
+        <div className="rounded-2xl border border-[#43a9af]/30 bg-card/60 p-3 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <Filter className="h-3.5 w-3.5 text-[#4ba09f]" /> Focus Subject:
+            </span>
+            <span className="text-[11px] font-medium text-primary">
+              {selectedSubject}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {MBBS_SUBJECTS.map((subj) => (
+              <button
+                key={subj}
+                type="button"
+                onClick={() => setSelectedSubject(subj)}
+                className={cn(
+                  "px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer",
+                  selectedSubject === subj
+                    ? "bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-xs"
+                    : "bg-[#013c44]/10 dark:bg-[#0D4347]/40 text-muted-foreground hover:text-foreground hover:bg-[#43a9af]/20 border border-[#43a9af]/20"
+                )}
+              >
+                {subj}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Message Stream */}
+        <div className="flex-1 space-y-4 pt-1">
+          {messages.length === 0 ? (
+            /* Empty State Hero */
+            <div className="flex flex-col items-center justify-center py-10 sm:py-16 text-center space-y-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#013c44] to-[#082428] dark:from-[#43a9af]/20 dark:to-[#4ba09f]/20 border border-[#43a9af]/40 shadow-md">
+                <Sparkles className="h-8 w-8 text-[#43a9af]" />
+              </div>
+              <div className="max-w-md space-y-1.5">
+                <h2 className="text-2xl font-bold text-primary tracking-tight">
+                  How can Elixir AI help you today?
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#43a9af]/15 text-[#013c44] dark:text-[#43a9af] border border-[#43a9af]/30">
-                  <ShieldCheck className="h-3 w-3 text-[#4ba09f]" /> Grounded in 19 MBBS Subjects
-                </span>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Ask clinical concepts, diagnostic criteria, management protocols, or exam doubts.
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Ask your MBBS doubts · Strictly verified from our clinical notes
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:text-foreground hover:bg-[#43a9af]/10 transition-colors cursor-pointer"
-            aria-label="Close dialog"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 no-scrollbar">
-          {/* Subject Filter Pills */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-[#4ba09f]" /> Filter by Subject:
-            </label>
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {MBBS_SUBJECTS.map((subj) => (
-                <button
-                  key={subj}
-                  type="button"
-                  onClick={() => setSelectedSubject(subj)}
-                  className={cn(
-                    "px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer",
-                    selectedSubject === subj
-                      ? "bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-xs"
-                      : "bg-[#013c44]/10 dark:bg-[#0D4347]/40 text-muted-foreground hover:text-foreground hover:bg-[#43a9af]/20 border border-[#43a9af]/20"
-                  )}
-                >
-                  {subj}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Question Input Form */}
-          <form onSubmit={handleAsk} className="relative">
-            <div className="relative rounded-xl border border-[#43a9af]/40 dark:border-[#0D4347] bg-background shadow-xs focus-within:ring-2 focus-within:ring-[#4ba09f]/50 focus-within:border-[#4ba09f] transition-all">
-              <textarea
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Type your MBBS doubt (e.g. diagnostic criteria, drug of choice, management protocol)..."
-                rows={3}
-                className="w-full resize-none bg-transparent p-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleAsk();
-                  }
-                }}
-              />
-              <div className="flex items-center justify-between px-3 py-2 border-t border-[#43a9af]/20 bg-[#013c44]/5 dark:bg-[#013c44]/30">
-                <span className="text-[11px] text-muted-foreground">
-                  Press Enter to submit
-                </span>
-                <button
-                  type="submit"
-                  disabled={loading || !query.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] hover:brightness-105 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-xs cursor-pointer"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Verifying Notes...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Solve Doubt</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {/* Quick Suggestions (if no result yet) */}
-          {!result && !loading && (
-            <div className="space-y-2 pt-1">
-              <span className="text-xs font-semibold text-muted-foreground">
-                High-Yield Examples:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {SUGGESTED_DOUBTS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => handleAsk(undefined, suggestion)}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-[#43a9af]/20 bg-[#013c44]/5 dark:bg-[#0D4347]/30 hover:bg-[#43a9af]/15 text-left text-xs text-foreground transition-all cursor-pointer group"
-                  >
-                    <span className="line-clamp-1">{suggestion}</span>
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Error Banner */}
-          {error && (
-            <div className="p-3.5 rounded-xl border border-destructive/40 bg-destructive/10 text-destructive text-xs flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Answer Display */}
-          {result && (
-            <div className="space-y-3 pt-1">
-              <div className="rounded-xl border border-[#43a9af]/30 dark:border-[#0D4347] bg-card p-4 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between border-b border-[#43a9af]/20 pb-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-                    <BookOpen className="h-4 w-4 text-[#4ba09f]" />
-                    <span>Clinical Explanation</span>
-                    {result.cached && (
-                      <span className="text-[10px] text-muted-foreground font-normal">
-                        · Cached
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-500" />
-                        <span className="text-emerald-500 font-medium">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+              {/* Suggested Questions */}
+              <div className="w-full max-w-lg pt-4 space-y-2 text-left">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 flex items-center gap-1.5">
+                  <HelpCircle className="h-3.5 w-3.5 text-[#4ba09f]" /> Suggested Queries:
+                </p>
+                <div className="grid gap-2">
+                  {SUGGESTED_DOUBTS.map((doubt) => (
+                    <button
+                      key={doubt}
+                      type="button"
+                      onClick={() => handleAsk(undefined, doubt)}
+                      className="w-full text-left p-3 rounded-xl border border-border/80 bg-card hover:border-[#43a9af] hover:bg-secondary/40 text-xs text-foreground font-medium transition-all shadow-xs flex items-center justify-between group cursor-pointer"
+                    >
+                      <span className="line-clamp-1">{doubt}</span>
+                      <Sparkles className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#43a9af] shrink-0 ml-2 transition-colors" />
+                    </button>
+                  ))}
                 </div>
-
-                {/* Scannable Markdown Text (No Images Rendered, No Sources Leaked) */}
-                <ScannableAnswerContent text={result.answer} />
               </div>
+            </div>
+          ) : (
+            /* Message Thread */
+            <div className="space-y-4">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={cn(
+                    "flex flex-col",
+                    msg.role === "user" ? "items-end" : "items-start"
+                  )}
+                >
+                  {msg.role === "user" ? (
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-xs bg-gradient-to-br from-[#013c44] to-[#082428] text-[#f1fbfd] p-3.5 sm:p-4 shadow-md border border-[#43a9af]/40">
+                      {msg.subject && msg.subject !== "All Subjects" && (
+                        <span className="inline-block px-2 py-0.5 mb-1.5 rounded-full text-[10px] font-semibold bg-[#43a9af]/25 text-[#43a9af] border border-[#43a9af]/30">
+                          {msg.subject}
+                        </span>
+                      )}
+                      <p className="text-xs sm:text-sm font-medium leading-relaxed whitespace-pre-wrap">
+                        {msg.content}
+                      </p>
+                      <span className="block text-[10px] text-[#43a9af]/80 mt-1.5 text-right">
+                        {new Date(msg.timestamp).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="w-full rounded-2xl rounded-tl-xs border border-[#43a9af]/30 bg-card p-4 sm:p-5 shadow-md">
+                      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#43a9af]/20">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#43a9af]/20 text-[#43a9af]">
+                            <Sparkles className="h-3.5 w-3.5 text-[#4ba09f]" />
+                          </div>
+                          <span className="text-xs font-bold text-primary">
+                            Elixir AI
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer py-1 px-2 rounded-md hover:bg-secondary"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              <span className="text-emerald-500">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <ScannableAnswerContent text={msg.content} />
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {loading && (
+                <div className="w-full rounded-2xl border border-[#43a9af]/30 bg-card p-4 shadow-sm flex items-center gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] animate-pulse">
+                    <Sparkles className="h-4 w-4 text-[#082428]" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-primary flex items-center gap-2">
+                      Elixir AI is retrieving clinical literature...
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4ba09f]" />
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Verifying facts and synthesizing clinical explanation
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
             </div>
           )}
         </div>
+      </main>
+
+      {/* Docked Question Input Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#43a9af]/30 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
+        <form onSubmit={handleAsk} className="mx-auto max-w-4xl">
+          <div className="relative flex items-end gap-2 rounded-2xl border border-[#43a9af]/50 bg-card p-2 shadow-lg focus-within:ring-2 focus-within:ring-[#4ba09f]/50 focus-within:border-[#4ba09f] transition-all">
+            <textarea
+              value={inputQuery}
+              onChange={(e) => setInputQuery(e.target.value)}
+              placeholder="Ask your MBBS doubt (e.g. diagnostic criteria, drug of choice, management protocol)..."
+              rows={1}
+              className="flex-1 resize-none bg-transparent px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden max-h-32 min-h-[40px]"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleAsk();
+                }
+              }}
+            />
+            <button
+              type="submit"
+              disabled={loading || !inputQuery.trim()}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] hover:brightness-105 disabled:opacity-40 disabled:pointer-events-none transition-all shadow-xs cursor-pointer shrink-0"
+              title="Send doubt"
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#082428]" />
+              ) : (
+                <Send className="h-4 w-4 text-[#082428]" />
+              )}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

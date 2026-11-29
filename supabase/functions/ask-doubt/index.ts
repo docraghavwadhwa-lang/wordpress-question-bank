@@ -13,12 +13,12 @@ function sanitizeText(input: string): string {
   if (!input) return "";
   return input
     // Coaching brands
-    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir Study Notes")
+    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir")
     .replace(/\b(prepladder|prep[\s_-]*ladder)\b/gi, "Elixir")
     .replace(/\b(marrow[\s_-]*qbank|marrow[\s_-]*notes|marrow[\s_-]*app)\b/gi, "Elixir MBBS Library")
     .replace(/@\s*(marrow|prepladder)\b/gi, "@elixir")
     .replace(/\b(marrow|prepladder|cerebellum|dams|bhatia)\b/gi, "Elixir")
-    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir Notes]")
+    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir]")
     // Source references, page numbers, and PDF names
     .replace(/\[Source\s*\d+[^\]]*\]/gi, "")
     .replace(/\b(source_file|page_start|page_end|chunk_index):?\s*\S+/gi, "")
@@ -56,11 +56,11 @@ async function generateGroundedAnswer(
   const systemInstruction = `You are "Elixir AI", the internal MBBS doubt-solving mentor by Nirmaya Care.
 CRITICAL GROUNDING RULES:
 1. You must answer the student's medical query EXCLUSIVELY using the provided study note excerpts below.
-2. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is not available in our notes database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated notes." Do NOT extrapolate, speculate, or draw upon outside medical databases.
+2. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is not available in our database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated database." Do NOT extrapolate, speculate, or draw upon outside medical databases.
 3. STRICT NO-SOURCE & NO-BRAND RULE:
    - NEVER select, display, cite, or mention source_file, page_start, page_end, chunk id, PDF filenames, document names, or source locations.
    - NEVER mention "PrepLadder", "Marrow", "DAMS", "Bhatia", "Cerebellum", or any coaching brand name.
-   - Refer to the sources solely as "Elixir Study Notes" or by the medical Subject and Topic.
+   - Refer to the system solely as "Elixir AI" or by the medical Subject and Topic.
 4. FORMATTING RULES:
    - Format answers as clean, scannable text.
    - Use clear markdown headings (e.g. ### Key Concept, ### Pathophysiology / Clinical Features, ### Diagnosis & Criteria, ### High-Yield Pearls).
@@ -274,7 +274,7 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           answer:
-            "This topic is not available in our notes database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated notes.",
+            "This topic is not available in our database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated database.",
           covered: false,
           cached: false,
         }),

@@ -20,7 +20,6 @@ import { DeviceGate } from "@/components/qbank/DeviceGate";
 import { LibraryTimerProvider } from "@/contexts/LibraryTimerContext";
 import { FloatingMiniTimer } from "@/components/library/FloatingMiniTimer";
 import { FocusTimerOverlay } from "@/components/library/FocusTimerOverlay";
-import { ElixirAI } from "@/components/qbank/ElixirAI";
 import { useHardwareVolumeRocker } from "@/lib/volume-rocker";
 
 import appCss from "../styles.css?url";
@@ -164,7 +163,6 @@ function RootComponent() {
           <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>
           <FloatingMiniTimer />
           <FocusTimerOverlay />
-          <ElixirAI />
           <Toaster />
         </LibraryTimerProvider>
       </AppearanceProvider>

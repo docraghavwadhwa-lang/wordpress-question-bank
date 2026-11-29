@@ -25,12 +25,12 @@ import { toast } from "sonner";
 function sanitizeAdminText(text: string): string {
   if (!text) return "";
   return text
-    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir Study Notes")
+    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir")
     .replace(/\b(prepladder|prep[\s_-]*ladder)\b/gi, "Elixir")
     .replace(/\b(marrow[\s_-]*qbank|marrow[\s_-]*notes|marrow[\s_-]*app)\b/gi, "Elixir MBBS Library")
     .replace(/@\s*(marrow|prepladder)\b/gi, "@elixir")
     .replace(/\b(marrow|prepladder|cerebellum|dams|bhatia)\b/gi, "Elixir")
-    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir Notes]")
+    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir]")
     .replace(/telegram:\s*@\S+/gi, "")
     .replace(/https?:\/\/\S+/gi, "")
     .replace(/\b\d{10}\b/g, "")
@@ -210,7 +210,7 @@ export function ElixirAINotesAdmin() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-primary tracking-tight">
-                Elixir AI Study Notes & Chunks
+                Elixir AI Knowledge & Chunks
               </h2>
               <p className="text-xs text-muted-foreground">
                 Manage 19 MBBS subjects in `public.chunks` · Full-text search retrieval

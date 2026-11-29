@@ -1,3 +1,4 @@
+import { ForestFocusGoalCard } from "./ForestFocusGoalCard";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { SUBJECT_ORDER, subjectLabel } from "@/lib/subjects";

@@ -24,9 +24,10 @@ import { TRIAL_PRESETS, trialEnd, trialSchema } from "@/lib/trials";
 import { Trials, TrialEngagement } from "./Trials";
 import { AdminNotifications } from "./AdminNotifications";
 import { ElixirAINotesAdmin } from "./ElixirAINotesAdmin";
+import { AdminQuestionReports } from "./AdminQuestionReports";
 
 type Target = { user: string; name: string; plan: string; amount: number; months: number; request?: string; subscription?: Subscription };
-const TAB_ITEMS = [{ key: "journeys", label: "Purchase progress", icon: Route }, { key: "students", label: "Students", icon: Users }, { key: "notifications", label: "Notifications", icon: Bell }, { key: "trials", label: "Trials", icon: Crown }, { key: "payments", label: "Payments", icon: Check }, { key: "access", label: "Subscriptions", icon: Crown }, { key: "plans", label: "Plans & pricing", icon: Crown }, { key: "features", label: "Features", icon: SlidersHorizontal }, { key: "content", label: "Q-bank content", icon: BookOpen }, { key: "coupons", label: "Coupons", icon: Ticket }, { key: "elixir_ai", label: "Elixir AI Notes", icon: Sparkles }, { key: "audit", label: "Change history", icon: History }];
+const TAB_ITEMS = [{ key: "journeys", label: "Purchase progress", icon: Route }, { key: "students", label: "Students", icon: Users }, { key: "notifications", label: "Notifications", icon: Bell }, { key: "trials", label: "Trials", icon: Crown }, { key: "payments", label: "Payments", icon: Check }, { key: "access", label: "Subscriptions", icon: Crown }, { key: "plans", label: "Plans & pricing", icon: Crown }, { key: "features", label: "Features", icon: SlidersHorizontal }, { key: "content", label: "Q-bank content", icon: BookOpen }, { key: "reports", label: "Question reports", icon: AlertTriangle }, { key: "coupons", label: "Coupons", icon: Ticket }, { key: "elixir_ai", label: "Elixir AI", icon: Sparkles }, { key: "audit", label: "Change history", icon: History }];
 function useAdminAction() {
   const qc = useQueryClient(); const [busy, setBusy] = useState(false);
   return { busy, run: async (fn: () => Promise<unknown>, message: string) => { setBusy(true); try { await fn(); toast.success(message); await qc.invalidateQueries({ predicate: q => ["admin", "features", "plans", "plan-subjects", "access", "decks"].includes(String(q.queryKey[0])) }); return true; } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save this change"); return false; } finally { setBusy(false); } } };
@@ -48,6 +49,7 @@ export function AdminConsole() {
       <TabsContent value="plans"><Plans /></TabsContent>
       <TabsContent value="features"><Features /></TabsContent>
       <TabsContent value="content"><Content /></TabsContent>
+      <TabsContent value="reports"><AdminQuestionReports /></TabsContent>
       <TabsContent value="coupons"><Coupons /></TabsContent>
       <TabsContent value="elixir_ai"><ElixirAINotesAdmin /></TabsContent>
       <TabsContent value="audit"><Audit /></TabsContent>

@@ -48,10 +48,12 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
       feat: "qbanks" as FeatureKey,
     },
     {
-      type: "action",
+      type: "link",
       label: "Elixir AI",
       icon: Sparkles,
-      action: openElixirAI,
+      to: "/ai",
+      hash: "",
+      active: pathname.startsWith("/ai"),
       feat: null,
     },
     {

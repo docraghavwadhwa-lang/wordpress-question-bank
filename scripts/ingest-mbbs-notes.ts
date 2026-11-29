@@ -77,12 +77,12 @@ export function sanitizeStudyText(text: string): string {
   if (!text) return "";
   return text
     // Strip brand mentions
-    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir Study Notes")
+    .replace(/\b(marrow[\s_-]*(ed\.?|edition)?[\s_-]*0?8?)\b/gi, "Elixir")
     .replace(/\b(prepladder|prep[\s_-]*ladder)\b/gi, "Elixir")
     .replace(/\b(marrow[\s_-]*qbank|marrow[\s_-]*notes|marrow[\s_-]*app)\b/gi, "Elixir MBBS Library")
     .replace(/@\s*(marrow|prepladder)\b/gi, "@elixir")
     .replace(/\b(marrow|prepladder|cerebellum|dams|bhatia)\b/gi, "Elixir")
-    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir Notes]")
+    .replace(/\[\s*(marrow|prepladder)\s*\]/gi, "[Elixir]")
     // Common watermarks, telegram handles, and phone numbers
     .replace(/telegram:\s*@\S+/gi, "")
     .replace(/https?:\/\/\S+/gi, "")
@@ -97,8 +97,8 @@ export function sanitizeDocumentTitle(filename: string): string {
   return filename
     .replace(/\.pdf$/i, "")
     .replace(/@?\s*marrow\s*(ed\.?|edition)?\s*0?8?/gi, "Study Notes")
-    .replace(/@?\s*marrow/gi, "Elixir Notes")
-    .replace(/@?\s*prepladder/gi, "Elixir Notes")
+    .replace(/@?\s*marrow/gi, "Elixir")
+    .replace(/@?\s*prepladder/gi, "Elixir")
     .replace(/FMT/gi, "Forensic Medicine")
     .replace(/PSM/gi, "Community Medicine (PSM)")
     .replace(/OBG/gi, "Obstetrics & Gynecology")

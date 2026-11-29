@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Star, Timer } from "lucide-react";
+import { Bookmark, Star, Timer, Flag } from "lucide-react";
+import { ReportQuestionDialog } from "./ReportQuestionDialog";
 import { Button } from "@/components/ui/button";
 import { formatAverage, recordAttempt, setBookmark, type Question } from "@/lib/qbank";
 import { answerFeedback } from "@/lib/feedback";
@@ -63,6 +64,7 @@ export function Quiz({
   const [spent, setSpent] = useState(initial?.spent ?? { total: 0, count: 0 });
   const [choices, setChoices] = useState<Record<string, string | null>>(initial?.choices ?? {});
   const [marks, setMarks] = useState(bookmarks);
+  const [reportOpen, setReportOpen] = useState(false);
   const [finished, setFinished] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const skipped = questions.map((question, index) => ({ question, index })).filter(({ question }) => !Object.prototype.hasOwnProperty.call(choices, question.id));
@@ -298,6 +300,29 @@ export function Quiz({
           )}
         </div>
       )}
+
+      
+      {/* Report Question Action */}
+      <div className="mt-6 flex items-center justify-between border-t border-border/40 pt-3">
+        <span className="text-xs text-muted-foreground/70 font-mono">
+          Question #{q.id}
+        </span>
+        <button
+          type="button"
+          onClick={() => setReportOpen(true)}
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-colors py-1 px-2.5 rounded-md hover:bg-destructive/10 cursor-pointer"
+          title="Report an issue or error with this question"
+        >
+          <Flag className="h-3.5 w-3.5" />
+          <span>Report Question</span>
+        </button>
+      </div>
+
+      <ReportQuestionDialog
+        questionId={q.id}
+        isOpen={reportOpen}
+        onClose={() => setReportOpen(false)}
+      />
 
       {test ? <>
         <div className="mt-8 flex flex-wrap justify-between gap-3">

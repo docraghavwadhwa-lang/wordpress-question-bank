@@ -339,14 +339,13 @@ function Index() {
                 </Link>
 
                 {/* Pill 3: Elixir AI (Ask Your Doubt) */}
-                <button
-                  type="button"
-                  onClick={openElixirAI}
+                <Link
+                  to="/ai"
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#013c44] to-[#082428] dark:from-[#43a9af]/25 dark:to-[#4ba09f]/25 text-[#f1fbfd] dark:text-[#43a9af] border border-[#43a9af]/50 hover:border-[#43a9af] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[#43a9af] shrink-0" />
                   <span>Elixir AI</span>
-                </button>
+                </Link>
 
                 {/* Pill 4: Homies Live status pill */}
                 <Link
@@ -416,10 +415,9 @@ function Index() {
               {isApp && <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-xl text-primary">Revision tools</h2><Link to="/" hash="qbanks" onClick={goHome} className="text-xs font-semibold text-accent">All Q-Banks →</Link></div>}
               <div className={`grid gap-3 ${isApp ? "grid-cols-1" : "sm:grid-cols-2"}`} aria-label="Study tools">
                 {/* Elixir AI Doubt Solver Card */}
-                <Button
-                  variant="study"
-                  className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border-[#43a9af]/40 bg-gradient-to-br from-[#013c44]/15 via-card to-card hover:border-[#43a9af] transition-all cursor-pointer col-span-full"
-                  onClick={openElixirAI}
+                <Link
+                  to="/ai"
+                  className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border rounded-xl border-[#43a9af]/40 bg-gradient-to-br from-[#013c44]/15 via-card to-card hover:border-[#43a9af] transition-all cursor-pointer col-span-full flex items-center"
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#013c44] text-[#43a9af] border border-[#43a9af]/30 shadow-xs">
                     <Sparkles className="h-5 w-5 text-[#43a9af]" />
@@ -432,10 +430,10 @@ function Index() {
                       </span>
                     </span>
                     <span className="block text-xs font-normal text-muted-foreground mt-0.5">
-                      Clinical doubt resolution strictly verified from 19 MBBS subjects
+                      Instant clinical doubt resolution for MBBS concepts
                     </span>
                   </span>
-                </Button>
+                </Link>
                 <Feature name="bookmarks"><Button variant="study" className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left" data-active={studyTool === "bookmarks"} onClick={() => setStudyTool(v => v === "bookmarks" ? null : "bookmarks")} aria-expanded={studyTool === "bookmarks"}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-accent"><Bookmark /></span>
                   <span className="min-w-0"><span className="block font-display text-lg text-primary">Bookmarks</span><span className="block text-xs font-normal text-muted-foreground">{marked.data?.bookmarks.length ?? 0} saved questions</span></span>
