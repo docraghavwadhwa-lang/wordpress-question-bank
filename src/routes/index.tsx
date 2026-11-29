@@ -309,25 +309,12 @@ function Index() {
                 Hi, {firstName}
               </h1>
 
-<<<<<<< ours
-              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                {/* Pill 1: Focus Timer (High-contrast in Light and Dark mode) */}
-                <button
-                  type="button"
-                  onClick={openOverlay}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0D4347]/15 dark:bg-[#0D4347]/40 text-[#082428] dark:text-[#E5B95C] border border-[#0D4347]/40 dark:border-[#0D4347] hover:border-[#0D4347] dark:hover:border-[#E5B95C]/60 hover:bg-[#0D4347]/25 dark:hover:bg-[#0D4347]/60 transition-all shrink-0 cursor-pointer shadow-sm"
-                >
-                  <span className="text-[#082428] dark:text-[#E5B95C]">⏱</span>
-                  <span>{focusHrs} / {goalHrs}h</span>
-                </button>
-=======
               {/* Prominent Forest-Style Focus Goal Module */}
               <ForestFocusGoalCard
                 focusHrs={focusHrs}
                 goalHrs={goalHrs}
                 onOpenSanctuary={openOverlay}
               />
->>>>>>> theirs
 
               {/* Action Pills Row: Tasks, Study Together, Elixir AI, and Homies Live */}
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -341,11 +328,7 @@ function Index() {
                   <span>{pendingTasks} Tasks</span>
                 </button>
 
-<<<<<<< ours
-                {/* Pill 3: Study Together (Navigates directly to Study Rooms) */}
-=======
                 {/* Pill 2: Study Together (Navigates directly to Study Rooms) */}
->>>>>>> theirs
                 <Link
                   to="/homies"
                   search={{ tab: "rooms" }}
@@ -354,12 +337,6 @@ function Index() {
                   <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-[#E5B95C]" />
                   <span>Study Together</span>
                 </Link>
-<<<<<<< ours
-              </div>
-
-              {/* Row 2: Homies Live status pill */}
-              <div className="mt-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
-=======
 
                 {/* Pill 3: Elixir AI (Ask Your Doubt) */}
                 <button
@@ -372,7 +349,6 @@ function Index() {
                 </button>
 
                 {/* Pill 4: Homies Live status pill */}
->>>>>>> theirs
                 <Link
                   to="/homies"
                   search={{ tab: "homies" }}
