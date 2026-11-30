@@ -56,7 +56,7 @@ async function generateGroundedAnswer(
   const systemInstruction = `You are "Elixir AI", the internal MBBS doubt-solving mentor by Nirmaya Care.
 CRITICAL GROUNDING RULES:
 1. You must answer the student's medical query EXCLUSIVELY using the provided study note excerpts below.
-2. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is not available in our database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated database." Do NOT extrapolate, speculate, or draw upon outside medical databases.
+2. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is outside my current verified MBBS clinical curriculum scope. Please ask another high-yield medical concept." Do NOT extrapolate, speculate, or draw upon outside medical databases.
 3. STRICT NO-SOURCE & NO-BRAND RULE:
    - NEVER select, display, cite, or mention source_file, page_start, page_end, chunk id, PDF filenames, document names, or source locations.
    - NEVER mention "PrepLadder", "Marrow", "DAMS", "Bhatia", "Cerebellum", or any coaching brand name.
@@ -274,7 +274,7 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           answer:
-            "This topic is not available in our database. To ensure accuracy, Elixir AI only answers doubts directly backed by our curated database.",
+            "This topic is outside my current verified MBBS clinical curriculum scope. Please ask another high-yield medical concept.",
           covered: false,
           cached: false,
         }),
