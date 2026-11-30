@@ -43,7 +43,7 @@ async function generateGroundedAnswer(
   chunks: Array<{ subject: string; topic: string; content: string }>,
   apiKey: string
 ): Promise<string> {
-  const models = ["gemini-3-flash-preview", "gemini-3-flash-preview"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite"];
 
   // Provide excerpts with strictly subject & topic only (NO source_file, NO page numbers)
   const contextBlocks = chunks
