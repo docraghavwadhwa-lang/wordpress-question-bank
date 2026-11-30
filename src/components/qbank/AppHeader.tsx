@@ -124,7 +124,7 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                     <DropdownMenuItem onClick={() => navigate({ to: "/ai" })}>
                       <Sparkles className="h-4 w-4 text-[#43a9af]" /> Ask Doubt (Elixir AI)
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: "/homies" })}>
+                    <DropdownMenuItem onClick={() => navigate({ to: "/homies", search: { tab: "homies" } })}>
                       <Users className="h-4 w-4" /> Homies & study rooms
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate({ to: "/stats" })}>

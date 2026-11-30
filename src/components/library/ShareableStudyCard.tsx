@@ -358,7 +358,10 @@ export function ShareableStudyCardModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      {...(open === undefined ? {} : { open })}
+      {...(onOpenChange === undefined ? {} : { onOpenChange })}
+    >
       <DialogContent className="max-w-sm sm:max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
         <DialogHeader className="border-b border-[#0D4347] pb-3 text-center sm:text-left">
           <DialogTitle className="font-sans text-lg text-primary flex items-center justify-center sm:justify-start gap-2">

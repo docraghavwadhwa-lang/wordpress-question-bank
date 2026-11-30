@@ -327,8 +327,8 @@ function ReviewReportDialog({
           id: report.question_id,
           stem: report.stem,
           options: report.options,
-          answer: report.answer,
-          explanation: report.explanation,
+          answer: report.answer ?? null,
+          explanation: report.explanation ?? null,
           deck_path: report.deck_path,
           subject: report.subject,
         };

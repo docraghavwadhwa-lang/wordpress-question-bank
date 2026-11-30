@@ -183,7 +183,7 @@ export function ElixirAINotesAdmin() {
     try {
       const { data, error } = await supabase.rpc("search_chunks", {
         query_text: testQuery,
-        filter_subject: selectedSubject === "All Subjects" ? null : selectedSubject,
+        ...(selectedSubject === "All Subjects" ? {} : { filter_subject: selectedSubject }),
         match_count: 5,
       });
 

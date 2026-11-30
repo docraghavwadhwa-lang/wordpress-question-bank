@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import { fetchDailyFocusTime, fetchUserSessions, type StudySession } from "@/lib/library";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
+import { fetchProfile } from "@/lib/profile";
 
 const PRESET_DURATIONS = [15, 25, 45, 60, 90, 120, 180];
 

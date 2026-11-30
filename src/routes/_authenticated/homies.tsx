@@ -13,7 +13,7 @@ import { Users, Flame, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/homies")({
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: (search.tab as "homies" | "rooms" | "leaderboard") || undefined,
+    tab: (search['tab'] as "homies" | "rooms" | "leaderboard") || undefined,
   }),
   head: () => ({
     meta: [

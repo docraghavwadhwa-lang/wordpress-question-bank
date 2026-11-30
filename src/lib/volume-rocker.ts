@@ -10,6 +10,7 @@ export function setupHardwareVolumeRocker(onVolumeChange?: (vol: number) => void
   if (typeof window === "undefined") return () => {};
 
   const handleDirection = (dir: "up" | "down") => {
+    if (!ambientSound) return;
     const cur = ambientSound.getVolume();
     const step = 0.05;
     const next =
@@ -21,7 +22,7 @@ export function setupHardwareVolumeRocker(onVolumeChange?: (vol: number) => void
     if (onVolumeChange) onVolumeChange(next);
 
     // Provide visual volume feedback when soundscape is playing
-    if (ambientSound.isPlaying()) {
+    if (ambientSound.getIsPlaying()) {
       toast(`Ambience Volume: ${Math.round(next * 100)}%`, {
         id: "hardware-volume-toast",
         duration: 1200,

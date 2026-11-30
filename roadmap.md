@@ -1,4 +1,5 @@
 # Tasks
+- [x] Fix the publishing build errors; automatic build OK, all 133 regression checks pass, and Home/AI pages open without runtime errors.
 - [x] Apply approved navigation, device transition, question palette, revisit review, streak settings, previous-attempt and Cashfree-only checkout updates; isolated checks pass.
 - [x] Add seconds to trial countdown and Buy now dialog with Pro plans and team call; desktop and phone layouts and skipped-only submission checked.
 - [x] Complete remaining master-prompt feature code; 46 checks pass, desktop/phone guides and trial dialog verified. Signed-in readback and Android delivery remain external checks.

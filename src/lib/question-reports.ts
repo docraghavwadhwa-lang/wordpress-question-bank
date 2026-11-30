@@ -195,10 +195,11 @@ export async function updateAdminQuestionReport(
       localStorage.getItem("elixir_local_question_reports") || "[]"
     );
     const idx = savedReports.findIndex((r) => r.id === reportId);
-    if (idx !== -1) {
-      savedReports[idx].status = status;
-      if (adminNotes !== undefined) savedReports[idx].admin_notes = adminNotes;
-      savedReports[idx].updated_at = new Date().toISOString();
+    const report = savedReports[idx];
+    if (report) {
+      report.status = status;
+      if (adminNotes !== undefined) report.admin_notes = adminNotes;
+      report.updated_at = new Date().toISOString();
       localStorage.setItem("elixir_local_question_reports", JSON.stringify(savedReports));
       return true;
     }
