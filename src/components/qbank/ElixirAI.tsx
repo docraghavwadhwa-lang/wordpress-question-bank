@@ -69,6 +69,7 @@ interface DoubtResponse {
  * Renders scannable markdown text with headings, bullets, and tables.
  * STRICT ENFORCEMENT: Never renders any images.
  */
+function renderInlineFormatting(t:string):React.ReactNode{return t.split(/(\*\*[^*]+?\*\*)/g).map((x,i)=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?<strong key={i} className="font-semibold text-foreground">{x.slice(2,-2)}</strong>:x)}
 export function ScannableAnswerContent({ text }: { text: string }) {
   if (!text) return null;
 
@@ -141,7 +142,7 @@ export function ScannableAnswerContent({ text }: { text: string }) {
           className="text-sm font-bold text-primary mt-3.5 mb-1.5 flex items-center gap-1.5 border-b border-[#43a9af]/20 pb-1"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#4ba09f]" />
-          {line.replace(/^###\s+/, "")}
+          {renderInlineFormatting(line.replace(/^###\s+/, ""))}
         </h3>
       );
     } else if (line.startsWith("## ")) {
@@ -150,36 +151,36 @@ export function ScannableAnswerContent({ text }: { text: string }) {
           key={`h2-${i}`}
           className="text-base font-bold text-primary mt-4 mb-2 flex items-center gap-1.5"
         >
-          {line.replace(/^##\s+/, "")}
+          {renderInlineFormatting(line.replace(/^##\s+/, ""))}
         </h2>
       );
     } else if (line.startsWith("# ")) {
       elements.push(
         <h1 key={`h1-${i}`} className="text-lg font-bold text-primary mt-3 mb-2">
-          {line.replace(/^#\s+/, "")}
+          {renderInlineFormatting(line.replace(/^#\s+/, ""))}
         </h1>
       );
     } else if (line.startsWith("- ") || line.startsWith("* ")) {
       // Bullet list items
       elements.push(
         <li key={`li-${i}`} className="ml-4 list-disc text-xs sm:text-sm text-foreground/90 leading-relaxed mb-1">
-          {line.replace(/^[-*]\s+/, "")}
+          {renderInlineFormatting(line.replace(/^[-*]\s+/, ""))}
         </li>
       );
     } else if (/^\d+\.\s+/.test(line)) {
       // Numbered list items
       elements.push(
         <li key={`num-${i}`} className="ml-4 list-decimal text-xs sm:text-sm text-foreground/90 leading-relaxed mb-1">
-          {line.replace(/^\d+\.\s+/, "")}
+          {renderInlineFormatting(line.replace(/^\d+\.\s+/, ""))}
         </li>
       );
-    } else if (line.trim() === "") {
+    } else if (/^([-*_]){3,}$/.test(line.trim())) { elements.push(<hr key={`hr-${i}`} className="my-3 border-border/40" />); } else if (line.trim() === "") {
       elements.push(<div key={`space-${i}`} className="h-2" />);
     } else {
       // Normal paragraph text
       elements.push(
         <p key={`p-${i}`} className="text-xs sm:text-sm text-foreground/90 leading-relaxed">
-          {line}
+          {renderInlineFormatting(line)}
         </p>
       );
     }
