@@ -69,7 +69,7 @@ interface DoubtResponse {
  * Renders scannable markdown text with headings, bullets, and tables.
  * STRICT ENFORCEMENT: Never renders any images.
  */
-function renderInlineFormatting(t:string):React.ReactNode{return t.split(/(\*\*[^*]+?\*\*)/g).map((x,i)=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?<strong key={i} className="font-semibold text-foreground">{x.slice(2,-2)}</strong>:x)}
+function renderInlineFormatting(t:string):React.ReactNode{const cleaned=t.replace(/\$([A-Za-z0-9]+)\^\{?([+-]?\d*[+-]?)\}?\$/g,(_,el,sup)=>el+sup.replace(/2\+/g,"²?").replace(/3\+/g,"³?").replace(/\+/g,"?").replace(/-/g,"?"));return cleaned.split(/(<br\s*\/?>|\*\*[^*]+?\*\*|\*[^*]+?\*)/gi).map((x,i)=>{if(!x)return null;if(/^<br\s*\/?>$/i.test(x))return <br key={i}/>;if(x.startsWith("**")&&x.endsWith("**")&&x.length>4)return <strong key={i} className="font-semibold text-foreground">{x.slice(2,-2)}</strong>;if(x.startsWith("*")&&x.endsWith("*")&&x.length>2)return <em key={i} className="italic">{x.slice(1,-1)}</em>;return x})}
 export function ScannableAnswerContent({ text }: { text: string }) {
   if (!text) return null;
 
@@ -526,7 +526,7 @@ export function ElixirAI() {
             <textarea
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
-              placeholder="Ask your MBBS doubt (e.g. diagnostic criteria, drug of choice, management protocol)..."
+              placeholder="Ask your doubt"
               rows={1}
               className="flex-1 resize-none bg-transparent px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden max-h-32 min-h-[40px]"
               onKeyDown={(e) => {
