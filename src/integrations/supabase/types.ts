@@ -187,6 +187,45 @@ export type Database = {
         }
         Relationships: []
       }
+      chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          id: string
+          images: Json
+          page_end: number
+          page_start: number
+          source_file: string
+          subject: string
+          topic: string
+          word_count: number
+        }
+        Insert: {
+          chunk_index?: number
+          content: string
+          id: string
+          images?: Json
+          page_end: number
+          page_start: number
+          source_file: string
+          subject: string
+          topic: string
+          word_count?: number
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          id?: string
+          images?: Json
+          page_end?: number
+          page_start?: number
+          source_file?: string
+          subject?: string
+          topic?: string
+          word_count?: number
+        }
+        Relationships: []
+      }
       colleges: {
         Row: {
           created_at: string
@@ -259,6 +298,42 @@ export type Database = {
           enabled?: boolean
           percent?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      doubt_cache: {
+        Row: {
+          answer: string
+          created_at: string | null
+          expires_at: string | null
+          hit_count: number | null
+          id: string
+          normalized_query: string
+          query_hash: string
+          sources: Json
+          subject_filter: string | null
+        }
+        Insert: {
+          answer: string
+          created_at?: string | null
+          expires_at?: string | null
+          hit_count?: number | null
+          id?: string
+          normalized_query: string
+          query_hash: string
+          sources?: Json
+          subject_filter?: string | null
+        }
+        Update: {
+          answer?: string
+          created_at?: string | null
+          expires_at?: string | null
+          hit_count?: number | null
+          id?: string
+          normalized_query?: string
+          query_hash?: string
+          sources?: Json
+          subject_filter?: string | null
         }
         Relationships: []
       }
@@ -592,6 +667,53 @@ export type Database = {
         }
         Relationships: []
       }
+      question_reports: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          details: string | null
+          id: string
+          question_id: number
+          reason: string
+          status: string
+          updated_at: string
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          question_id: number
+          reason: string
+          status?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          question_id?: number
+          reason?: string
+          status?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_reports_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       questions: {
         Row: {
           answer: string | null
@@ -691,6 +813,83 @@ export type Database = {
           reaction?: string
           recipient_id?: string
           sender_id?: string
+        }
+        Relationships: []
+      }
+      study_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          created_at: string | null
+          document_id: string
+          embedding: unknown
+          id: string
+          subject: string
+          token_count: number | null
+          topic: string
+        }
+        Insert: {
+          chunk_index: number
+          content: string
+          created_at?: string | null
+          document_id: string
+          embedding?: unknown
+          id?: string
+          subject: string
+          token_count?: number | null
+          topic: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          created_at?: string | null
+          document_id?: string
+          embedding?: unknown
+          id?: string
+          subject?: string
+          token_count?: number | null
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "study_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_documents: {
+        Row: {
+          created_at: string | null
+          drive_file_id: string | null
+          file_hash: string | null
+          id: string
+          subject: string
+          title: string
+          total_chunks: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          drive_file_id?: string | null
+          file_hash?: string | null
+          id?: string
+          subject: string
+          title: string
+          total_chunks?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          drive_file_id?: string | null
+          file_hash?: string | null
+          id?: string
+          subject?: string
+          title?: string
+          total_chunks?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1249,6 +1448,32 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_get_question_reports: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _status?: string
+        }
+        Returns: {
+          admin_notes: string
+          answer: string
+          created_at: string
+          deck_path: string
+          details: string
+          explanation: string
+          options: Json
+          question_id: number
+          reason: string
+          report_id: string
+          status: string
+          stem: string
+          subject: string
+          updated_at: string
+          user_email: string
+          user_id: string
+        }[]
+      }
       admin_review_trial: {
         Args: { _approve?: boolean; _days?: number; _request: string }
         Returns: undefined
@@ -1351,6 +1576,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_update_question_report: {
+        Args: { _admin_notes?: string; _report_id: string; _status: string }
+        Returns: boolean
+      }
       admin_user_detail: { Args: { _user: string }; Returns: Json }
       approve_subscription: {
         Args: {
@@ -1425,6 +1654,22 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      match_study_chunks: {
+        Args: {
+          filter_subject?: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          document_title: string
+          id: string
+          similarity: number
+          subject: string
+          topic: string
+        }[]
       }
       offline_access_grant: { Args: never; Returns: Json }
       public_feature_availability: {
@@ -1529,6 +1774,20 @@ export type Database = {
         }
       }
       revoke_subscription: { Args: { _id: string }; Returns: undefined }
+      search_chunks: {
+        Args: {
+          filter_subject?: string
+          match_count?: number
+          query_text: string
+        }
+        Returns: {
+          content: string
+          id: string
+          rank: number
+          subject: string
+          topic: string
+        }[]
+      }
       search_study_buddies: {
         Args: { _query: string }
         Returns: {
@@ -1548,6 +1807,8 @@ export type Database = {
         Args: { p_group_id: string; p_target_user_id: string }
         Returns: string
       }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
       submit_payment_request: {
         Args: {
           _coupon: string
