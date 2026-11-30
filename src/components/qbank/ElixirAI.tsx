@@ -105,7 +105,7 @@ export function ScannableAnswerContent({ text }: { text: string }) {
               <tr key={rIdx} className="hover:bg-[#43a9af]/5">
                 {row.map((cell, cIdx) => (
                   <td key={cIdx} className="px-3 py-2 border-r border-[#43a9af]/10 last:border-0">
-                    {cell.trim()}
+                    {renderInlineFormatting(cell.trim())}
                   </td>
                 ))}
               </tr>
@@ -160,11 +160,11 @@ export function ScannableAnswerContent({ text }: { text: string }) {
           {renderInlineFormatting(line.replace(/^#\s+/, ""))}
         </h1>
       );
-    } else if (line.startsWith("- ") || line.startsWith("* ")) {
+    } else if (line.trimStart().startsWith("- ") || line.trimStart().startsWith("* ")) {
       // Bullet list items
       elements.push(
         <li key={`li-${i}`} className="ml-4 list-disc text-xs sm:text-sm text-foreground/90 leading-relaxed mb-1">
-          {renderInlineFormatting(line.replace(/^[-*]\s+/, ""))}
+          {renderInlineFormatting(line.trimStart().replace(/^[-*]\s+/, ""))}
         </li>
       );
     } else if (/^\d+\.\s+/.test(line)) {
