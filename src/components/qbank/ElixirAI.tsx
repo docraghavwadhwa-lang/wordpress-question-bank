@@ -69,7 +69,7 @@ interface DoubtResponse {
  * Renders scannable markdown text with headings, bullets, and tables.
  * STRICT ENFORCEMENT: Never renders any images.
  */
-function renderInlineFormatting(t:string):React.ReactNode{const cleaned=t.replace(/\$([A-Za-z0-9]+)\^\{?([+-]?\d*[+-]?)\}?\$/g,(_,el,sup)=>el+sup.replace(/2\+/g,"Â²âº").replace(/3\+/g,"Â³âº").replace(/\+/g,"?").replace(/-/g,"?"));return cleaned.split(/(<br\s*\/?>|\*\*[^*]+?\*\*|\*[^*]+?\*)/gi).map((x,i)=>{if(!x)return null;if(/^<br\s*\/?>$/i.test(x))return <br key={i}/>;if(x.startsWith("**")&&x.endsWith("**")&&x.length>4)return <strong key={i} className="font-semibold text-foreground">{x.slice(2,-2)}</strong>;if(x.startsWith("*")&&x.endsWith("*")&&x.length>2)return <em key={i} className="italic">{x.slice(1,-1)}</em>;return x})}
+function renderInlineFormatting(t:string):React.ReactNode{const cleaned=t.replace(/\$([^$]+)\$/g,(_,inner)=>inner.replace(/\\text\{([^}]*)\}/g,"$1").replace(/\^\{?2\+\}?/g,"²?").replace(/\^\{?3\+\}?/g,"³?").replace(/\^\{?\+\}?/g,"?").replace(/\^\{?-\}?/g,"?").replace(/\\times/g,"×").replace(/\\le\b/g,"=").replace(/\\ge\b/g,"=").replace(/\\pm\b/g,"±").replace(/\\alpha\b/g,"a").replace(/\\beta\b/g,"ß").replace(/\\Delta\b/g,"?").replace(/\\%/g,"%").replace(/[{}]/g,"").replace(/\s+/g," ").trim());return cleaned.split(/(<br\s*\/?>|\*\*[^*]+?\*\*|\*[^*]+?\*)/gi).map((x,i)=>{if(!x)return null;if(/^<br\s*\/?>$/i.test(x))return <br key={i}/>;if(x.startsWith("**")&&x.endsWith("**")&&x.length>4)return <strong key={i} className="font-semibold text-foreground">{x.slice(2,-2)}</strong>;if(x.startsWith("*")&&x.endsWith("*")&&x.length>2)return <em key={i} className="italic">{x.slice(1,-1)}</em>;return x})}
 export function ScannableAnswerContent({ text }: { text: string }) {
   if (!text) return null;
 
@@ -84,8 +84,8 @@ export function ScannableAnswerContent({ text }: { text: string }) {
   let inTable = false;
 
   const flushTable = (key: string) => {
+    if (tableRows.length === 0) return;
     const header = tableRows[0];
-    if (!header) return;
     const body = tableRows.slice(1).filter((r) => !r.every((c) => /^[-:| ]+$/.test(c)));
 
     elements.push(
@@ -119,7 +119,7 @@ export function ScannableAnswerContent({ text }: { text: string }) {
   };
 
   for (let i = 0; i < lines.length; i++) {
-    const line = (lines[i] ?? "").trimEnd();
+    const line = lines[i].trimEnd();
 
     // Markdown Table Detection
     if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
