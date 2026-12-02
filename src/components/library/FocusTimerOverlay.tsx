@@ -9,6 +9,7 @@ import { ShareableStudyCard } from "./ShareableStudyCard";
 import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,8 +33,8 @@ import {
 import { toast } from "sonner";
 import { fetchDailyFocusTime, fetchUserSessions, type StudySession } from "@/lib/library";
 import { useAuth } from "@/hooks/use-auth";
-import { useQuery } from "@tanstack/react-query";
-import { fetchProfile } from "@/lib/profile";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchProfile, updateProfile } from "@/lib/profile";
 
 const PRESET_DURATIONS = [15, 25, 45, 60, 90, 120, 180];
 
@@ -160,6 +161,26 @@ export function FocusTimerOverlay() {
   const goalHours = profileQuery.data?.daily_focus_goal_minutes
     ? Math.round(profileQuery.data.daily_focus_goal_minutes / 60)
     : 4;
+  const qc = useQueryClient();
+  const [targetGoalOpen, setTargetGoalOpen] = useState(false);
+  const [updatingGoal, setUpdatingGoal] = useState(false);
+
+  const handleUpdateGoalHours = async (hours: number) => {
+    if (!user?.id || hours <= 0 || hours > 20) return;
+    setUpdatingGoal(true);
+    try {
+      await updateProfile(user.id, { daily_focus_goal_minutes: hours * 60 });
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["home_profile"] });
+      toast.success(`Study target updated to ${hours}h`);
+      setTargetGoalOpen(false);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update study target");
+    } finally {
+      setUpdatingGoal(false);
+    }
+  };
+
 
   const todayFocusSeconds = dailyQuery.data ?? 0;
   const todayFocusHours = (todayFocusSeconds / 3600).toFixed(1);
@@ -223,9 +244,42 @@ export function FocusTimerOverlay() {
           </Button>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0D4347] text-[#43a9af] border border-[#43a9af]/30 font-mono tabular-nums">
-              ⏱ {todayFocusHours} / {goalHours}h
-            </span>
+            <Popover open={targetGoalOpen} onOpenChange={setTargetGoalOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Change study target hours for today"
+                  className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0D4347] text-[#43a9af] border border-[#43a9af]/30 hover:border-[#43a9af] hover:bg-[#0D4347]/90 active:scale-95 font-mono tabular-nums transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[#43a9af]"
+                >
+                  ⏱ {todayFocusHours} / {goalHours}h
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="center"
+                sideOffset={8}
+                className="w-60 p-3 rounded-2xl bg-[#082428] text-[#F7F5F0] border border-[#0D4347] shadow-2xl z-50 animate-in fade-in zoom-in-95"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#43a9af]">
+                    <span>Today's Target</span>
+                    <span className="font-mono text-[#F7F5F0]">{goalHours}h</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16].map((h) => (
+                      <button
+                        key={h}
+                        type="button"
+                        disabled={updatingGoal}
+                        onClick={() => handleUpdateGoalHours(h)}
+                        className={`py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${goalHours === h ? "bg-[#43a9af] text-[#082428] font-bold shadow-sm" : "bg-[#0D4347]/70 text-[#F7F5F0] hover:bg-[#0D4347] hover:text-[#43a9af]"}`}
+                      >
+                        {h}h
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
             <AmbiencePopover compact />
             <NotificationBell compact />
             <Button
