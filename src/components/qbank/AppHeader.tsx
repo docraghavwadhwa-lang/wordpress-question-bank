@@ -1,8 +1,20 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { BarChart3, LogOut, Smartphone, UserRound, Crown, ShieldCheck, Phone, Moon, Sun, Users, Sparkles } from "lucide-react";
-import { ElixirAI, openElixirAI } from "@/components/qbank/ElixirAI";
+import {
+  BarChart3,
+  LogOut,
+  Smartphone,
+  UserRound,
+  Crown,
+  ShieldCheck,
+  Phone,
+  Moon,
+  Sun,
+  Users,
+  Sparkles,
+  Headphones,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
@@ -21,6 +34,7 @@ import { useAppearance } from "@/components/AppearanceProvider";
 import { ProControl } from "./ProControl";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
+import { FloatingAmbienceWidget } from "@/components/ambience/FloatingAmbienceWidget";
 
 function AppearanceItem() {
   const { appearance, toggle } = useAppearance();
@@ -33,12 +47,34 @@ function AppearanceItem() {
   );
 }
 
-export function UserAvatar({ src, name, size = 36 }: { src?: string | null | undefined; name?: string | null | undefined; size?: number }) {
-  const initials = (name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+export function UserAvatar({
+  src,
+  name,
+  size = 36,
+}: {
+  src?: string | null | undefined;
+  name?: string | null | undefined;
+  size?: number;
+}) {
+  const initials = (name || "?")
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
   return src ? (
-    <img src={src} alt="" referrerPolicy="no-referrer" style={{ width: size, height: size }} className="rounded-full object-cover ring-2 ring-accent/60" />
+    <img
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      style={{ width: size, height: size }}
+      className="rounded-full object-cover ring-2 ring-accent/60"
+    />
   ) : (
-    <span style={{ width: size, height: size }} className="grid place-items-center rounded-full bg-primary font-display text-primary-foreground ring-2 ring-accent/60">
+    <span
+      style={{ width: size, height: size }}
+      className="grid place-items-center rounded-full bg-primary font-display text-primary-foreground ring-2 ring-accent/60"
+    >
       {initials}
     </span>
   );
@@ -57,19 +93,31 @@ function GetHelpItem() {
   );
 }
 
-/** Unified persistent AppHeader: Elixir Logo (left) and Headphones, Bell, Crown, Avatar (right) */
+/** Clean, uncluttered persistent AppHeader */
 export function AppHeader({ onHome }: { onHome?: () => void }) {
   const { user } = useAuth();
-  const [aiOpen, setAiOpen] = useState(false);
+  const [ambienceModalOpen, setAmbienceModalOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => user ? fetchProfile(user.id) : Promise.resolve(null), enabled: !!user });
-  const access = useQuery({ queryKey: ["access", user?.id], queryFn: fetchAccess, enabled: !!user });
+  const profile = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
+    enabled: !!user,
+  });
+  const access = useQuery({
+    queryKey: ["access", user?.id],
+    queryFn: fetchAccess,
+    enabled: !!user,
+  });
   const isApp = isNativeApp();
   const name = profile.data?.full_name || user?.email;
 
   async function signOut() {
-    try { await supabase.rpc("release_account_device"); } catch { /* still sign out */ }
+    try {
+      await supabase.rpc("release_account_device");
+    } catch {
+      /* still sign out */
+    }
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut({ scope: "local" });
@@ -91,21 +139,16 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
             />
           </Link>
 
-          {/* Right Action Icons: Headphones, Bell, Crown, Avatar */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <Link
-              to="/ai"
-              aria-label="Ask Your Doubt (Elixir AI)"
-              className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#013c44] to-[#082428] dark:from-[#43a9af]/20 dark:to-[#4ba09f]/20 px-2.5 sm:px-3 text-xs font-semibold text-[#f1fbfd] dark:text-[#43a9af] border border-[#43a9af]/50 hover:border-[#43a9af] hover:shadow-sm transition-all cursor-pointer shadow-xs"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#43a9af] shrink-0" />
-              <span className="font-semibold tracking-tight">Elixir AI</span>
-            </Link>
-            <AmbiencePopover compact />
-
+          {/* Right Action Icons: Notification Bell, ProControl (Crown), User Avatar */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {!isApp && !user && (
-              <Link to="/app" aria-label="Get the app" className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-foreground hover:bg-brand-foreground/10">
-                <Smartphone className="h-4 w-4" /><span className="hidden sm:inline">Get the app</span>
+              <Link
+                to="/app"
+                aria-label="Get the app"
+                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-foreground hover:bg-brand-foreground/10"
+              >
+                <Smartphone className="h-4 w-4" />
+                <span className="hidden sm:inline">Get the app</span>
               </Link>
             )}
 
@@ -115,16 +158,33 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                 <ProControl compact />
 
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-0.5" aria-label="Account menu">
-                    <UserAvatar src={profile.data?.avatar_url ?? (user.user_metadata?.["avatar_url"] as string | undefined)} name={name} size={34} />
+                  <DropdownMenuTrigger
+                    className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-0.5 cursor-pointer"
+                    aria-label="Account menu"
+                  >
+                    <UserAvatar
+                      src={
+                        profile.data?.avatar_url ??
+                        (user.user_metadata?.["avatar_url"] as string | undefined)
+                      }
+                      name={name}
+                      size={34}
+                    />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{name}</DropdownMenuLabel>
+                  <DropdownMenuContent align="end" className="w-60">
+                    <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+                      {name}
+                    </DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setAmbienceModalOpen(true)}>
+                      <Headphones className="h-4 w-4 text-[#E5B95C]" /> Study Ambience & Focus Audio
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate({ to: "/ai" })}>
                       <Sparkles className="h-4 w-4 text-[#43a9af]" /> Ask Doubt (Elixir AI)
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: "/homies", search: { tab: "homies" } })}>
+                    <DropdownMenuItem
+                      onClick={() => navigate({ to: "/homies", search: { tab: "homies" } })}
+                    >
                       <Users className="h-4 w-4" /> Homies & study rooms
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate({ to: "/stats" })}>
@@ -138,26 +198,52 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                     </DropdownMenuItem>
                     {access.data?.admin && (
                       <DropdownMenuItem onClick={() => navigate({ to: "/admin" })}>
-                        <ShieldCheck className="h-4 w-4" /> Administration
+                        <ShieldCheck className="h-4 w-4 text-accent" /> Administration Control Centre
                       </DropdownMenuItem>
                     )}
                     <GetHelpItem />
                     <AppearanceItem />
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive">
+                    <DropdownMenuItem
+                      onClick={signOut}
+                      className="text-destructive focus:text-destructive"
+                    >
                       <LogOut className="h-4 w-4" /> Sign out
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
             ) : (
-              <Link to="/auth" className="rounded-md bg-primary px-3 py-1.5 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              <Link
+                to="/auth"
+                className="rounded-md bg-primary px-3 py-1.5 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
                 Sign in
               </Link>
             )}
           </div>
         </div>
       </header>
+
+      {/* Persistent floating sound controller when ambience is playing */}
+      <FloatingAmbienceWidget />
+
+      {/* Quick Ambience Soundscapes Dialog triggered from Menu */}
+      {ambienceModalOpen && (
+        <Dialog open onOpenChange={(open) => !open && setAmbienceModalOpen(false)}>
+          <DialogContent className="max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] rounded-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-display text-[#F7F5F0] flex items-center gap-2">
+                <Headphones className="h-5 w-5 text-[#E5B95C]" /> Sanctuary Study Ambience
+              </DialogTitle>
+            </DialogHeader>
+            <div className="pt-2">
+              <AmbiencePopover />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {user && <BottomNav onHome={onHome} />}
     </>
   );

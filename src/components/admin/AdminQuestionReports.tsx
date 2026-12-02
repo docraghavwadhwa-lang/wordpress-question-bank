@@ -33,6 +33,8 @@ import {
   type QuestionReportStatus,
 } from "@/lib/question-reports";
 import { cn } from "@/lib/utils";
+import { Download, FileSpreadsheet } from "lucide-react";
+import { downloadColorCodedExcelReport } from "@/lib/excel-export";
 import { supabase } from "@/integrations/supabase/client";
 
 export function AdminQuestionReports() {
@@ -58,6 +60,33 @@ export function AdminQuestionReports() {
   });
 
   const [reviewingReport, setReviewingReport] = useState<QuestionReport | null>(null);
+    const handleExport = () => {
+    if (!reports.length) return;
+    const columns = [
+      { key: "question_id", label: "Question ID", width: 14 },
+      { key: "subject", label: "Subject", width: 22 },
+      { key: "user_email", label: "Reporter Email", width: 26 },
+      { key: "reason", label: "Issue Reason", width: 20 },
+      { key: "status", label: "Report Status", width: 14 },
+      { key: "created_at", label: "Reported Date", width: 22 },
+      { key: "details", label: "Report Details", width: 35 },
+      { key: "admin_notes", label: "Admin Resolution Notes", width: 30 },
+      { key: "priority", label: "Urgency Status", width: 20 },
+    ];
+    const exportRows = reports.map((r) => ({
+      ...r,
+      created_at: new Date(r.created_at).toLocaleString("en-IN"),
+      priority: r.status === "resolved" ? "🟢 Resolved" : "🔴 Urgent / Open",
+    }));
+    downloadColorCodedExcelReport(
+      `elixir-question-reports-${new Date().toISOString().slice(0, 10)}`,
+      "Question Reports & Content Corrections",
+      columns,
+      exportRows,
+      (r) => (r.priority.includes("🔴") ? "high" : "low")
+    );
+  };
+
   const [editingQuestion, setEditingQuestion] = useState<{
     id: number;
     stem: string;
@@ -101,9 +130,20 @@ export function AdminQuestionReports() {
             Review student-reported issues, verify answer keys and explanations, and resolve them directly.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void refetch()} className="gap-2">
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={handleExport}
+            variant="outline"
+            size="sm"
+            disabled={!reports.length}
+            className="gap-2 bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary font-medium"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Export Reports (.xlsx)
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void refetch()} className="gap-2">
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Metrics Row */}
@@ -270,6 +310,19 @@ export function AdminQuestionReports() {
           ))}
         </div>
       )}
+
+      {/* Bottom Export Bar */}
+      <div className="flex items-center justify-between border-t pt-4">
+        <span className="text-xs text-muted-foreground">{reports.length} question reports loaded</span>
+        <Button
+          onClick={handleExport}
+          disabled={!reports.length}
+          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+        >
+          <Download className="h-4 w-4 text-[#E5B95C]" />
+          Download Reports Excel (.xlsx)
+        </Button>
+      </div>
 
       {/* Review Dialog */}
       {reviewingReport && (
