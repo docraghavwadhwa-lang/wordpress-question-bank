@@ -156,7 +156,19 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
                 return (
                   <tr key={s.user_id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-primary">{s.full_name || "Doctor"}</p>
+                      <div className="flex items-center gap-2">
+                        {s.phone && (
+                          <a
+                            href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}
+                            aria-label={`Call ${s.full_name || "student"}`}
+                            title={`Call ${s.phone}`}
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        <p className="font-semibold text-primary">{s.full_name || "Doctor"}</p>
+                      </div>
                       <p className="text-xs text-muted-foreground">{s.email}</p>
                       {s.phone && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
@@ -331,9 +343,20 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <span className="text-xs text-muted-foreground">Full Name:</span>
-                      <p className="font-semibold text-primary">
-                        {detailQuery.data.profile.full_name || "Doctor"}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        {detailQuery.data.profile.phone && (
+                          <a
+                            href={`tel:${detailQuery.data.profile.phone.replace(/[^+\d]/g, "")}`}
+                            aria-label={`Call ${detailQuery.data.profile.full_name || "student"}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        <p className="font-semibold text-primary">
+                          {detailQuery.data.profile.full_name || "Doctor"}
+                        </p>
+                      </div>
                     </div>
                     <div>
                       <span className="text-xs text-muted-foreground">Phone:</span>

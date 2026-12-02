@@ -14,7 +14,7 @@ import {
 } from "@/lib/ambient-sound";
 import { cn } from "@/lib/utils";
 
-export function AmbiencePopover({ compact }: { compact?: boolean }) {
+export function AmbiencePopover({ compact, label }: { compact?: boolean; label?: string }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPreset, setCurrentPreset] = useState<SoundscapePreset>("rain");
   const [volume, setVolume] = useState(0.7);
@@ -59,11 +59,13 @@ export function AmbiencePopover({ compact }: { compact?: boolean }) {
       <PopoverTrigger asChild>
         <Button
           variant={compact ? "outline" : "secondary"}
-          size="icon"
-          aria-label={isPlaying ? "Study Ambience Playing" : "Study Ambience & Background Sounds"}
-          title={isPlaying ? "Playing Ambience (tap to adjust)" : "Study Ambience"}
+          size={label ? "sm" : "icon"}
+          aria-label={isPlaying ? "Ambient Sounds playing" : "Ambient Sounds"}
+          title={isPlaying ? "Ambient Sounds playing (tap to adjust)" : "Ambient Sounds"}
           className={cn(
-            "relative h-9 w-9 shrink-0 cursor-pointer shadow-xs transition-colors",
+            label
+              ? "relative h-9 shrink-0 cursor-pointer gap-2 rounded-full px-3 shadow-xs transition-colors"
+              : "relative h-9 w-9 shrink-0 cursor-pointer shadow-xs transition-colors",
             isPlaying
               ? "bg-[#E5B95C] text-[#082428] hover:bg-[#E5B95C]/90 border-[#E5B95C] shadow-sm animate-pulse"
               : "text-foreground dark:text-foreground border border-input/80 bg-background hover:bg-accent hover:text-accent-foreground"
@@ -72,6 +74,7 @@ export function AmbiencePopover({ compact }: { compact?: boolean }) {
           <Headphones
             className={cn("h-4 w-4", isPlaying ? "text-[#082428]" : "text-foreground dark:text-foreground")}
           />
+          {label && <span className="text-xs font-semibold">{label}</span>}
           {isPlaying && (
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E5B95C] opacity-75" />
@@ -92,7 +95,7 @@ export function AmbiencePopover({ compact }: { compact?: boolean }) {
             <div className="flex items-center gap-2">
               <Headphones className="h-4 w-4 text-[#E5B95C]" />
               <h4 className="font-display font-semibold text-sm text-[#F7F5F0]">
-                Study Ambience
+                Ambient Sounds
               </h4>
             </div>
             <Button

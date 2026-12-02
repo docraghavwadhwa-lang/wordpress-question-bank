@@ -7,8 +7,12 @@ describe("subscription rules", () => {
   it("makes 10% of each subject free, rounded down to whole questions", () => { expect(freeQuestionCount(340)).toBe(34); expect(freeQuestionCount(1072)).toBe(107); });
   it("applies a generated percentage coupon", () => { expect(discountedPrice(149900,20)).toBe(119920); });
   it("charges the non-crossed-out offer price less the coupon", () => { expect(discountedPrice(399900,10)).toBe(359910); expect(discountedPrice(599900,0)).toBe(599900); });
-  it("accepts enabled and disabled coupon states", () => { expect(couponSchema.parse({code:"college20",percent:20,enabled:false})).toEqual({code:"COLLEGE20",percent:20,enabled:false}); });
-  it("rejects discounts outside 1–100 percent", () => { expect(couponSchema.safeParse({code:"TEST",percent:101,enabled:true}).success).toBe(false); });
+  it("accepts enabled and disabled percentage coupon states", () => { expect(couponSchema.parse({code:"college20",discount_type:"percent",percent:20,discount_amount_paise:0,enabled:false})).toEqual({code:"COLLEGE20",discount_type:"percent",percent:20,discount_amount_paise:0,enabled:false}); });
+  it("accepts fixed-rupee coupons and rejects invalid amounts", () => {
+    expect(couponSchema.parse({code:"SAVE500",discount_type:"fixed",percent:0,discount_amount_paise:50000,enabled:true}).discount_amount_paise).toBe(50000);
+    expect(couponSchema.safeParse({code:"SAVE500",discount_type:"fixed",percent:0,discount_amount_paise:0,enabled:true}).success).toBe(false);
+  });
+  it("rejects discounts outside 1–100 percent", () => { expect(couponSchema.safeParse({code:"TEST",discount_type:"percent",percent:101,discount_amount_paise:0,enabled:true}).success).toBe(false); });
   it("allocates calendar months with start and end dates", () => { expect(allocationEnd("2026-11-20",12)).toBe("2027-11-20"); expect(allocationEnd("2026-01-31",1)).toBe("2026-02-28"); });
   it("allows access only during the approved period", () => { const s={starts_at:"2026-11-20T00:00:00Z",ends_at:"2027-11-20T00:00:00Z",revoked:false}; expect(subscriptionActive(s,Date.parse("2026-11-21"))).toBe(true); expect(subscriptionActive(s,Date.parse("2027-11-20"))).toBe(false); expect(subscriptionActive({...s,revoked:true},Date.parse("2026-11-21"))).toBe(false); });
   it("locks subjects outside the active plan's coverage", () => {

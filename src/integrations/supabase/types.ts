@@ -281,6 +281,8 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          discount_amount_paise: number
+          discount_type: string
           enabled: boolean
           percent: number
           updated_at: string
@@ -288,6 +290,8 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          discount_amount_paise?: number
+          discount_type?: string
           enabled?: boolean
           percent: number
           updated_at?: string
@@ -295,6 +299,8 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          discount_amount_paise?: number
+          discount_type?: string
           enabled?: boolean
           percent?: number
           updated_at?: string
@@ -431,6 +437,7 @@ export type Database = {
           coupon_code: string | null
           created_at: string
           discount_percent: number
+          discount_amount_paise: number
           id: string
           months: number
           payment_reference: string
@@ -449,6 +456,7 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string
           discount_percent?: number
+          discount_amount_paise?: number
           id?: string
           months: number
           payment_reference: string
@@ -467,6 +475,7 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string
           discount_percent?: number
+          discount_amount_paise?: number
           id?: string
           months?: number
           payment_reference?: string
@@ -1712,6 +1721,7 @@ export type Database = {
       quote_plan: {
         Args: { _coupon?: string; _months: number; _plan: string }
         Returns: {
+          discount_amount_paise: number
           discount_percent: number
           total_paise: number
         }[]
@@ -1742,6 +1752,7 @@ export type Database = {
         Args: {
           _coupon: string
           _discount: number
+          _discount_amount_paise: number
           _environment: string
           _months: number
           _plan: string
@@ -1755,6 +1766,7 @@ export type Database = {
           coupon_code: string | null
           created_at: string
           discount_percent: number
+          discount_amount_paise: number
           id: string
           months: number
           payment_reference: string

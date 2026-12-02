@@ -725,7 +725,18 @@ function Students({
                 return (
                   <tr key={s.user_id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-4">
-                      <p className="font-semibold text-primary">{s.full_name || "Doctor"}</p>
+                      <div className="flex items-center gap-2">
+                        {s.phone && (
+                          <a
+                            href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}
+                            aria-label={`Call ${s.full_name || s.email}`}
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        <p className="font-semibold text-primary">{s.full_name || "Doctor"}</p>
+                      </div>
                       <p className="text-xs text-muted-foreground">{s.email}</p>
                     </td>
 
@@ -1880,18 +1891,20 @@ function Coupons() {
   const rows = useQuery({ queryKey: ["admin", "coupons"], queryFn: fetchCoupons });
   const a = useAdminAction();
   const [code, setCode] = useState("");
+  const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [percent, setPercent] = useState(10);
+  const [amountRupees, setAmountRupees] = useState(500);
 
   const handleExport = () => {
     if (!rows.data?.length) return;
     const columns = [
       { key: "code", label: "Coupon Code", width: 18 },
-      { key: "percent", label: "Discount %", width: 14 },
+      { key: "discount", label: "Discount", width: 18 },
       { key: "status", label: "Status", width: 14 },
     ];
     const exportRows = rows.data.map((c) => ({
       code: c.code,
-      percent: `${c.percent}%`,
+      discount: c.discount_type === "fixed" ? `₹${(c.discount_amount_paise / 100).toLocaleString("en-IN")}` : `${c.percent}%`,
       status: c.enabled ? "Active" : "Disabled",
     }));
     downloadExcelReport(
@@ -1922,7 +1935,13 @@ function Coupons() {
         onSubmit={(e) => {
           e.preventDefault();
           void a.run(
-            () => saveCoupon({ code, percent, enabled: true }),
+            () => saveCoupon({
+              code,
+              discount_type: discountType,
+              percent: discountType === "percent" ? percent : 0,
+              discount_amount_paise: discountType === "fixed" ? amountRupees * 100 : 0,
+              enabled: true,
+            }),
             "Coupon saved"
           );
         }}
@@ -1938,17 +1957,44 @@ function Coupons() {
           />
         </div>
         <div>
-          <Label htmlFor="coupon-percent">Discount %</Label>
-          <Input
-            id="coupon-percent"
-            className="mt-2 w-28"
-            type="number"
-            min={1}
-            max={100}
-            value={percent}
-            onChange={(e) => setPercent(Number(e.target.value))}
-          />
+          <Label htmlFor="coupon-type">Discount type</Label>
+          <select
+            id="coupon-type"
+            className="mt-2 h-10 rounded-md border border-input bg-background px-3 text-sm"
+            value={discountType}
+            onChange={(e) => setDiscountType(e.target.value as "percent" | "fixed")}
+          >
+            <option value="percent">Percentage</option>
+            <option value="fixed">Fixed amount (₹)</option>
+          </select>
         </div>
+        {discountType === "percent" ? (
+          <div>
+            <Label htmlFor="coupon-percent">Discount %</Label>
+            <Input
+              id="coupon-percent"
+              className="mt-2 w-28"
+              type="number"
+              min={1}
+              max={100}
+              value={percent}
+              onChange={(e) => setPercent(Number(e.target.value))}
+            />
+          </div>
+        ) : (
+          <div>
+            <Label htmlFor="coupon-amount">Discount amount (₹)</Label>
+            <Input
+              id="coupon-amount"
+              className="mt-2 w-36"
+              type="number"
+              min={1}
+              step={1}
+              value={amountRupees}
+              onChange={(e) => setAmountRupees(Number(e.target.value))}
+            />
+          </div>
+        )}
         <Button type="submit" disabled={a.busy}>
           <Plus />
           Create / update
@@ -1962,7 +2008,9 @@ function Coupons() {
           <div key={c.code} className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="font-mono font-semibold text-primary">{c.code}</p>
-              <p className="text-sm text-muted-foreground">{c.percent}% off</p>
+              <p className="text-sm text-muted-foreground">
+                {c.discount_type === "fixed" ? `₹${(c.discount_amount_paise / 100).toLocaleString("en-IN")} off` : `${c.percent}% off`}
+              </p>
             </div>
             <div className="flex items-center gap-4">
               <Button
@@ -1971,7 +2019,9 @@ function Coupons() {
                 aria-label={`Edit ${c.code}`}
                 onClick={() => {
                   setCode(c.code);
-                  setPercent(c.percent);
+                  setDiscountType(c.discount_type === "fixed" ? "fixed" : "percent");
+                  setPercent(c.percent || 10);
+                  setAmountRupees(c.discount_amount_paise ? c.discount_amount_paise / 100 : 500);
                 }}
               >
                 <Pencil className="h-4 w-4" />

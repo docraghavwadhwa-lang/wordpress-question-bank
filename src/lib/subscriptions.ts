@@ -4,7 +4,20 @@ import { z } from "zod";
 export const manualPaymentUpiId = "docraghavwadhwa-1@okicici";
 export const DEFAULT_COUPON = "AIR-PG";
 export function checkoutCoupon(value: string) { return value.trim().toUpperCase() || DEFAULT_COUPON; }
-export const couponSchema = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/), percent: z.number().int().min(1).max(100), enabled: z.boolean() });
+export const couponSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/),
+  discount_type: z.enum(["percent", "fixed"]),
+  percent: z.number().int().min(0).max(100),
+  discount_amount_paise: z.number().int().min(0),
+  enabled: z.boolean(),
+}).superRefine((coupon, ctx) => {
+  if (coupon.discount_type === "percent" && coupon.percent < 1) {
+    ctx.addIssue({ code: "custom", path: ["percent"], message: "Percentage coupons need a discount from 1 to 100" });
+  }
+  if (coupon.discount_type === "fixed" && coupon.discount_amount_paise < 100) {
+    ctx.addIssue({ code: "custom", path: ["discount_amount_paise"], message: "Fixed coupons must be at least ₹1" });
+  }
+});
 export const allocationSchema = z.object({ months: z.number().int().min(1).max(36), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 export type PlanMonths = 12 | 24 | 36;
 export const planMonths = (m: unknown): PlanMonths => (m === 24 || m === 36 ? m : 12);

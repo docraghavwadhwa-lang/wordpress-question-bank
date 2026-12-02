@@ -37,7 +37,7 @@ function CheckoutPage() {
   const plan = plans.data?.find(row => row.id === planId);
   const [coupon, setCoupon] = useState(DEFAULT_COUPON);
   const [step, setStep] = useState<"coupon" | "payment" | "received" | "complete">("coupon");
-  const [quote, setQuote] = useState<{ total_paise: number; discount_percent: number } | null>(null);
+  const [quote, setQuote] = useState<{ total_paise: number; discount_percent: number; discount_amount_paise: number } | null>(null);
   const [busy, setBusy] = useState(false); const [couponError, setCouponError] = useState("");
   useEffect(() => { if (user && step !== "complete") void trackPurchase(step === "received" ? "verification_pending" : step === "coupon" ? "coupon_page" : "payment_page", planId, months).catch(() => {}); }, [user?.id, step, planId, months]);
   const startFn = useServerFn(startCashfreeCheckout); const confirmFn = useServerFn(confirmCashfreeCheckout);

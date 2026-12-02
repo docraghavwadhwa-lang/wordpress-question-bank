@@ -16,4 +16,5 @@ describe("trial and appearance rules", () => {
  it("rejects fractional and nonpositive days", () => { for (const days of [0, -7, 1.5]) expect(trialSchema.safeParse({ ...trial, days }).success).toBe(false); });
  it("defaults to dark", () => { expect(resolveAppearance(null)).toBe("dark"); });
  it("restores selected dark mode", () => { expect(resolveAppearance("dark")).toBe("dark"); });
+ it("preserves an explicit light-mode choice", () => { expect(resolveAppearance("light")).toBe("light"); });
 });

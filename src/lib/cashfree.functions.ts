@@ -32,7 +32,8 @@ export const startCashfreeCheckout = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin.rpc("reserve_cashfree_payment", {
       _user: user.id, _plan: data.plan, _months: data.months, _coupon: data.coupon,
-      _total: quote.total_paise, _discount: quote.discount_percent, _environment: CASHFREE_ENVIRONMENT,
+      _total: quote.total_paise, _discount: quote.discount_percent,
+      _discount_amount_paise: quote.discount_amount_paise, _environment: CASHFREE_ENVIRONMENT,
     });
     const row = rows?.[0];
     if (error || !row?.cashfree_order_id) throw new Error(error?.message ?? "Couldn't prepare payment");

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Crown, Check, X } from "lucide-react";
+import { Download, FileSpreadsheet, Crown, Check, X, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -185,9 +185,20 @@ function TrialRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 p-4">
       <div className="min-w-0">
-        <p className="break-words font-semibold text-primary">
-          {student.data?.profile.full_name || student.data?.email || "Student"}
-        </p>
+        <div className="flex items-center gap-2">
+          {student.data?.profile.phone && (
+            <a
+              href={`tel:${student.data.profile.phone.replace(/[^+\d]/g, "")}`}
+              aria-label={`Call ${student.data.profile.full_name || student.data.email || "student"}`}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+            >
+              <Phone className="h-3.5 w-3.5" />
+            </a>
+          )}
+          <p className="break-words font-semibold text-primary">
+            {student.data?.profile.full_name || student.data?.email || "Student"}
+          </p>
+        </div>
         <p className="break-words text-sm text-muted-foreground">
           {student.data?.email} · {row.status} · requested {dateLabel(row.created_at)}
         </p>

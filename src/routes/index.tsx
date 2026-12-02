@@ -35,6 +35,7 @@ import { fetchAccess, fetchPlanSubjects, lockedSubjects } from "@/lib/subscripti
 import { Feature, useFeatures } from "@/components/qbank/FeatureGate";
 import { OpeningScreen } from "@/components/qbank/OpeningScreen";
 import { TrialCountdown } from "@/components/qbank/TrialRequest";
+import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 
 function Landing() {
   return (
@@ -305,9 +306,12 @@ function Index() {
           <>
                         {/* Home Greeting & Prominent Forest-Style Focus Goal Hero Module */}
             <div className="mb-5 space-y-3">
-              <h1 className="font-display text-2xl sm:text-3xl text-primary">
-                Hi, {firstName}
-              </h1>
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="font-display text-2xl sm:text-3xl text-primary">
+                  Hi, {firstName}
+                </h1>
+                <AmbiencePopover label="Ambient Sounds" />
+              </div>
 
               {/* Prominent Forest-Style Focus Goal Module */}
               <ForestFocusGoalCard
