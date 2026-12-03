@@ -215,13 +215,14 @@ export function AdminQuestionReports() {
         </div>
       ) : (
         <div className="divide-y rounded-2xl border border-border bg-card overflow-hidden">
-          {reports.map((report) => (
+          {reports.map((report, idx) => (
             <div
               key={report.id}
               className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-secondary/20 transition-colors"
             >
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="tabular-nums text-muted-foreground">{idx + 1}.</span>
                   <span className="font-mono text-xs font-bold text-primary px-2 py-0.5 rounded bg-primary/10">
                     Question #{report.question_id}
                   </span>

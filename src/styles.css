@@ -202,11 +202,20 @@
 .qb-image-zoom { position: absolute; z-index: 1; right: 6px; bottom: 6px; width: 32px; height: 32px; }
 .image-viewer { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100dvh; max-width: none; border: 0; border-radius: 0; padding: 48px 16px 16px; background: var(--background); }
 
+/* App-like scrolling: no browser pull-to-refresh / rubber-band gap above the header. */
+html, body { overscroll-behavior: none; }
+/* If iOS still bounces, the revealed area matches the header on top and the page below. */
+html { background: linear-gradient(to bottom, var(--header) 0 50%, var(--color-background) 50% 100%); }
+/* iOS Safari zooms into any field under 16px when it is focused; keep fields at 16px on touch screens. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em) !important; }
+}
+
 /* room for the fixed bottom tab bar */
 body { padding-bottom: 6rem; }
 /* The signed-out welcome has no bottom navigation or contrasting page gutter. */
 html:has([data-sign-in-landing]),
-body:has([data-sign-in-landing]) { background-color: var(--brand); }
+body:has([data-sign-in-landing]) { background: var(--brand); }
 body:has([data-sign-in-landing]) { padding-bottom: 0; }
 body:has([data-opening-screen]) { padding-bottom: 0; background-color: var(--launch); }
 body:has([data-onboarding]) { padding-bottom: 0; }

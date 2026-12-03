@@ -2,7 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
-  BarChart3,
   LogOut,
   Smartphone,
   UserRound,
@@ -11,8 +10,6 @@ import {
   Phone,
   Moon,
   Sun,
-  Users,
-  Sparkles,
   Headphones,
 } from "lucide-react";
 import {
@@ -176,20 +173,6 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                       {name}
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setAmbienceModalOpen(true)}>
-                      <Headphones className="h-4 w-4 text-[#E5B95C]" /> Study Ambience & Focus Audio
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: "/ai" })}>
-                      <Sparkles className="h-4 w-4 text-[#43a9af]" /> Ask Doubt (Elixir AI)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => navigate({ to: "/homies", search: { tab: "homies" } })}
-                    >
-                      <Users className="h-4 w-4" /> Homies & study rooms
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: "/stats" })}>
-                      <BarChart3 className="h-4 w-4" /> Progress & streak
-                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
                       <UserRound className="h-4 w-4" /> Profile & Settings
                     </DropdownMenuItem>

@@ -287,7 +287,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                       Trials Expiring Soon (Within 3 Days)
                     </p>
                     <div className="max-h-32 overflow-y-auto rounded-md border bg-background divide-y">
-                      {expiringUsersQuery.data.map((u) => (
+                      {expiringUsersQuery.data.map((u, idx) => (
                         <button
                           key={u.id}
                           type="button"
@@ -301,7 +301,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                           }}
                         >
                           <div>
-                            <p className="font-semibold text-foreground">{u.name}</p>
+                            <p className="font-semibold text-foreground">{idx + 1}. {u.name}</p>
                             <p className="text-muted-foreground text-[11px]">{u.email}</p>
                           </div>
                           <span className="text-[10px] text-amber-600 font-medium">
@@ -422,6 +422,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
             <table className="w-full text-left text-xs">
               <thead className="border-b bg-secondary">
                 <tr>
+                  <th className="w-14 px-4 py-3 font-semibold">S.No.</th>
                   <th className="px-4 py-3 font-semibold">Title & Message</th>
                   <th className="px-4 py-3 font-semibold">Recipient</th>
                   <th className="px-4 py-3 font-semibold">Type</th>
@@ -429,7 +430,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {historyQuery.data.map((n: any) => {
+                {historyQuery.data.map((n: any, idx: number) => {
                   const dateStr = new Intl.DateTimeFormat("en-IN", {
                     timeZone: "Asia/Kolkata",
                     month: "short",
@@ -441,6 +442,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
 
                   return (
                     <tr key={n.id} className="hover:bg-muted/40">
+                      <td className="px-4 py-3 align-top tabular-nums text-muted-foreground">{idx + 1}</td>
                       <td className="px-4 py-3 max-w-sm">
                         <p className="font-semibold text-foreground">{n.title}</p>
                         <p className="text-muted-foreground line-clamp-2 mt-0.5">{n.message}</p>

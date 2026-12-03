@@ -694,6 +694,7 @@ function Students({
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="border-b bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
+                <th className="w-14 px-4 py-3.5">S.No.</th>
                 <th className="px-4 py-3.5">Doctor / Student</th>
                 <th className="px-4 py-3.5">Course / College</th>
                 {journeys ? (
@@ -712,7 +713,7 @@ function Students({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {rows.data.map((s) => {
+              {rows.data.map((s, idx) => {
                 const stage = s.latest_stage || "";
                 const isUrgent = [
                   "payment_failed",
@@ -724,6 +725,7 @@ function Students({
 
                 return (
                   <tr key={s.user_id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-4 align-top tabular-nums text-muted-foreground">{offset + idx + 1}</td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">
                         {s.phone && (
@@ -939,9 +941,9 @@ function StudentDetail({
               </Button>
               <h3 className="font-semibold text-primary">Subscriptions</h3>
               {row.data.subscriptions.length ? (
-                row.data.subscriptions.map((s) => (
+                row.data.subscriptions.map((s, idx) => (
                   <p className="text-sm" key={s.id}>
-                    {s.plan_id} · {dateLabel(s.starts_at)} → {dateLabel(s.ends_at)} ·{" "}
+                    {idx + 1}. {s.plan_id} · {dateLabel(s.starts_at)} → {dateLabel(s.ends_at)} ·{" "}
                     {s.amount_paid_paise === null
                       ? "Amount not recorded"
                       : s.amount_paid_paise === 0
@@ -955,24 +957,24 @@ function StudentDetail({
               )}
               <TrialEngagement user={id} />
               <h3 className="font-semibold text-primary">Payments</h3>
-              {row.data.payments.map((p) => (
+              {row.data.payments.map((p, idx) => (
                 <p key={p.id} className="text-sm">
-                  {p.plan_id} · {money(p.total_paise)} · {p.status} · {dateLabel(p.created_at)}
+                  {idx + 1}. {p.plan_id} · {money(p.total_paise)} · {p.status} · {dateLabel(p.created_at)}
                 </p>
               ))}
               <h3 className="font-semibold text-primary">Active devices</h3>
               {row.data.devices.map((d, i) => (
                 <p key={i} className="text-sm">
-                  {d.device_name} · {new Date(d.updated_at).toLocaleString()}
+                  {i + 1}. {d.device_name} · {new Date(d.updated_at).toLocaleString()}
                 </p>
               ))}
               <h3 className="font-semibold text-primary">Purchase timeline</h3>
               <div className="divide-y">
                 {row.data.journey.length ? (
-                  row.data.journey.map((j) => (
+                  row.data.journey.map((j, idx) => (
                     <div key={j.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
                       <span>
-                        {stageLabel(j.stage)} · {j.plan_id || "Plans"}
+                        {idx + 1}. {stageLabel(j.stage)} · {j.plan_id || "Plans"}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {new Date(j.created_at).toLocaleString()} · {j.platform}
@@ -1196,9 +1198,10 @@ function Payments({
       <LoadState pending={rows.isPending} error={rows.error} empty={!rows.data?.length} />
 
       <div className="divide-y border-y rounded-xl bg-card">
-        {rows.data?.map((p) => (
+        {rows.data?.map((p, idx) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div>
+              <span className="mr-2 tabular-nums text-muted-foreground">{idx + 1}.</span>
               <Button
                 className="h-auto p-0 font-mono text-xs"
                 variant="link"
@@ -1340,9 +1343,10 @@ function Access({
       <LoadState pending={rows.isPending} error={rows.error} empty={!rows.data?.length} />
 
       <div className="divide-y border-y rounded-xl bg-card">
-        {rows.data?.map((s) => (
+        {rows.data?.map((s, idx) => (
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
+              <span className="mr-2 tabular-nums text-muted-foreground">{offset + idx + 1}.</span>
               <Button
                 variant="link"
                 className="h-auto p-0 font-mono text-xs"
@@ -1683,11 +1687,11 @@ function Features() {
       </p>
       <LoadState pending={rows.isPending} error={rows.error} />
       <div className="grid gap-x-8 sm:grid-cols-2 rounded-xl border bg-card p-4">
-        {rows.data?.map((f) => (
+        {rows.data?.map((f, idx) => (
           <div key={f.key} className="flex items-center justify-between gap-4 border-b py-4">
             <div>
               <Label htmlFor={`feature-${f.key}`} className="text-base text-primary">
-                {f.label}
+                {idx + 1}. {f.label}
               </Label>
               <p className="mt-1 text-xs text-muted-foreground">
                 {f.enabled ? "Enabled for students" : "Disabled for students"}
@@ -1725,11 +1729,11 @@ function Plans() {
       <h2 className="text-2xl text-primary font-display">Plans & pricing</h2>
       <LoadState pending={rows.isPending} error={rows.error} />
       <div className="divide-y border-y rounded-xl bg-card">
-        {rows.data?.map((p) => (
+        {rows.data?.map((p, idx) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div>
               <h3 className="font-semibold text-primary">
-                {p.name} · {p.enabled ? "Visible" : "Hidden"}
+                {idx + 1}. {p.name} · {p.enabled ? "Visible" : "Hidden"}
               </h3>
               <p className="text-sm text-muted-foreground">
                 {money(p.price_year)} / year · {money(p.price_two_year)} / 2 years ·{" "}
@@ -2004,10 +2008,10 @@ function Coupons() {
       <LoadState pending={rows.isPending} error={rows.error} empty={!rows.data?.length} />
 
       <div className="divide-y rounded-xl bg-card border">
-        {rows.data?.map((c) => (
+        {rows.data?.map((c, idx) => (
           <div key={c.code} className="flex items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-mono font-semibold text-primary">{c.code}</p>
+              <p className="font-mono font-semibold text-primary"><span className="mr-2 tabular-nums text-muted-foreground">{idx + 1}.</span>{c.code}</p>
               <p className="text-sm text-muted-foreground">
                 {c.discount_type === "fixed" ? `₹${(c.discount_amount_paise / 100).toLocaleString("en-IN")} off` : `${c.percent}% off`}
               </p>
@@ -2132,11 +2136,11 @@ function Content() {
         <>
           <LoadState pending={rows.isPending} error={rows.error} empty={!rows.data?.length} />
           <div className="divide-y border-y rounded-xl bg-card">
-            {rows.data?.map((q) => (
+            {rows.data?.map((q, idx) => (
               <div key={q.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
                   <p className="break-words text-sm font-medium text-primary">
-                    #{q.id} · {q.deck_path}
+                    {offset + idx + 1}. #{q.id} · {q.deck_path}
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                     {q.stem.replace(/<[^>]*>/g, " ")}
@@ -2286,11 +2290,11 @@ function Audit() {
       <LoadState pending={rows.isPending} error={rows.error} empty={!rows.data?.length} />
 
       <div className="divide-y border-y rounded-xl bg-card">
-        {rows.data?.map((r) => (
+        {rows.data?.map((r, idx) => (
           <div key={r.id} className="flex flex-wrap justify-between gap-3 p-4 text-sm">
             <div>
               <p className="font-medium text-primary">
-                {r.action} · {r.entity.replaceAll("_", " ")}
+                {offset + idx + 1}. {r.action} · {r.entity.replaceAll("_", " ")}
               </p>
               <p className="break-all text-xs text-muted-foreground">
                 Record {r.record_key} · Admin {r.actor_id?.slice(0, 8) || "System"}

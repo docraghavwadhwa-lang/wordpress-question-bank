@@ -60,4 +60,18 @@ export async function submitPayment(plan: string, months: number, coupon: string
 export async function fetchStudents(search = "", offset = 0) { const { data, error } = await supabase.rpc("admin_students", { _search: search, _offset: offset }); if (error) throw error; return data ?? []; }
 export async function approveAccess(user: string, plan: string, months: number, start: string, request?: string) { allocationSchema.parse({ months, start }); const { error } = await supabase.rpc("approve_subscription", { _user: user, _plan: plan, _months: months, _start: start, ... (request ? { _request: request } : {}) }); if (error) throw error; }
 export async function fetchCoupons() { const { data, error } = await supabase.from("discount_coupons").select("*").order("created_at", { ascending: false }); if (error) throw error; return data ?? []; }
-export async function saveCoupon(input: z.input<typeof couponSchema>) { const coupon = couponSchema.parse(input); const { error } = await supabase.from("discount_coupons").upsert(coupon); if (error) throw error; }
+/** True when the database hasn't received the fixed-amount coupon columns/functions yet. */
+export function isMissingFixedCouponSchema(error: { code?: string; message?: string } | null | undefined) {
+  if (!error) return false;
+  return ["PGRST204", "PGRST202", "42703"].includes(error.code ?? "") || /discount_type|discount_amount_paise/i.test(error.message ?? "");
+}
+export async function saveCoupon(input: z.input<typeof couponSchema>) {
+  const coupon = couponSchema.parse(input);
+  const { error } = await supabase.from("discount_coupons").upsert(coupon);
+  if (!error) return;
+  if (!isMissingFixedCouponSchema(error)) throw error;
+  // Older database: percentage coupons still save; fixed ₹ coupons need the fixed-coupon migration.
+  if (coupon.discount_type === "fixed") throw new Error("Fixed ₹ coupons need the latest database update. Please save this as a percentage coupon for now.");
+  const legacy = await supabase.from("discount_coupons").upsert({ code: coupon.code, percent: coupon.percent, enabled: coupon.enabled } as never);
+  if (legacy.error) throw legacy.error;
+}

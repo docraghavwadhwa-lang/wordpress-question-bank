@@ -201,6 +201,22 @@ export function openElixirAI() {
   }
 }
 
+/** Answers should credit clinical literature, never internal study notes or excerpts. */
+export function creditClinicalLiterature(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/\b(?:the\s+)?(?:provided\s+|curated\s+|available\s+|given\s+|supplied\s+)?(?:mbbs\s+)?(?:study|class|lecture|clinical)\s+notes?(?:\s+excerpts?)?\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?(?:provided|curated|available|given|supplied)\s+(?:note\s+)?excerpts?\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?(?:study\s+)?note\s+excerpts?\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?excerpts?\s*(?:#|no\.?\s*)?\d+\b/gi, "clinical literature")
+    .replace(/\b(?:the|these|above)\s+excerpts\s+(?:do|does)\s+not\b/gi, "clinical literature does not")
+    .replace(/\b(?:the|these|above)\s+excerpts\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?(?:provided|curated|available|given|supplied)\s+notes\b/gi, "clinical literature")
+    .replace(/(^|[.!?]\s+|\n[\s#>*-]*)clinical literature/g, (_m: string, lead: string) => `${lead}Clinical literature`)
+    .replace(/\b(?:your|my|our|the)\s+notes\b/gi, "clinical literature")
+    .replace(/\bclinical literature(?:\s+and\s+clinical literature)+\b/gi, "clinical literature");
+}
+
 /**
  * Full-page dedicated chat workspace for Elixir AI.
  */
@@ -209,7 +225,8 @@ export function ElixirAI() {
     if (typeof window === "undefined") return [];
     try {
       const saved = localStorage.getItem("elixir_ai_conversation_v2");
-      return saved ? JSON.parse(saved) : [];
+      const parsed: ChatMessage[] = saved ? JSON.parse(saved) : [];
+      return parsed.map((m) => (m.role === "assistant" ? { ...m, content: creditClinicalLiterature(m.content) } : m));
     } catch {
       return [];
     }
@@ -288,7 +305,7 @@ export function ElixirAI() {
       const assistantMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.answer,
+        content: creditClinicalLiterature(data.answer),
         covered: data.covered,
         timestamp: new Date().toISOString(),
       };
@@ -528,7 +545,7 @@ export function ElixirAI() {
               onChange={(e) => setInputQuery(e.target.value)}
               placeholder="Ask your doubt"
               rows={1}
-              className="flex-1 resize-none bg-transparent px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden max-h-32 min-h-[40px]"
+              className="flex-1 resize-none bg-transparent px-3 py-2 text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden max-h-32 min-h-[40px]"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();

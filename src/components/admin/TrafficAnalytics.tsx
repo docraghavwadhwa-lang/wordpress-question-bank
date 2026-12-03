@@ -400,6 +400,7 @@ export function TrafficAnalytics() {
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
+                <th className="w-14 px-4 py-3">S.No.</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Active Doctors</th>
                 <th className="px-4 py-3">Commercial Touchpoints</th>
@@ -408,8 +409,9 @@ export function TrafficAnalytics() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {[...chartData].reverse().map((row) => (
+              {[...chartData].reverse().map((row, idx) => (
                 <tr key={row.rawDate} className="hover:bg-muted/30">
+                  <td className="px-4 py-3 tabular-nums text-muted-foreground">{idx + 1}</td>
                   <td className="px-4 py-3 font-medium text-foreground">
                     {row.date} <span className="text-xs text-muted-foreground">({row.rawDate})</span>
                   </td>

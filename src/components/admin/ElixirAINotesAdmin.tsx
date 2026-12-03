@@ -398,7 +398,7 @@ export function ElixirAINotesAdmin() {
                 {testResults.map((r, i) => (
                   <div key={i} className="border-b last:border-0 pb-1.5 mb-1.5">
                     <div className="flex items-center justify-between text-primary font-semibold">
-                      <span>{r.subject} · {r.topic}</span>
+                      <span>{i + 1}. {r.subject} · {r.topic}</span>
                       <span className="font-mono text-[10px] text-muted-foreground">Rank: {r.rank?.toFixed(2)}</span>
                     </div>
                     <p className="line-clamp-2 text-muted-foreground mt-0.5">{r.content}</p>

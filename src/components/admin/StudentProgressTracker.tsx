@@ -143,6 +143,7 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
+                <th className="w-14 px-4 py-3.5">S.No.</th>
                 <th className="px-4 py-3.5">Doctor / Student</th>
                 <th className="px-4 py-3.5">Medical College & Year</th>
                 <th className="px-4 py-3.5">Subscription Status</th>
@@ -151,10 +152,11 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
               </tr>
             </thead>
             <tbody className="divide-y">
-              {students.map((s) => {
+              {students.map((s, idx) => {
                 const hasPlan = !!s.plan_id;
                 return (
                   <tr key={s.user_id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-3.5 align-top tabular-nums text-muted-foreground">{offset + idx + 1}</td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">
                         {s.phone && (
@@ -386,10 +388,10 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
                   </h4>
                   {detailQuery.data.subscriptions.length ? (
                     <div className="divide-y rounded-xl border bg-card">
-                      {detailQuery.data.subscriptions.map((s) => (
+                      {detailQuery.data.subscriptions.map((s, idx) => (
                         <div key={s.id} className="p-3 flex items-center justify-between text-xs">
                           <div>
-                            <p className="font-semibold capitalize text-primary">{s.plan_id}</p>
+                            <p className="font-semibold capitalize text-primary">{idx + 1}. {s.plan_id}</p>
                             <p className="text-muted-foreground">
                               {dateLabel(s.starts_at)} → {dateLabel(s.ends_at)}
                             </p>
@@ -421,11 +423,11 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
                   </h4>
                   {detailQuery.data.journey.length ? (
                     <div className="divide-y rounded-xl border bg-card max-h-48 overflow-y-auto">
-                      {detailQuery.data.journey.map((j) => (
+                      {detailQuery.data.journey.map((j, idx) => (
                         <div key={j.id} className="p-2.5 flex items-center justify-between text-xs">
                           <div>
                             <span className="font-medium text-foreground capitalize">
-                              {j.stage.replace(/_/g, " ")}
+                              {idx + 1}. {j.stage.replace(/_/g, " ")}
                             </span>
                             {j.plan_id && (
                               <span className="text-muted-foreground ml-1.5">({j.plan_id})</span>

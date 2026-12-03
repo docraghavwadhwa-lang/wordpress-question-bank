@@ -278,7 +278,8 @@ function Index() {
             }}
             onFinish={(r) => {
               if (quiz.mode === "practice") saveSession(null);
-              if (quiz.mode === "practice" && r.completed && features.enabled("reviews")) {
+              // Ended-early sessions stay reviewable too, as long as at least one question was answered.
+              if (quiz.mode === "practice" && (r.completed || Object.keys(r.choices).length > 0) && features.enabled("reviews")) {
                 const row: QuizReview = { id: crypto.randomUUID(), user_id: user.id, quiz_key: quiz.quizKey, title: quiz.title, question_ids: quiz.qs.map(q => q.id), choices: r.choices, score: r.score, answered: r.answered, completed_at: new Date().toISOString() };
                 setCompletedReview(row);
                 qc.setQueryData<QuizReview[]>(["quiz-reviews", user.id], old => [row, ...(old ?? [])]);

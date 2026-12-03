@@ -8,6 +8,16 @@ export interface ExcelColumn {
   width?: number;
 }
 
+
+/** Every exported list starts with a serial-number column. */
+function withSerialNumbers<T extends Record<string, any>>(columns: ExcelColumn[], rows: T[]) {
+  if (columns.some((col) => col.key === "__sno")) return { columns, rows };
+  return {
+    columns: [{ key: "__sno", label: "S.No.", width: 7 }, ...columns],
+    rows: rows.map((row, i) => ({ ...row, __sno: i + 1 })) as T[],
+  };
+}
+
 /**
  * Downloads a well-formatted .xlsx file with automatic column widths
  */
@@ -15,8 +25,10 @@ export function downloadExcelReport<T extends Record<string, any>>(
   filename: string,
   sheetName: string,
   columns: ExcelColumn[],
-  rows: T[]
+  inputRows: T[]
 ) {
+  const { columns: cols, rows } = withSerialNumbers(columns, inputRows);
+  columns = cols;
   // Map rows according to column definitions
   const formattedRows = rows.map((row) => {
     const formatted: Record<string, any> = {};
@@ -54,9 +66,11 @@ export function downloadColorCodedExcelReport<T extends Record<string, any>>(
   filename: string,
   title: string,
   columns: ExcelColumn[],
-  rows: T[],
+  inputRows: T[],
   getPriority: (row: T) => PriorityLevel
 ) {
+  const { columns: cols, rows } = withSerialNumbers(columns, inputRows);
+  columns = cols;
   const COLOR_STYLES = `
     <Style ss:ID="Default" ss:Name="Normal">
       <Alignment ss:Vertical="Center"/>

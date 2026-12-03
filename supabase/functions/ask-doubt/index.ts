@@ -23,6 +23,15 @@ function sanitizeText(input: string): string {
     .replace(/\[Source\s*\d+[^\]]*\]/gi, "")
     .replace(/\b(source_file|page_start|page_end|chunk_index):?\s*\S+/gi, "")
     .replace(/\b[\w-]+\.pdf\b/gi, "")
+    // Credit clinical literature, never internal notes or excerpts
+    .replace(/\b(?:the\s+)?(?:provided\s+|curated\s+|available\s+|given\s+|supplied\s+)?(?:mbbs\s+)?(?:study|class|lecture|clinical)\s+notes?(?:\s+excerpts?)?\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?(?:provided|curated|available|given|supplied)\s+(?:note\s+)?excerpts?\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?excerpts?\s*(?:#|no\.?\s*)?\d+\b/gi, "clinical literature")
+    .replace(/\b(?:the|these|above)\s+excerpts\s+(?:do|does)\s+not\b/gi, "clinical literature does not")
+    .replace(/\b(?:the|these|above)\s+excerpts\b/gi, "clinical literature")
+    .replace(/\b(?:the\s+)?(?:provided|curated|available|given|supplied)\s+notes\b/gi, "clinical literature")
+    .replace(/(^|[.!?]\s+|\n[\s#>*-]*)clinical literature/g, (_m: string, lead: string) => `${lead}Clinical literature`)
+    .replace(/\b(?:the\s+)?reference material\b/gi, "clinical literature")
     // Markdown & HTML images
     .replace(/!\[.*?\]\(.*?\)/gi, "")
     .replace(/<img[^>]*>/gi, "")
@@ -164,21 +173,18 @@ async function generateGroundedAnswer(
         `[Excerpt ${i + 1} | Subject: ${c.subject} | Topic: ${c.topic || "General"}]
 ${c.content}`
     )
-    .join("
-
----
-
-");
+    .join("\n\n---\n\n");
 
   const systemInstruction = `You are "Elixir AI", the internal MBBS clinical doubt-solving mentor by Nirmaya Care.
 CRITICAL GROUNDING RULES:
-1. You must answer the student's medical query EXCLUSIVELY using the provided study note excerpts below.
-2. Synthesize all clinically relevant facts from the excerpts (exact values/RDAs, criteria, classifications, first-line management, clinical features, high-yield points).
-3. If the excerpts do NOT contain sufficient clinical information to answer the question, clearly state: "This topic is outside my current verified MBBS clinical curriculum scope. Please ask another high-yield medical concept." Do NOT extrapolate, speculate, or draw upon outside medical databases.
+1. You must answer the student's medical query EXCLUSIVELY using the reference material provided below.
+2. Synthesize all clinically relevant facts from the reference material (exact values/RDAs, criteria, classifications, first-line management, clinical features, high-yield points).
+3. If the reference material does NOT contain sufficient clinical information to answer the question, clearly state: "This topic is outside my current verified MBBS clinical curriculum scope. Please ask another high-yield medical concept." Do NOT extrapolate, speculate, or draw upon outside medical databases.
 4. STRICT NO-SOURCE & NO-BRAND RULE:
    - NEVER select, display, cite, or mention source_file, page_start, page_end, chunk id, PDF filenames, document names, or source locations.
    - NEVER mention "PrepLadder", "Marrow", "DAMS", "Bhatia", "Cerebellum", or any coaching brand name.
    - Refer to the system solely as "Elixir AI" or by the medical Subject and Topic.
+   - NEVER say the information comes from "notes", "study notes", "excerpts", "provided material", "context" or "documents". Whenever you need to mention where the information comes from, say it is based on "clinical literature" (e.g. "According to clinical literature, ...").
 5. FORMATTING RULES:
    - Format answers as clean, scannable text.
    - Use clear markdown headings (e.g. ### Key Concept, ### Recommended Daily Allowance / Values, ### Management Protocol, ### High-Yield Pearls).
@@ -187,7 +193,7 @@ CRITICAL GROUNDING RULES:
 
   const prompt = `${systemInstruction}
 
-CURATED STUDY NOTE EXCERPTS:
+REFERENCE MATERIAL (clinical literature):
 ${contextBlocks}
 
 STUDENT DOUBT:

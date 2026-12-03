@@ -30,11 +30,19 @@ export const startCashfreeCheckout = createServerFn({ method: "POST" })
     const phone = profile.phone?.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
     if (!phone || !/^[6-9]\d{9}$/.test(phone)) throw new Error("Please add a valid mobile number to your profile before paying.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin.rpc("reserve_cashfree_payment", {
+    const discountAmount = Number((quote as { discount_amount_paise?: number | null }).discount_amount_paise ?? 0);
+    let { data: rows, error } = await supabaseAdmin.rpc("reserve_cashfree_payment", {
       _user: user.id, _plan: data.plan, _months: data.months, _coupon: data.coupon,
       _total: quote.total_paise, _discount: quote.discount_percent,
-      _discount_amount_paise: quote.discount_amount_paise, _environment: CASHFREE_ENVIRONMENT,
+      _discount_amount_paise: discountAmount, _environment: CASHFREE_ENVIRONMENT,
     });
+    // Older database without the fixed-coupon update: reserve with the original signature (percentage coupons only).
+    if (error?.code === "PGRST202") {
+      ({ data: rows, error } = await supabaseAdmin.rpc("reserve_cashfree_payment" as never, {
+        _user: user.id, _plan: data.plan, _months: data.months, _coupon: data.coupon,
+        _total: quote.total_paise, _discount: quote.discount_percent, _environment: CASHFREE_ENVIRONMENT,
+      } as never) as unknown as { data: typeof rows; error: typeof error });
+    }
     const row = rows?.[0];
     if (error || !row?.cashfree_order_id) throw new Error(error?.message ?? "Couldn't prepare payment");
     if (row.verified_paid_at) return { requestId: row.id, paymentSessionId: "", environment: CASHFREE_ENVIRONMENT, received: true };

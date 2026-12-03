@@ -29,7 +29,7 @@ export function TrialEngagement({ user }: { user: string }) {
             {row.data.visits.length} active days · {row.data.questions} questions attempted ·{" "}
             {row.data.correct} correct
           </p>
-          <ol className="max-h-48 overflow-y-auto text-sm text-muted-foreground">
+          <ol className="max-h-48 list-inside list-decimal overflow-y-auto text-sm text-muted-foreground">
             {row.data.visits.map((v) => (
               <li className="border-b py-2" key={v.day}>
                 {dateLabel(v.day)} · last seen {new Date(v.last_seen_at).toLocaleTimeString()}
@@ -123,8 +123,8 @@ export function Trials({ onDetail }: { onDetail: (user: string) => void }) {
         <p className="py-6 text-center text-muted-foreground">No trial requests yet.</p>
       ) : (
         <div className="divide-y border-y rounded-xl bg-card">
-          {rows.data.map((r) => (
-            <TrialRow key={r.id} row={r} onDetail={onDetail} />
+          {rows.data.map((r, idx) => (
+            <TrialRow key={r.id} index={idx} row={r} onDetail={onDetail} />
           ))}
         </div>
       )}
@@ -148,9 +148,11 @@ export function Trials({ onDetail }: { onDetail: (user: string) => void }) {
 }
 
 function TrialRow({
+  index,
   row,
   onDetail,
 }: {
+  index: number;
   row: Awaited<ReturnType<typeof fetchTrialRequests>>[number];
   onDetail: (user: string) => void;
 }) {
@@ -186,6 +188,7 @@ function TrialRow({
     <div className="flex flex-wrap items-center justify-between gap-4 p-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
+          <span className="tabular-nums text-muted-foreground">{index + 1}.</span>
           {student.data?.profile.phone && (
             <a
               href={`tel:${student.data.profile.phone.replace(/[^+\d]/g, "")}`}
