@@ -9,6 +9,7 @@ import { dateLabel, fetchAccess, fetchPlanSubjects, planName, subscriptionActive
 import { subjectLabel } from "@/lib/subjects";
 import { useNativeApp } from "@/lib/store-mode";
 import { WebOnlyPurchaseNotice } from "@/components/legal/Legal";
+import { TrialRequestButton } from "./TrialRequest";
 
 export function ProControl({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
@@ -60,7 +61,12 @@ export function ProControl({ compact = false }: { compact?: boolean }) {
             </section>
           ))}
           {native ? (
-            !access.data?.admin && <WebOnlyPurchaseNotice />
+            !access.data?.admin && (
+              <>
+                <WebOnlyPurchaseNotice />
+                {!pro && <TrialRequestButton prominent />}
+              </>
+            )
           ) : (
             <Button asChild variant="outline">
               <Link to="/plans" onClick={() => setOpen(false)}>View subscription plans</Link>

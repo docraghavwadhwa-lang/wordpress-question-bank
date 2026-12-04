@@ -67,7 +67,7 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
         <DialogHeader className="sm:text-center"><DialogTitle className="text-center font-display text-2xl text-primary">Unlock with Pro</DialogTitle>
         <DialogDescription className="text-center">{native ? "This Q-bank is part of Elixir Pro." : "This Q-bank is part of Elixir Pro. Subscribe to unlock every Q-bank, full subjects and explanations."}</DialogDescription></DialogHeader>
         {native ? <WebOnlyPurchaseNotice className="mt-2 text-left" /> : <Button asChild className="mt-2 w-full"><Link to="/plans" onClick={() => setProOpen(false)}>Go Pro</Link></Button>}
-        <TrialRequestButton />
+        <TrialRequestButton prominent={native} />
         <Button variant="ghost" className="w-full" onClick={() => setProOpen(false)}>Maybe later</Button>
       </DialogContent>
     </Dialog>
