@@ -12,6 +12,9 @@ import {
 } from "@/lib/library";
 import { UserAvatar } from "@/components/qbank/AppHeader";
 import { QuickPeekProfileCard } from "./QuickPeekProfileCard";
+import { UserSafetyMenu } from "./UserSafetyMenu";
+import { ReportUserDialog, type ReportTarget } from "./ReportUserDialog";
+import { fetchBlockedUserIds, blockUser, unblockUser } from "@/lib/user-safety";
 import { subjectLabel } from "@/lib/subjects";
 import { formatFocusDuration } from "@/lib/apothecary";
 import { ApothecaryFlask } from "./ApothecaryFlask";
@@ -36,7 +39,6 @@ import {
   ArrowLeft,
   Copy,
   Check,
-  UserX,
   Flame,
   AlertTriangle,
   Share2,
@@ -335,6 +337,33 @@ function GroupRoomView({
 
   const isCreator = group.created_by === currentUserId;
 
+  // User safety: block + report (Google Play UGC policy)
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const { data: blockedIdList = [] } = useQuery({
+    queryKey: ["blocked_users", currentUserId],
+    queryFn: () => fetchBlockedUserIds(currentUserId),
+    enabled: !!currentUserId,
+  });
+  const blockedIds = new Set(blockedIdList);
+
+  const setBlocked = async (targetId: string, name: string, block: boolean) => {
+    qc.setQueryData<string[]>(["blocked_users", currentUserId], (prev = []) =>
+      block ? Array.from(new Set([...prev, targetId])) : prev.filter((id) => id !== targetId)
+    );
+    try {
+      if (block) {
+        await blockUser(currentUserId, targetId);
+        toast.success(`${name} is blocked. You won't see their messages.`);
+      } else {
+        await unblockUser(currentUserId, targetId);
+        toast.success(`${name} is unblocked.`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Something went wrong");
+      void qc.invalidateQueries({ queryKey: ["blocked_users", currentUserId] });
+    }
+  };
+
   const { data: members = [] } = useQuery({
     queryKey: ["group_members", group.id],
     queryFn: () => fetchGroupMembers(group.id),
@@ -514,6 +543,9 @@ function GroupRoomView({
     onSuccess: () => toast.success("Silent cheer sent to groupmate!"),
     onError: () => toast.error("Could not send cheer"),
   });
+
+  const visibleMessages = messages.filter((m) => !blockedIds.has(m.user_id));
+  const hiddenMessageCount = messages.length - visibleMessages.length;
 
   const activelyStudyingMembers = members.filter((m) => m.is_studying);
   const memberGoalHours = group.daily_goal_minutes ? group.daily_goal_minutes / 60 : 4;
@@ -702,23 +734,33 @@ function GroupRoomView({
                       </div>
                     </QuickPeekProfileCard>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
+                      {blockedIds.has(member.user_id) && (
+                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-red-400/30 text-red-300/90">
+                          Blocked
+                        </span>
+                      )}
                       <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-[#0D4347] text-[#F7F5F0]/70">
                         {member.role}
                       </span>
-                      {isCreator && !isMe && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Remove ${name} from this group?`)) {
-                              removeMemberMutation.mutate(member.user_id);
-                            }
-                          }}
-                          className="p-1 rounded text-[#F7F5F0]/40 hover:text-red-400 hover:bg-red-950/20 transition-colors"
-                          title="Remove member"
-                        >
-                          <UserX className="h-3.5 w-3.5" />
-                        </button>
+                      {!isMe && (
+                        <UserSafetyMenu
+                          name={name}
+                          isBlocked={blockedIds.has(member.user_id)}
+                          onReport={() => setReportTarget({ userId: member.user_id, name })}
+                          onToggleBlock={() =>
+                            void setBlocked(member.user_id, name, !blockedIds.has(member.user_id))
+                          }
+                          onRemove={
+                            isCreator
+                              ? () => {
+                                  if (window.confirm(`Remove ${name} from this group?`)) {
+                                    removeMemberMutation.mutate(member.user_id);
+                                  }
+                                }
+                              : undefined
+                          }
+                        />
                       )}
                     </div>
                   </div>
@@ -754,7 +796,7 @@ function GroupRoomView({
                   </div>
 
                   {/* Silent Cheers */}
-                  {member.is_studying && !isMe && (
+                  {member.is_studying && !isMe && !blockedIds.has(member.user_id) && (
                     <div className="mt-2 flex items-center justify-end gap-1 pt-1.5 border-t border-[#0D4347]">
                       <span className="text-[10px] text-[#F7F5F0]/50 mr-1">Cheer:</span>
                       {["☕", "🔥", "💪"].map((emoji) => (
@@ -787,15 +829,19 @@ function GroupRoomView({
           </div>
 
           <div ref={chatScrollRef} className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
-            {messages.length === 0 ? (
+            {visibleMessages.length === 0 ? (
               <div className="py-20 text-center text-[#F7F5F0]/40 text-xs space-y-1">
-                <p>No active messages in this session.</p>
+                <p>
+                  {hiddenMessageCount > 0
+                    ? "Messages from blocked users are hidden."
+                    : "No active messages in this session."}
+                </p>
                 <p className="text-[11px] text-[#F7F5F0]/30">
                   Messages exist only while the room is open.
                 </p>
               </div>
             ) : (
-              messages.map((m) => {
+              visibleMessages.map((m) => {
                 const isMine = m.user_id === currentUserId;
                 const timeStr = new Intl.DateTimeFormat("en-IN", {
                   timeZone: "Asia/Kolkata",
@@ -809,9 +855,31 @@ function GroupRoomView({
                     className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}
                   >
                     {!isMine && (
-                      <span className="text-[10px] font-semibold text-[#E5B95C] mb-0.5">
-                        {m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor"}
-                      </span>
+                      <div className="flex items-center gap-0.5 mb-0.5 -mr-1">
+                        <span className="text-[10px] font-semibold text-[#E5B95C]">
+                          {m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor"}
+                        </span>
+                        <UserSafetyMenu
+                          name={m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor"}
+                          isBlocked={false}
+                          reportLabel="Report message"
+                          className="h-5 w-5"
+                          onReport={() =>
+                            setReportTarget({
+                              userId: m.user_id,
+                              name: m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor",
+                              messageText: m.message,
+                            })
+                          }
+                          onToggleBlock={() =>
+                            void setBlocked(
+                              m.user_id,
+                              m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor",
+                              true
+                            )
+                          }
+                        />
+                      </div>
                     )}
                     <div
                       className={`rounded-xl px-3 py-1.5 max-w-[85%] break-words ${
@@ -828,6 +896,12 @@ function GroupRoomView({
               })
             )}
           </div>
+
+          {hiddenMessageCount > 0 && visibleMessages.length > 0 && (
+            <p className="pt-2 text-center text-[10px] text-[#F7F5F0]/40">
+              {hiddenMessageCount} {hiddenMessageCount === 1 ? "message" : "messages"} from blocked users hidden
+            </p>
+          )}
 
           <form onSubmit={sendEphemeralChat} className="mt-3 flex gap-2 pt-2 border-t border-[#0D4347]">
             <Input
@@ -848,6 +922,15 @@ function GroupRoomView({
           </form>
         </div>
       </div>
+
+      <ReportUserDialog
+        target={reportTarget}
+        currentUserId={currentUserId}
+        groupId={group.id}
+        isBlocked={reportTarget ? blockedIds.has(reportTarget.userId) : false}
+        onClose={() => setReportTarget(null)}
+        onBlock={(userId, name) => setBlocked(userId, name, true)}
+      />
 
       {/* Invite Homie Modal */}
       <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
