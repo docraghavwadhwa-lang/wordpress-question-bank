@@ -1,11 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 
 // Custom scheme registered in the Android app (see .github/workflows/build-apk.yml).
-export const APP_AUTH_CALLBACK = "com.nirmayacare.medquiz://auth/callback";
+// The scheme is the app's package name. Play Store builds use com.nirmayacare.elixir;
+// older sideloaded test builds still use com.nirmayacare.medquiz, so both are accepted.
+export const APP_AUTH_CALLBACK = "com.nirmayacare.elixir://auth/callback";
+const AUTH_CALLBACKS = [APP_AUTH_CALLBACK, "com.nirmayacare.medquiz://auth/callback"];
 
 type AppPlugin = {
   addListener: (e: "appUrlOpen", cb: (d: { url: string }) => void) => unknown;
   getLaunchUrl?: () => Promise<{ url?: string } | undefined>;
+  getInfo?: () => Promise<{ id?: string } | undefined>;
 };
 type Cap = { isNativePlatform?: () => boolean; Plugins?: { App?: AppPlugin } };
 
@@ -17,11 +21,21 @@ export function isNativeApp(): boolean {
   return !!cap()?.isNativePlatform?.();
 }
 
+async function appCallback(): Promise<string> {
+  try {
+    const id = (await cap()?.Plugins?.App?.getInfo?.())?.id;
+    const match = AUTH_CALLBACKS.find((c) => id && c.startsWith(`${id}:`));
+    if (match) return match;
+  } catch { /* fall back to the Play Store package */ }
+  return APP_AUTH_CALLBACK;
+}
+
 /** In the Android app: open Google sign-in in the phone browser, returning to the app afterwards. */
 export async function nativeGoogleSignIn() {
+  const redirectTo = await appCallback();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: APP_AUTH_CALLBACK, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
   });
   if (error) throw error;
   // External hosts are opened by Capacitor in the system browser.
@@ -29,8 +43,8 @@ export async function nativeGoogleSignIn() {
 }
 
 async function handleUrl(url: string) {
-  if (!url.startsWith(APP_AUTH_CALLBACK)) return;
-  const u = new URL(url.replace(/^com\.nirmayacare\.medquiz:/, "https:"));
+  if (!AUTH_CALLBACKS.some((c) => url.startsWith(c))) return;
+  const u = new URL(url.replace(/^com\.nirmayacare\.(elixir|medquiz):/, "https:"));
   const params = new URLSearchParams(u.hash.replace(/^#/, ""));
   const access_token = params.get("access_token");
   const refresh_token = params.get("refresh_token");

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import homeScreen from "@/assets/elixir-home-screen.asset.json";
 
 /** Always points at the newest APK published by the GitHub Actions build. */
-export const APK_URL = "https://github.com/docraghavwadhwa-lang/wordpress-question-bank/releases/download/android-latest/MedQuiz.apk";
+export const APK_URL = "https://github.com/docraghavwadhwa-lang/wordpress-question-bank/releases/download/android-latest/Elixir.apk";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
