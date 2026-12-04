@@ -4,7 +4,7 @@ import { Crown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WEB_PURCHASE_NOTE } from "@/lib/store-mode";
 
-export const CONTACT_EMAIL = "niramayacare01@gmail.com";
+export const CONTACT_EMAIL = "elixir@nirmayacare.com";
 
 export const MEDICAL_DISCLAIMER =
   "Elixir is an educational preparation resource intended strictly for medical students, doctors, and exam aspirants (NEET-PG / FMGE / INI-CET). It does not provide medical diagnosis, clinical treatment advice, or patient management guidance.";
