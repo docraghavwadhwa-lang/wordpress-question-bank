@@ -1,3 +1,4 @@
+import { LegalLinks, MedicalDisclaimer } from "@/components/legal/Legal";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -290,6 +291,13 @@ function ProfilePage() {
         <div className="mt-6 flex justify-end">
           <Button size="lg" onClick={save} disabled={saving || !profile.data}>{saving ? "Saving…" : "Save changes"}</Button>
         </div>
+
+        {/* About Elixir: medical disclaimer and legal pages (Google Play) */}
+        <section className="mt-10 rounded-2xl border bg-card p-6">
+          <h2 className="text-lg font-display font-semibold text-foreground">About Elixir</h2>
+          <MedicalDisclaimer className="mt-3" />
+          <LegalLinks className="mt-4 text-muted-foreground" />
+        </section>
 
         {/* Danger Zone: Delete Account */}
         <section className="mt-10 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">

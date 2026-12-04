@@ -7,6 +7,8 @@ import type { Pick } from "./SubjectGrid";
 import { Link } from "@tanstack/react-router";
 import { ClipboardCheck, Lightbulb } from "lucide-react";
 import { TrialRequestButton } from "./TrialRequest";
+import { useNativeApp } from "@/lib/store-mode";
+import { WebOnlyPurchaseNotice } from "@/components/legal/Legal";
 
 const MODES = [
   { id: "quiz", label: "Quiz mode", icon: Lightbulb, how: ["See the answer and explanation right after each question", "Skip questions whenever you want before submitting"] },
@@ -34,6 +36,7 @@ export function QuizSettings({
   onCancel: () => void;
   onStart: (timer: number, review?: boolean, test?: boolean) => void;
 }) {
+  const native = useNativeApp();
   const [timer, setTimer] = useState(initialTimer);
   const [mode, setMode] = useState<"quiz" | "test">("quiz");
   const effectiveMode = allowTest ? mode : "quiz";
@@ -47,7 +50,7 @@ export function QuizSettings({
             {message ?? `${pick?.subtitle ? pick.subtitle + " · " : ""}${pick?.total ? `${pick.total} questions · available questions depend on your plan` : "Available questions"}`}
           </DialogDescription>
         </DialogHeader>
-        {message?.includes("locked") && <Button asChild variant="outline"><Link to="/plans">Unlock with Pro</Link></Button>}
+        {message?.includes("locked") && (native ? <WebOnlyPurchaseNotice /> : <Button asChild variant="outline"><Link to="/plans">Unlock with Pro</Link></Button>)}
         {message?.includes("locked") && <TrialRequestButton />}
         {pick?.kind !== "bookmarks" && <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Mode">

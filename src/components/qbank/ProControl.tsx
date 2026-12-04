@@ -7,10 +7,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useAuth } from "@/hooks/use-auth";
 import { dateLabel, fetchAccess, fetchPlanSubjects, planName, subscriptionActive } from "@/lib/subscriptions";
 import { subjectLabel } from "@/lib/subjects";
+import { useNativeApp } from "@/lib/store-mode";
+import { WebOnlyPurchaseNotice } from "@/components/legal/Legal";
 
 export function ProControl({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const native = useNativeApp();
   const access = useQuery({ queryKey: ["access", user?.id], queryFn: fetchAccess, enabled: !!user });
   const coverage = useQuery({ queryKey: ["plan-subjects"], queryFn: fetchPlanSubjects });
   const active = access.data?.subscriptions.filter(s => !s.is_trial && subscriptionActive(s)) ?? [];
@@ -19,12 +22,12 @@ export function ProControl({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      {pro ? (
+      {pro || native ? (
         <Button
           variant={compact ? "outline" : "secondary"}
           size="icon"
           onClick={() => setOpen(true)}
-          aria-label="Your Pro plan"
+          aria-label={pro ? "Your Pro plan" : "Elixir Pro"}
           className="h-9 w-9"
         >
           {icon}
@@ -40,12 +43,12 @@ export function ProControl({ compact = false }: { compact?: boolean }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl text-primary">
-              <Crown className="text-gold" />Your Pro access
+              <Crown className="text-gold" />{pro ? "Your Pro access" : "Elixir Pro"}
             </DialogTitle>
             <DialogDescription>
               {access.data?.admin
                 ? "Administrator · full Panacea access to every subject"
-                : "Your active plans and included subjects"}
+                : pro ? "Your active plans and included subjects" : "You don't have an active Pro plan on this account."}
             </DialogDescription>
           </DialogHeader>
           {active.map(s => (
@@ -56,9 +59,13 @@ export function ProControl({ compact = false }: { compact?: boolean }) {
               <p className="mt-2 text-xs text-muted-foreground">Two devices · included questions available for offline download</p>
             </section>
           ))}
-          <Button asChild variant="outline">
-            <Link to="/plans" onClick={() => setOpen(false)}>View subscription plans</Link>
-          </Button>
+          {native ? (
+            !access.data?.admin && <WebOnlyPurchaseNotice />
+          ) : (
+            <Button asChild variant="outline">
+              <Link to="/plans" onClick={() => setOpen(false)}>View subscription plans</Link>
+            </Button>
+          )}
         </DialogContent>
       </Dialog>
     </>

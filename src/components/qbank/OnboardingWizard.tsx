@@ -1,3 +1,4 @@
+import { MedicalDisclaimer } from "@/components/legal/Legal";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, GraduationCap, LoaderCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
           <h1 className="text-4xl leading-tight text-primary">{["Where are you in MBBS?", "Your college details", "Your phone number"][step]}</h1>
           <p className="mt-3 text-sm text-muted-foreground">{["Choose your current year of study. This can't be changed later.", "Choose your state and college. These details can't be changed later.", "Add your number to complete your study profile."][step]}</p>
         </div>
+        {step === 0 && <MedicalDisclaimer className="mb-5 rounded-lg border bg-secondary/40 p-3" />}
         {step === 0 && <div role="radiogroup" aria-label="Choose course" className="grid gap-3">
           {COURSES.map((value, i) => <Button key={value} type="button" role="radio" aria-checked={course === value} variant="outline" onClick={() => setCourse(value)} className={cn("h-16 justify-between rounded-lg px-5 text-left", course === value && "border-accent bg-secondary")}>
             <span><span className="block text-sm font-semibold">{value}</span></span>

@@ -176,9 +176,11 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                     <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
                       <UserRound className="h-4 w-4" /> Profile & Settings
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: "/plans" })}>
-                      <Crown className="h-4 w-4" /> Subscription plans
-                    </DropdownMenuItem>
+                    {!isApp && (
+                      <DropdownMenuItem onClick={() => navigate({ to: "/plans" })}>
+                        <Crown className="h-4 w-4" /> Subscription plans
+                      </DropdownMenuItem>
+                    )}
                     {access.data?.admin && (
                       <DropdownMenuItem onClick={() => navigate({ to: "/admin" })}>
                         <ShieldCheck className="h-4 w-4 text-accent" /> Administration Control Centre

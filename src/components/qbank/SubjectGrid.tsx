@@ -1,4 +1,5 @@
 import { isNativeApp } from "@/lib/native-auth";
+import { WebOnlyPurchaseNotice } from "@/components/legal/Legal";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Crown, Info } from "lucide-react";
@@ -64,8 +65,8 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
       <DialogContent className="max-w-sm text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent"><Crown className="h-7 w-7" /></span>
         <DialogHeader className="sm:text-center"><DialogTitle className="text-center font-display text-2xl text-primary">Unlock with Pro</DialogTitle>
-        <DialogDescription className="text-center">This Q-bank is part of Elixir Pro. Subscribe to unlock every Q-bank, full subjects and explanations.</DialogDescription></DialogHeader>
-        <Button asChild className="mt-2 w-full"><Link to="/plans" onClick={() => setProOpen(false)}>Go Pro</Link></Button>
+        <DialogDescription className="text-center">{native ? "This Q-bank is part of Elixir Pro." : "This Q-bank is part of Elixir Pro. Subscribe to unlock every Q-bank, full subjects and explanations."}</DialogDescription></DialogHeader>
+        {native ? <WebOnlyPurchaseNotice className="mt-2 text-left" /> : <Button asChild className="mt-2 w-full"><Link to="/plans" onClick={() => setProOpen(false)}>Go Pro</Link></Button>}
         <TrialRequestButton />
         <Button variant="ghost" className="w-full" onClick={() => setProOpen(false)}>Maybe later</Button>
       </DialogContent>

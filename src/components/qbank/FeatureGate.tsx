@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { fetchAccess } from "@/lib/subscriptions";
 import { fetchFeatures, featureAvailable, type FeatureKey } from "@/lib/features";
 import { reminderIds } from "@/lib/reminders";
+import { useNativeApp } from "@/lib/store-mode";
+import { NativePlansPage } from "@/components/legal/Legal";
 
 export function useFeatures() {
   const { user } = useAuth();
@@ -21,6 +23,7 @@ export function Feature({ name, children }: { name: FeatureKey; children: ReactN
 export function FeatureRouteGate({ children }: { children: ReactNode }) {
   const { pathname, hash } = useLocation();
   const f = useFeatures();
+  const native = useNativeApp();
   const disabled =
     (pathname === "/stats" && !f.enabled("progress")) ||
     (["/plans", "/checkout"].includes(pathname) && !f.enabled("checkout")) ||
@@ -32,6 +35,9 @@ export function FeatureRouteGate({ children }: { children: ReactNode }) {
     const ln = (window as unknown as { Capacitor?: { Plugins?: { LocalNotifications?: { cancel: (o: unknown) => Promise<unknown> } } } }).Capacitor?.Plugins?.LocalNotifications;
     if (ln) void ln.cancel({ notifications: reminderIds() }).then(() => localStorage.removeItem("el-reminder")).catch(() => {});
   }, [f.enabled("reminders")]);
+
+  // Google Play: nothing can be bought inside the Android app.
+  if (native && ["/plans", "/checkout"].includes(pathname)) return <NativePlansPage />;
 
   return disabled ? (
     <main className="mx-auto max-w-xl px-6 py-16">

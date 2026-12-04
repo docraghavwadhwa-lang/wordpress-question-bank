@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import logo from "@/assets/elixir-logo-light.asset.json";
 import { GoogleSignInButton } from "@/components/qbank/GoogleSignInButton";
+import { LegalLinks, MedicalDisclaimer } from "@/components/legal/Legal";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -34,6 +35,9 @@ function AuthPage() {
         <p className="mt-1 text-sm text-muted-foreground">Save your scores and bookmark questions.</p>
 
         <GoogleSignInButton className="mt-6 w-full justify-center rounded-md" />
+        <p className="mt-4 text-xs text-muted-foreground">By continuing you agree to our <Link to="/terms" className="underline">Terms of Use</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
+        <MedicalDisclaimer className="mt-6 border-t pt-4" />
+        <LegalLinks className="mt-3 text-muted-foreground" />
 
       </div>
     </div>

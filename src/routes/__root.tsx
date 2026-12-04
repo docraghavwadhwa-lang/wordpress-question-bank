@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -146,6 +147,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: s => s.location.pathname });
+  const isPublicLegalPath = ["/privacy", "/terms", "/delete-account"].includes(pathname.replace(/\/$/, ""));
   useHardwareVolumeRocker();
   useEffect(() => {
     void registerAppServiceWorker();
@@ -160,7 +163,8 @@ function RootComponent() {
         <LibraryTimerProvider>
           <OfflineBanner />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>
+          {/* Legal pages must always open without sign-in, onboarding or device checks (Google Play requirement). */}
+          {isPublicLegalPath ? <Outlet /> : <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>}
           <FloatingMiniTimer />
           <FocusTimerOverlay />
           <Toaster />
