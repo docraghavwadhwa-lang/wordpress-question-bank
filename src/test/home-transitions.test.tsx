@@ -36,6 +36,8 @@ vi.mock("@/lib/qbank", () => ({
   fetchStats: async () => ({}),
   fetchMarked: async () => ({ bookmarks: [], mistakes: [] }),
   loadSession: () => null,
+  loadTestPartial: () => null,
+  saveTestPartial: () => {},
 }));
 vi.mock("@/lib/subscriptions", () => ({
   fetchAccess: async () => ({ subscriptions: [] }),

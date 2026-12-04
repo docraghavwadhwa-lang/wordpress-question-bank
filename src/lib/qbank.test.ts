@@ -35,3 +35,13 @@ describe("average time per question", () => {
     expect(formatAverage(0, 0)).toBe("—");
   });
 });
+
+describe("interrupted test attempts", () => {
+  it("stores and clears an unfinished test so it can become a review", async () => {
+    const { loadTestPartial, saveTestPartial } = await import("./qbank");
+    saveTestPartial({ title: "Anatomy test", quizKey: "anat", ids: [1, 2], choices: { "1": "A" }, score: 1, answered: 1 });
+    expect(loadTestPartial()?.choices).toEqual({ "1": "A" });
+    saveTestPartial(null);
+    expect(loadTestPartial()).toBeNull();
+  });
+});

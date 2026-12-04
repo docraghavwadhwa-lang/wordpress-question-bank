@@ -61,6 +61,9 @@ import {
   fetchQuestionsByIds,
   fetchStats,
   loadSession,
+  loadTestPartial,
+  saveTestPartial,
+  type PartialAttempt,
   saveSession,
   shuffle,
   type Question,
@@ -147,8 +150,25 @@ function Index() {
     const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
   }, []);
+  // A test interrupted by closing the app or a crash becomes a reviewable attempt on the next visit.
+  useEffect(() => {
+    if (!user) return;
+    const pending = loadTestPartial();
+    if (pending) { saveTestPartial(null); persistPartialReview(pending); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  /** Keep an unfinished attempt reviewable, as long as at least one question was answered. */
+  function persistPartialReview(s: PartialAttempt) {
+    if (!user || !features.enabled("reviews") || !s.choices || !Object.keys(s.choices).length) return;
+    const row: QuizReview = { id: crypto.randomUUID(), user_id: user.id, quiz_key: s.quizKey ?? s.title, title: s.title, question_ids: s.ids, choices: s.choices, score: s.score, answered: s.answered, completed_at: new Date().toISOString() };
+    qc.setQueryData<QuizReview[]>(["quiz-reviews", user.id], old => [row, ...(old ?? [])]);
+    void saveQuizReview(row).then(() => qc.invalidateQueries({ queryKey: ["quiz-reviews", user.id] })).catch(() => toast.error("Review saved on this device; online sync failed."));
+  }
 
   function goHome() {
+    const pendingTest = loadTestPartial();
+    if (pendingTest) { saveTestPartial(null); persistPartialReview(pendingTest); }
     setQuiz(null);
     setPaused(loadSession());
     void stats.refetch();
@@ -159,6 +179,9 @@ function Index() {
   async function launch(qs: Question[], timer: number, title: string, mode: ActiveQuiz["mode"], initial?: QuizProgress, quizKey = title, reviewChoices?: Record<string, string | null>, test = false) {
     const marks = user ? await fetchBookmarkIds(user.id) : new Set<number>();
     if (mode === "practice" && !test) {
+      // Starting over or opening another Q-bank replaces the paused attempt; keep what was answered reviewable.
+      const previous = initial ? null : loadSession();
+      if (previous) persistPartialReview(previous);
       saveSession({ title, quizKey, ids: qs.map((q) => q.id), timer, index: initial?.index ?? 0, score: initial?.score ?? 0, answered: initial?.answered ?? 0, spent: initial?.spent ?? { total: 0, count: 0 }, choices: initial?.choices ?? {} });
     }
     setCompletedReview(null);
@@ -201,6 +224,17 @@ function Index() {
     } finally {
       setLoading(false);
     }
+  }
+
+  /** Read through the answered part of a paused attempt without ending it. */
+  async function reviewPaused() {
+    if (!paused || !features.enabled("reviews")) return;
+    setLoading(true);
+    try {
+      const qs = await fetchQuestionsByIds(paused.ids);
+      await launch(qs, 0, paused.title, "review", undefined, paused.quizKey ?? paused.title, paused.choices ?? {});
+    } catch (error) { toast.error(offlineErrorMessage(error, "Couldn't open this review. Please try again.")); }
+    finally { setLoading(false); }
   }
 
   async function startBlitz() {
@@ -284,9 +318,16 @@ function Index() {
             onProgress={(p) => {
               const cur = loadSession();
               if (quiz.mode === "practice" && !quiz.test && cur) saveSession({ ...cur, ...p });
+              if (quiz.test) {
+                const choices = p.choices ?? {};
+                let score = 0, answered = 0;
+                for (const q of quiz.qs) { const c = choices[q.id]; if (!c || !q.answer) continue; answered++; if (c === q.answer) score++; }
+                saveTestPartial(Object.keys(choices).length ? { title: quiz.title, quizKey: quiz.quizKey, ids: quiz.qs.map(q => q.id), choices, score, answered } : null);
+              }
             }}
             onFinish={(r) => {
               if (quiz.mode === "practice") saveSession(null);
+              if (quiz.test) saveTestPartial(null);
               // Ended-early sessions stay reviewable too, as long as at least one question was answered.
               if (quiz.mode === "practice" && (r.completed || Object.keys(r.choices).length > 0) && features.enabled("reviews")) {
                 const row: QuizReview = { id: crypto.randomUUID(), user_id: user.id, quiz_key: quiz.quizKey, title: quiz.title, question_ids: quiz.qs.map(q => q.id), choices: r.choices, score: r.score, answered: r.answered, completed_at: new Date().toISOString() };
@@ -415,7 +456,8 @@ function Index() {
                   </span>
                 </span>
                 <span className="flex gap-2">
-                  <Button variant="ghost" className="text-destructive" disabled={loading} onClick={() => { saveSession(null); setPaused(null); }}>Delete</Button>
+                  <Button variant="ghost" className="text-destructive" disabled={loading} onClick={() => { persistPartialReview(paused); saveSession(null); setPaused(null); }}>Delete</Button>
+                  {features.enabled("reviews") && !!Object.keys(paused.choices ?? {}).length && <Button variant="outline" disabled={loading} onClick={() => void reviewPaused()}>Review</Button>}
                   <Button variant="outline" disabled={loading} onClick={() => void resume(true)}>Restart</Button>
                   <Button disabled={loading} onClick={() => void resume(false)}>Continue</Button>
                 </span>

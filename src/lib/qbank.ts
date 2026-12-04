@@ -250,3 +250,18 @@ export function saveSession(s: SavedSession | null) {
   if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
   else localStorage.removeItem(SESSION_KEY);
 }
+
+/** An unfinished attempt that can still be turned into a review. */
+export type PartialAttempt = { title: string; quizKey?: string; ids: number[]; choices?: Record<string, string | null>; score: number; answered: number };
+const TEST_PARTIAL_KEY = "qb_test_partial";
+export function loadTestPartial(): PartialAttempt | null {
+  try {
+    return JSON.parse(localStorage.getItem(TEST_PARTIAL_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+export function saveTestPartial(s: PartialAttempt | null) {
+  if (s) localStorage.setItem(TEST_PARTIAL_KEY, JSON.stringify(s));
+  else localStorage.removeItem(TEST_PARTIAL_KEY);
+}
