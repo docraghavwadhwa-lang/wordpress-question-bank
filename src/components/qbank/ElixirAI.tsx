@@ -93,7 +93,7 @@ export function ScannableAnswerContent({ text }: { text: string }) {
         <table className="min-w-full divide-y divide-[#43a9af]/20 text-xs text-left">
           <thead className="bg-[#4ba09f]/15 font-semibold text-primary">
             <tr>
-              {header.map((col, idx) => (
+              {(header ?? []).map((col, idx) => (
                 <th key={idx} className="px-3 py-2 border-r border-[#43a9af]/20 last:border-0">
                   {col.trim()}
                 </th>
@@ -119,7 +119,7 @@ export function ScannableAnswerContent({ text }: { text: string }) {
   };
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trimEnd();
+    const line = (lines[i] ?? "").trimEnd();
 
     // Markdown Table Detection
     if (line.trim().startsWith("|") && line.trim().endsWith("|")) {

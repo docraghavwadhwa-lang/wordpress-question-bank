@@ -449,7 +449,7 @@ export function StudentProgressTracker({ onDetail, onAllocate }: StudentProgress
                     variant="outline"
                     onClick={() => {
                       const id = selectedStudentId;
-                      const name = detailQuery.data.profile.full_name || detailQuery.data.email;
+                      const name = detailQuery.data?.profile.full_name || detailQuery.data?.email || "";
                       setSelectedStudentId(null);
                       onAllocate(id, name);
                     }}

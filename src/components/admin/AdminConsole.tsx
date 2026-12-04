@@ -103,7 +103,7 @@ interface MenuItem {
   key: string;
   label: string;
   icon: typeof Route;
-  badgeCount?: number;
+  badgeCount?: number | undefined;
 }
 
 interface MenuGroup {
@@ -2035,7 +2035,7 @@ function Coupons() {
                 disabled={a.busy}
                 checked={c.enabled}
                 onCheckedChange={(enabled) =>
-                  void a.run(() => saveCoupon({ ...c, enabled }), "Coupon updated")
+                  void a.run(() => saveCoupon({ ...c, discount_type: c.discount_type === "fixed" ? "fixed" : "percent", enabled }), "Coupon updated")
                 }
               />
             </div>

@@ -76,7 +76,7 @@ export function Trials({ onDetail }: { onDetail: (user: string) => void }) {
       return {
         ...r,
         created_at: dateLabel(r.created_at),
-        reviewed_at: r.reviewed_at ? dateLabel(r.reviewed_at) : "Pending",
+        reviewed_at: r.status !== "pending" ? dateLabel(r.updated_at) : "Pending",
         priority,
       };
     });
