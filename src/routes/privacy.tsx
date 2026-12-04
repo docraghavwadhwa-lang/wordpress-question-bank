@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CONTACT_EMAIL, LegalPage } from "@/components/legal/Legal";
 
@@ -10,7 +11,9 @@ export const Route = createFileRoute("/privacy")({
       { name: "description", content: "What student data Elixir by Nirmaya Care collects, why, who it is shared with, and how to delete it." },
       { property: "og:title", content: "Elixir Privacy Policy" },
       { property: "og:type", content: "article" },
+      ...canonical("/privacy").meta,
     ],
+    links: canonical("/privacy").links,
   }),
   component: Privacy,
 });

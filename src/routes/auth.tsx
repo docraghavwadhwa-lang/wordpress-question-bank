@@ -1,3 +1,4 @@
+import { NOINDEX } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,6 +10,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in | Elixir" },
+      NOINDEX,
       { name: "description", content: "Sign in to save your Q-Bank scores and bookmarks." },
       { property: "og:title", content: "Sign in | Elixir by Nirmaya Care" },
       { property: "og:description", content: "Sign in to save your Q-Bank scores and bookmarks." },

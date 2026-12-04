@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CONTACT_EMAIL, LegalPage } from "@/components/legal/Legal";
 
@@ -10,7 +11,9 @@ export const Route = createFileRoute("/delete-account")({
       { name: "description", content: "How to delete your Elixir by Nirmaya Care account and data, in the app or by email." },
       { property: "og:title", content: "Delete your Elixir account" },
       { property: "og:type", content: "article" },
+      ...canonical("/delete-account").meta,
     ],
+    links: canonical("/delete-account").links,
   }),
   component: DeleteAccount,
 });

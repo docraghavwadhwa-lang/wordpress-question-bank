@@ -1,3 +1,4 @@
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SOCIAL_IMAGE } from "@/lib/seo";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -102,10 +103,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#0D5C63" },
-      { title: "Elixir" },
-      { name: "description", content: "Medical MCQ practice by subject and chapter." },
+      { title: HOME_TITLE },
+      { name: "description", content: HOME_DESCRIPTION },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "en_IN" },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: SOCIAL_IMAGE },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:image", content: SOCIAL_IMAGE },
     ],
     links: [
       {

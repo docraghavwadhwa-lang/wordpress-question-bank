@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { Download, Smartphone } from "lucide-react";
@@ -17,7 +18,9 @@ export const Route = createFileRoute("/app")({
       { property: "og:description", content: "Download the Elixir by Nirmaya Care Android app. iOS app coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      ...canonical("/app").meta,
     ],
+    links: canonical("/app").links,
   }),
   component: GetApp,
 });

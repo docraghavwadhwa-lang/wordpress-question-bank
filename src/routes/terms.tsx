@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CONTACT_EMAIL, LegalPage, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
 
@@ -8,7 +9,9 @@ export const Route = createFileRoute("/terms")({
       { name: "description", content: "Terms for using Elixir by Nirmaya Care, an educational medical exam preparation service." },
       { property: "og:title", content: "Elixir Terms of Use" },
       { property: "og:type", content: "article" },
+      ...canonical("/terms").meta,
     ],
+    links: canonical("/terms").links,
   }),
   component: Terms,
 });

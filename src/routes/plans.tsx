@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -11,7 +12,7 @@ import { trackPurchase } from "@/lib/admin";
 import { subjectLabel } from "@/lib/subjects";
 import { fetchPlans, fetchPlanSubjects, money, DEFAULT_COUPON, planPrice, planOriginalPrice, planMonths, type PlanMonths } from "@/lib/subscriptions";
 
-export const Route = createFileRoute("/plans")({ head: () => ({ meta: [{ title: "Pro plans | Elixir" }, { name: "description", content: "Choose foundation, clinical or whole-bank medical MCQ access with Elixir Pro." }, { property: "og:title", content: "Elixir Pro plans" }, { property: "og:description", content: "Foundation, clinical and complete question-bank subscriptions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }), component: PlansPage });
+export const Route = createFileRoute("/plans")({ head: () => ({ meta: [{ title: "Elixir Pro Plans | NEET PG & FMGE Question Bank Pricing" }, { name: "description", content: "Compare Elixir Pro plans for NEET PG, INI-CET and FMGE preparation: foundation, clinical or complete access to 16,000+ medical MCQs across 19 subjects." }, { property: "og:title", content: "Elixir Pro plans" }, { property: "og:description", content: "Foundation, clinical and complete question-bank subscriptions." }, { property: "og:type", content: "website" }, ...canonical("/plans").meta] , links: canonical("/plans").links }), component: PlansPage });
 function PlansPage() {
   const { user } = useAuth();
   useEffect(() => { if (user) void trackPurchase("plans_viewed").catch(() => {}); }, [user?.id]);

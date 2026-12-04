@@ -1,5 +1,6 @@
 // @refresh reset
 import { LegalLinks, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
+import { canonical, HOME_DESCRIPTION, HOME_JSON_LD, HOME_TITLE } from "@/lib/seo";
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { TodayTodoListSheet } from "@/components/library/TodayTodoListSheet";
 import { ForestFocusGoalCard } from "@/components/library/ForestFocusGoalCard";
@@ -41,6 +42,7 @@ import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 function Landing() {
   return (
     <main data-sign-in-landing className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-brand px-6 py-16 text-center text-brand-foreground">
+      <h1 className="sr-only">Elixir: medical MCQ question bank for NEET PG, INI-CET, FMGE and MBBS</h1>
       <img src="/elixir-landing-logo.webp" alt="Elixir by Nirmaya Care" width={801} height={738} className="h-auto w-56 max-w-[70vw] sm:w-72" />
       <p className="mt-6 text-xs font-semibold uppercase tracking-[0.24em] text-brand-foreground/75">16,000+ MCQs · 19 subjects</p>
       <GoogleSignInButton className="mt-[118px] rounded-full px-8 shadow-lg" />
@@ -69,13 +71,15 @@ import type { QuizProgress } from "@/components/qbank/Quiz";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Elixir" },
-      { name: "description", content: "Practise thousands of medical MCQs by subject and chapter, with timers, bookmarks and explanations." },
-      { property: "og:title", content: "Elixir by Nirmaya Care — Medical MCQ Practice" },
-      { property: "og:description", content: "Practise thousands of medical MCQs by subject and chapter, with timers, bookmarks and explanations." },
+      { title: HOME_TITLE },
+      { name: "description", content: HOME_DESCRIPTION },
+      { property: "og:title", content: HOME_TITLE },
+      { property: "og:description", content: HOME_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      ...canonical("/").meta,
     ],
+    links: canonical("/").links,
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(HOME_JSON_LD) }],
   }),
   component: Index,
 });
