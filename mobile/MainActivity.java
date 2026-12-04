@@ -1,4 +1,4 @@
-package com.nirmayacare.medquiz;
+package com.nirmayacare.elixir;
 
 import android.os.Bundle;
 import android.webkit.ServiceWorkerClient;
