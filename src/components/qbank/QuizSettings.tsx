@@ -51,7 +51,7 @@ export function QuizSettings({
           </DialogDescription>
         </DialogHeader>
         {message?.includes("locked") && (native ? <WebOnlyPurchaseNotice /> : <Button asChild variant="outline"><Link to="/plans">Unlock with Pro</Link></Button>)}
-        {message?.includes("locked") && <TrialRequestButton />}
+        {message?.includes("locked") && <TrialRequestButton prominent={native} />}
         {pick?.kind !== "bookmarks" && <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Mode">
             {MODES.filter(m => allowTest || m.id !== "test").map(m => <button key={m.id} type="button" role="radio" aria-checked={effectiveMode === m.id} onClick={() => setMode(m.id)} className={cn("flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors", effectiveMode === m.id ? "border-primary bg-secondary text-primary" : "text-foreground hover:bg-muted")}><m.icon className="h-5 w-5" />{m.label}</button>)}
