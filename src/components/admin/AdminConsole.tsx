@@ -31,6 +31,7 @@ import {
   FileText,
   BadgeAlert,
   ArrowLeft,
+  ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
@@ -85,6 +86,7 @@ import { Trials, TrialEngagement } from "./Trials";
 import { AdminNotifications } from "./AdminNotifications";
 import { ElixirAINotesAdmin } from "./ElixirAINotesAdmin";
 import { AdminQuestionReports } from "./AdminQuestionReports";
+import { AdminUserReports } from "./AdminUserReports";
 import { StudentProgressTracker } from "./StudentProgressTracker";
 import { TrafficAnalytics } from "./TrafficAnalytics";
 
@@ -228,6 +230,20 @@ export function AdminConsole() {
     refetchInterval: 30000,
   });
 
+  const openUserReports = useQuery({
+    queryKey: ["admin", "badge_user_reports"],
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count, error } = await (supabase as any)
+        .from("user_reports")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (error) return 0;
+      return count ?? 0;
+    },
+    refetchInterval: 30000,
+  });
+
   const pendingTrials = useQuery({
     queryKey: ["admin", "badge_trials"],
     queryFn: async () => {
@@ -298,6 +314,12 @@ export function AdminConsole() {
         { key: "students", label: "Student directory", icon: Users },
         { key: "progress_tracker", label: "Student Progress Tracker", icon: GraduationCap },
         { key: "notifications", label: "Notifications & Alerts", icon: Bell },
+        {
+          key: "user_reports",
+          label: "Chat reports",
+          icon: ShieldAlert,
+          badgeCount: openUserReports.data,
+        },
       ],
     },
     {
@@ -510,6 +532,7 @@ export function AdminConsole() {
         {tab === "features" && <Features />}
         {tab === "content" && <Content />}
         {tab === "reports" && <AdminQuestionReports />}
+        {tab === "user_reports" && <AdminUserReports />}
         {tab === "coupons" && <Coupons />}
         {tab === "elixir_ai" && <ElixirAINotesAdmin />}
         {tab === "audit" && <Audit />}
