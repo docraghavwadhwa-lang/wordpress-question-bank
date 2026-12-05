@@ -25,6 +25,9 @@ jobs:
           cp opening_logo.png www/opening_logo.png
           npx cap add android
           npx cap sync android
+          # Google Play automatic protection needs minSdk 24 (Android 7.0) or higher
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
+          grep -q 'minSdkVersion = 24' android/variables.gradle
           # Deep link so Google sign-in returns to the app
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.nirmayacare.elixir" android:host="auth" /></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
           grep -q 'com.nirmayacare.elixir' android/app/src/main/AndroidManifest.xml
