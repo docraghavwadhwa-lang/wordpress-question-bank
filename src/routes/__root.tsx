@@ -11,6 +11,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { AttributionCapture } from "@/components/sales/PlansExtras";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/qbank/OfflineBanner";
 import { registerAppServiceWorker } from "@/lib/sw-register";
@@ -167,6 +168,7 @@ function RootComponent() {
       <AppearanceProvider>
         <LibraryTimerProvider>
           <OfflineBanner />
+          <AttributionCapture />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           {/* Legal pages must always open without sign-in, onboarding or device checks (Google Play requirement). */}
           {isPublicLegalPath ? <Outlet /> : <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>}

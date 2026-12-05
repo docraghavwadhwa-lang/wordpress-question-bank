@@ -18,7 +18,7 @@ import { cashfreeCheckoutMode } from "@/lib/cashfree";
 import { fetchPlans, fetchPayments, quotePlan, money, DEFAULT_COUPON, checkoutCoupon, planMonths, planPrice } from "@/lib/subscriptions";
 
 export const Route = createFileRoute("/checkout")({
-  validateSearch: (search) => z.object({ plan: z.string().catch("panacea"), months: z.coerce.number().refine(n => n === 12 || n === 24 || n === 36).catch(12) }).parse(search),
+  validateSearch: (search) => z.object({ plan: z.string().catch("panacea"), months: z.coerce.number().refine(n => n === 12 || n === 24 || n === 36).catch(12), coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional().catch(undefined) }).parse(search),
   head: () => ({ meta: [{ title: "Checkout | Elixir Pro" }, NOINDEX, { name: "description", content: "Apply your Elixir offer and securely pay for your chosen Pro plan." }, { property: "og:title", content: "Elixir Pro checkout" }, { property: "og:description", content: "Your chosen plan, included AIR-PG offer and secure payment." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CheckoutPage,
 });
@@ -32,11 +32,11 @@ async function loadCheckout() {
   });
 }
 function CheckoutPage() {
-  const { plan: planId, months } = Route.useSearch();
+  const { plan: planId, months, coupon: linkCoupon } = Route.useSearch();
   const { user } = useAuth(); const qc = useQueryClient();
   const plans = useQuery({ queryKey: ["plans"], queryFn: fetchPlans });
   const plan = plans.data?.find(row => row.id === planId);
-  const [coupon, setCoupon] = useState(DEFAULT_COUPON);
+  const [coupon, setCoupon] = useState(linkCoupon ?? DEFAULT_COUPON);
   const [step, setStep] = useState<"coupon" | "payment" | "received" | "complete">("coupon");
   const [quote, setQuote] = useState<{ total_paise: number; discount_percent: number; discount_amount_paise: number } | null>(null);
   const [busy, setBusy] = useState(false); const [couponError, setCouponError] = useState("");

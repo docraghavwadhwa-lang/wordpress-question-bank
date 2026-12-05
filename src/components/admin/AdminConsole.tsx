@@ -1,4 +1,4 @@
-import { useState, useDeferredValue } from "react";
+import { useState, useDeferredValue, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
@@ -34,7 +34,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,6 +89,18 @@ import { AdminQuestionReports } from "./AdminQuestionReports";
 import { AdminUserReports } from "./AdminUserReports";
 import { StudentProgressTracker } from "./StudentProgressTracker";
 import { TrafficAnalytics } from "./TrafficAnalytics";
+import { PhoneCall, LayoutDashboard, KanbanSquare, Hourglass, CreditCard, MessageSquareQuote, BarChart3, BadgePercent, Settings2, ListChecks } from "lucide-react";
+import type { SalesRole } from "@/lib/sales/types";
+import { SalesToday } from "./sales/SalesToday";
+import { SalesLeads } from "./sales/SalesLeads";
+import { SalesDesk, SalesBoard } from "./sales/SalesDesk";
+import { SalesTrials, SalesRecovery } from "./sales/SalesTrials";
+import { SalesReports } from "./sales/SalesReports";
+import { SalesOffers } from "./sales/SalesOffers";
+import { SalesScripts } from "./sales/SalesScripts";
+import { SalesSettings } from "./sales/SalesSettings";
+
+export const SALES_TABS = ["sales_today", "sales_desk", "sales_leads", "sales_board", "sales_trials", "sales_recovery", "sales_scripts", "sales_reports", "sales_offers", "sales_settings"] as const;
 
 type Target = {
   user: string;
@@ -196,14 +208,26 @@ function PageButtons({
   );
 }
 
-export function AdminConsole() {
+export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: SalesRole; initialTab?: string | undefined } = {}) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState("journeys");
+  const navigate = useNavigate();
+  const isAdmin = salesRole === "admin";
+  const allowed = (key: string) => isAdmin || ((SALES_TABS as readonly string[]).includes(key) && !(salesRole === "caller" && ["sales_offers", "sales_settings", "sales_reports"].includes(key)) && !(salesRole === "viewer" && ["sales_desk", "sales_settings", "sales_scripts"].includes(key)));
+  const fallback = isAdmin ? "sales_today" : salesRole === "viewer" ? "sales_reports" : "sales_today";
+  const [tab, setTabState] = useState(initialTab && allowed(initialTab) ? initialTab : fallback);
+  useEffect(() => {
+    if (initialTab && allowed(initialTab)) setTabState(initialTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTab]);
+  const setTab = (key: string) => {
+    setTabState(key);
+    void navigate({ to: "/admin", search: { tab: key }, replace: true });
+  };
   const [target, setTarget] = useState<Target | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: allPlans });
+  const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: allPlans, enabled: isAdmin });
 
   // Real-time badge notification queries
   const pendingPayments = useQuery({
@@ -216,6 +240,7 @@ export function AdminConsole() {
       return count ?? 0;
     },
     refetchInterval: 30000,
+    enabled: isAdmin,
   });
 
   const openReports = useQuery({
@@ -228,6 +253,7 @@ export function AdminConsole() {
       return count ?? 0;
     },
     refetchInterval: 30000,
+    enabled: isAdmin,
   });
 
   const openUserReports = useQuery({
@@ -242,6 +268,7 @@ export function AdminConsole() {
       return count ?? 0;
     },
     refetchInterval: 30000,
+    enabled: isAdmin,
   });
 
   const pendingTrials = useQuery({
@@ -254,6 +281,7 @@ export function AdminConsole() {
       return count ?? 0;
     },
     refetchInterval: 30000,
+    enabled: isAdmin,
   });
 
   const recentJourneys = useQuery({
@@ -268,6 +296,7 @@ export function AdminConsole() {
       return count ?? 0;
     },
     refetchInterval: 30000,
+    enabled: isAdmin,
   });
 
   function allocate(
@@ -282,7 +311,23 @@ export function AdminConsole() {
   }
 
   // Grouped Menu structure with badges in front of items
-  const menuGroups: MenuGroup[] = [
+  const salesGroup: MenuGroup = {
+    title: "Sales desk",
+    items: [
+      { key: "sales_today", label: "Today", icon: LayoutDashboard },
+      { key: "sales_desk", label: "Call Desk", icon: PhoneCall },
+      { key: "sales_leads", label: "Leads", icon: ListChecks },
+      { key: "sales_board", label: "Call board", icon: KanbanSquare },
+      { key: "sales_trials", label: "Trial Desk", icon: Hourglass },
+      { key: "sales_recovery", label: "Checkout recovery", icon: CreditCard },
+      { key: "sales_scripts", label: "Scripts & templates", icon: MessageSquareQuote },
+      { key: "sales_reports", label: "Sales reports", icon: BarChart3 },
+      { key: "sales_offers", label: "Offers & pricing", icon: BadgePercent },
+      { key: "sales_settings", label: "Sales settings", icon: Settings2 },
+    ].filter((i) => allowed(i.key)),
+  };
+  const allGroups: MenuGroup[] = [
+    salesGroup,
     {
       title: "Commerce & Sales",
       items: [
@@ -343,6 +388,7 @@ export function AdminConsole() {
       items: [{ key: "audit", label: "Change history", icon: History }],
     },
   ];
+  const menuGroups = isAdmin ? allGroups : [salesGroup];
 
   const currentItemLabel =
     menuGroups.flatMap((g) => g.items).find((i) => i.key === tab)?.label || "Administration";
@@ -427,7 +473,7 @@ export function AdminConsole() {
       {/* Quick Footer */}
       <div className="border-t border-[#0e4547] p-3 text-[11px] text-[#f3fbfb]/60 flex items-center justify-between">
         <span className="flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Admin Secured
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> {isAdmin ? "Admin Secured" : salesRole === "caller" ? "Sales caller" : "Sales viewer"}
         </span>
         <button
           type="button"
@@ -501,6 +547,17 @@ export function AdminConsole() {
         </div>
 
         {/* Dynamic Section Content */}
+        {tab === "sales_today" && <SalesToday role={salesRole} onOpenDesk={() => setTab(salesRole === "viewer" ? "sales_leads" : "sales_desk")} />}
+        {tab === "sales_desk" && <SalesDesk role={salesRole} />}
+        {tab === "sales_leads" && <SalesLeads role={salesRole} />}
+        {tab === "sales_board" && <SalesBoard role={salesRole} />}
+        {tab === "sales_trials" && <SalesTrials role={salesRole} onRequests={() => setTab(isAdmin ? "trials" : "sales_trials")} />}
+        {tab === "sales_recovery" && <SalesRecovery role={salesRole} />}
+        {tab === "sales_scripts" && <SalesScripts role={salesRole} />}
+        {tab === "sales_reports" && <SalesReports role={salesRole} />}
+        {tab === "sales_offers" && <SalesOffers role={salesRole} />}
+        {tab === "sales_settings" && <SalesSettings role={salesRole} />}
+        {!isAdmin ? null : <>
         {tab === "journeys" && <Students journeys onDetail={setDetail} onAllocate={allocate} />}
         {tab === "analytics" && <TrafficAnalytics />}
         {tab === "students" && <Students onDetail={setDetail} onAllocate={allocate} />}
@@ -536,6 +593,7 @@ export function AdminConsole() {
         {tab === "coupons" && <Coupons />}
         {tab === "elixir_ai" && <ElixirAINotesAdmin />}
         {tab === "audit" && <Audit />}
+        </>}
       </main>
 
       {/* Target Subscription Allocation Modal */}

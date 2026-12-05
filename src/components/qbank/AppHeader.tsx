@@ -27,6 +27,7 @@ import { fetchProfile } from "@/lib/profile";
 import { isNativeApp } from "@/lib/native-auth";
 import { BottomNav } from "@/components/qbank/BottomNav";
 import { fetchAccess } from "@/lib/subscriptions";
+import { fetchSalesRole } from "@/lib/sales/api";
 import { useAppearance } from "@/components/AppearanceProvider";
 import { ProControl } from "./ProControl";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -106,6 +107,13 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
     queryFn: fetchAccess,
     enabled: !!user,
   });
+  // Callers and viewers on the sales team get a link to the Sales desk.
+  const salesRole = useQuery({
+    queryKey: ["sales", "role", user?.id],
+    queryFn: () => fetchSalesRole().catch(() => null),
+    enabled: !!user && access.isSuccess && !access.data?.admin,
+    staleTime: 10 * 60_000,
+  });
   const isApp = isNativeApp();
   const name = profile.data?.full_name || user?.email;
 
@@ -181,11 +189,15 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                         <Crown className="h-4 w-4" /> Subscription plans
                       </DropdownMenuItem>
                     )}
-                    {access.data?.admin && (
+                    {access.data?.admin ? (
                       <DropdownMenuItem onClick={() => navigate({ to: "/admin" })}>
                         <ShieldCheck className="h-4 w-4 text-accent" /> Administration Control Centre
                       </DropdownMenuItem>
-                    )}
+                    ) : salesRole.data ? (
+                      <DropdownMenuItem onClick={() => navigate({ to: "/admin", search: { tab: "sales_today" } })}>
+                        <ShieldCheck className="h-4 w-4 text-accent" /> Sales desk
+                      </DropdownMenuItem>
+                    ) : null}
                     <GetHelpItem />
                     <AppearanceItem />
                     <DropdownMenuSeparator />
