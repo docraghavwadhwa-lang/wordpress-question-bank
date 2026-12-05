@@ -220,7 +220,7 @@ export async function sendBuddyRequest(recipientId: string) {
       await db.from("notifications").insert({
         created_by: myUid,
         recipient_id: targetUserId,
-        title: "🤝 New Homie Request!",
+        title: "🤝 New Friend Request!",
         message: `✨ ${senderName} wants to lock in and study together! Tap to accept and keep each other accountable 🎯`,
         type: "direct",
         link: "/library?tab=buddies",
@@ -264,9 +264,9 @@ export async function respondBuddyRequest(requestId: string, status: "accepted" 
         created_by: buddyRecord.recipient_id,
         recipient_id: buddyRecord.requester_id,
         title: "Friend Request Accepted",
-        message: `${accepterName} accepted your friend request. You are now Homies!`,
+        message: `${accepterName} accepted your friend request. You are now Friends!`,
         type: "direct",
-        link: "/homies",
+        link: "/friends",
       });
     } catch {
       /* non-blocking notification fallback */
@@ -302,7 +302,7 @@ export async function fetchSameCollegeStudents(
 ): Promise<LeaderboardEntry[]> {
   if (!college || !college.trim()) return [];
 
-  // Exclude existing/pending homies and self
+  // Exclude existing/pending friends and self
   const { data: existingBuddies } = await db
     .from("buddies")
     .select("requester_id, recipient_id")

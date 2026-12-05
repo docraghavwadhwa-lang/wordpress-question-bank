@@ -36,7 +36,7 @@ function Terms() {
       <ul>
         <li>Do not copy, scrape, resell or redistribute questions, explanations or other Elixir content.</li>
         <li>Do not attempt to bypass access controls, device limits or subscription checks.</li>
-        <li>Do not misuse Elixir AI, Homies or question reports to harass others or post unlawful content.</li>
+        <li>Do not misuse Elixir AI, Friends or question reports to harass others or post unlawful content.</li>
       </ul>
 
       <h2>5. Content and intellectual property</h2>

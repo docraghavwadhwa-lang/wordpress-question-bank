@@ -31,7 +31,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
     refetchInterval: 30000,
   });
 
-  // Automated background notifications (Homie same-college & Trial ending)
+  // Automated background notifications (Friend same-college & Trial ending)
   useState(() => {
     if (user?.id) {
       void checkPeriodicSameCollegeNotification(user.id);

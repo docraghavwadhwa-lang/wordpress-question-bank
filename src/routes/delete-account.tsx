@@ -41,7 +41,7 @@ function DeleteAccount() {
       <ul>
         <li>Your account and study profile (name, email, photo, phone number, college and course details).</li>
         <li>All quiz and test attempts, reviews, bookmarks, Mistake Vault entries, streaks and statistics.</li>
-        <li>Study sessions, to-dos, Homies connections and study-group messages.</li>
+        <li>Study sessions, to-dos, Friends connections and study-group messages.</li>
         <li>Registered devices, payment requests, and active subscription or trial access.</li>
         <li>Elixir AI chat history is stored only on your device; clear it from the Elixir AI screen or by uninstalling the app.</li>
       </ul>

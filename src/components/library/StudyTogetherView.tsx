@@ -236,7 +236,7 @@ export function StudyTogetherView({
               </div>
               <h3 className="mt-3 font-display font-bold text-base text-[#f3fbfb]">Join a Room with Code</h3>
               <p className="text-xs text-[#f3fbfb]/65 mt-1 leading-relaxed">
-                Enter an invite code provided by a friend or homie to join their room.
+                Enter an invite code provided by a friend to join their room.
               </p>
             </div>
           </DialogTrigger>

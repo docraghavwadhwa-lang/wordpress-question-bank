@@ -131,8 +131,8 @@ function Index() {
     queryFn: () => (user ? fetchStudyTodos(user.id) : Promise.resolve([])),
     enabled: !!user,
   });
-  const homiesQuery = useQuery({
-    queryKey: ["homies_live_pill", user?.id],
+  const friendsQuery = useQuery({
+    queryKey: ["friends_live_pill", user?.id],
     queryFn: () => (user ? fetchUserBuddies(user.id) : Promise.resolve([])),
     enabled: !!user,
   });
@@ -280,7 +280,7 @@ function Index() {
     return d === todayStr && !t.completed;
   }).length;
 
-  const liveHomies = (homiesQuery.data ?? []).filter((b: any) => {
+  const liveFriends = (friendsQuery.data ?? []).filter((b: any) => {
     const uid = b.other_user?.id || (b.requester_id === user?.id ? b.recipient_id : b.requester_id);
     return b.is_studying || (uid && isUserOnline(uid));
   }).length;
@@ -371,7 +371,7 @@ function Index() {
                 onOpenSanctuary={openOverlay}
               />
 
-              {/* Action Pills Row: Tasks, Study Together, Elixir AI, and Homies Live */}
+              {/* Action Pills Row: Tasks, Study Together, Elixir AI, and Friends Live */}
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                 {/* Pill 1: Today's To Do List */}
                 <button
@@ -385,7 +385,7 @@ function Index() {
 
                 {/* Pill 2: Study Together (Navigates directly to Study Rooms) */}
                 <Link
-                  to="/homies"
+                  to="/friends"
                   search={{ tab: "rooms" }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 dark:bg-[#5fcfcb]/15 text-amber-900 dark:text-[#5fcfcb] border border-amber-600/30 dark:border-[#5fcfcb]/40 hover:bg-amber-500/25 dark:hover:bg-[#5fcfcb]/25 transition-all shrink-0 shadow-sm"
                 >
@@ -402,14 +402,14 @@ function Index() {
                   <span>Elixir AI</span>
                 </Link>
 
-                {/* Pill 4: Homies Live status pill */}
+                {/* Pill 4: Friends Live status pill */}
                 <Link
-                  to="/homies"
-                  search={{ tab: "homies" }}
+                  to="/friends"
+                  search={{ tab: "friends" }}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all shrink-0 shadow-xs"
                 >
                   <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>👥 {liveHomies} Homies live</span>
+                  <span>👥 {liveFriends} Friends live</span>
                 </Link>
               </div>
             </div>

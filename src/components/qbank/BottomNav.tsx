@@ -4,7 +4,7 @@ import { useFeatures } from "./FeatureGate";
 import { cn } from "@/lib/utils";
 import type { FeatureKey } from "@/lib/features";
 
-/** Persistent navigation bar across the app: Home | Q-Banks | Homies | Progress */
+/** Persistent navigation bar across the app: Home | Q-Banks | Friends | Progress */
 export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
   const features = useFeatures();
   const { pathname, hash } = useLocation();
@@ -36,11 +36,11 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
       feat: "qbanks" as FeatureKey,
     },
     {
-      label: "Homies",
+      label: "Friends",
       icon: Users,
-      to: "/homies",
+      to: "/friends",
       hash: "",
-      active: pathname.startsWith("/homies") || pathname.startsWith("/library"),
+      active: pathname.startsWith("/friends") || pathname.startsWith("/library"),
       feat: null,
     },
     {
@@ -69,9 +69,9 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
             key={t.label}
             to={t.to}
             hash={t.hash}
-            preload={t.to === "/stats" || t.to === "/homies" ? "render" : "intent"}
+            preload={t.to === "/stats" || t.to === "/friends" ? "render" : "intent"}
             onClick={() => {
-              if (t.label !== "Progress" && t.label !== "Homies") onHome?.();
+              if (t.label !== "Progress" && t.label !== "Friends") onHome?.();
               window.scrollTo({ top: 0 });
             }}
             className={cn(

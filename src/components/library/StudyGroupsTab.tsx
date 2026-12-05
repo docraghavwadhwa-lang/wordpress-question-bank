@@ -370,13 +370,13 @@ function GroupRoomView({
     refetchInterval: 15000,
   });
 
-  const { data: homies = [] } = useQuery({
+  const { data: friends = [] } = useQuery({
     queryKey: ["study_buddies", currentUserId],
     queryFn: () => fetchUserBuddies(currentUserId),
     enabled: !!currentUserId && inviteModalOpen,
   });
 
-  const [invitedHomies, setInvitedHomies] = useState<Set<string>>(new Set());
+  const [invitedFriends, setInvitedFriends] = useState<Set<string>>(new Set());
 
   const me = members.find((m) => m.user_id === currentUserId);
   const myName = me?.profile?.full_name || me?.profile?.handle || "Doctor";
@@ -420,8 +420,8 @@ function GroupRoomView({
   }, [messages]);
 
   const inviteUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/homies?code=${group.invite_code}`
-    : `/homies?code=${group.invite_code}`;
+    ? `${window.location.origin}/friends?code=${group.invite_code}`
+    : `/friends?code=${group.invite_code}`;
 
   const copyCode = () => {
     navigator.clipboard.writeText(group.invite_code);
@@ -456,10 +456,10 @@ function GroupRoomView({
     }
   };
 
-  const sendHomieInvite = async (homieId: string) => {
+  const sendFriendInvite = async (friendId: string) => {
     try {
-      await sendStudyTogetherInvite(group.id, homieId);
-      setInvitedHomies((prev) => new Set([...prev, homieId]));
+      await sendStudyTogetherInvite(group.id, friendId);
+      setInvitedFriends((prev) => new Set([...prev, friendId]));
       toast.success("Study Together invitation sent!");
     } catch {
       toast.error("Could not send invite");
@@ -551,9 +551,9 @@ function GroupRoomView({
   const memberGoalHours = group.daily_goal_minutes ? group.daily_goal_minutes / 60 : 4;
   const canStartSession = members.length >= 2;
 
-  // Filter homies not already in group
+  // Filter friends not already in group
   const memberUserIds = new Set(members.map((m) => m.user_id));
-  const availableHomiesToInvite = homies.filter((h) => {
+  const availableFriendsToInvite = friends.filter((h) => {
     const friendId = h.requester_id === currentUserId ? h.recipient_id : h.requester_id;
     return !memberUserIds.has(friendId);
   });
@@ -587,7 +587,7 @@ function GroupRoomView({
             </div>
           </div>
 
-          {/* Action Row: Copy Link, Share, Invite Homie */}
+          {/* Action Row: Copy Link, Share, Invite Friend */}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
@@ -614,7 +614,7 @@ function GroupRoomView({
               onClick={() => setInviteModalOpen(true)}
               className="h-8 text-xs font-semibold text-[#f3fbfb] bg-[#0e4547] hover:bg-[#127a7c] border border-[#0e4547] gap-1.5"
             >
-              <UserPlus className="h-3.5 w-3.5 text-[#5fcfcb]" /> Invite Homie
+              <UserPlus className="h-3.5 w-3.5 text-[#5fcfcb]" /> Invite Friend
             </Button>
 
             <button
@@ -651,7 +651,7 @@ function GroupRoomView({
                 </Button>
                 {!canStartSession && (
                   <span className="text-[11px] text-[#f3fbfb]/60 italic">
-                    Waiting for at least 1 Homie to accept & join...
+                    Waiting for at least 1 Friend to accept & join...
                   </span>
                 )}
               </div>
@@ -932,27 +932,27 @@ function GroupRoomView({
         onBlock={(userId, name) => setBlocked(userId, name, true)}
       />
 
-      {/* Invite Homie Modal */}
+      {/* Invite Friend Modal */}
       <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
         <DialogContent className="max-w-md bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
           <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
             <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
-              <UserPlus className="h-5 w-5" /> Invite Homies to Room
+              <UserPlus className="h-5 w-5" /> Invite Friends to Room
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto pr-1">
-            {availableHomiesToInvite.length === 0 ? (
+            {availableFriendsToInvite.length === 0 ? (
               <div className="py-8 text-center text-xs text-[#f3fbfb]/60 space-y-1">
-                <p>All your accepted Homies are already in this room, or you have not added any Homies yet.</p>
+                <p>All your accepted Friends are already in this room, or you have not added any Friends yet.</p>
                 <p className="text-[11px] text-[#5fcfcb]">Share your invite code with batchmates!</p>
               </div>
             ) : (
-              availableHomiesToInvite.map((h) => {
+              availableFriendsToInvite.map((h) => {
                 const friendId = h.requester_id === currentUserId ? h.recipient_id : h.requester_id;
                 const friendProfile = h.other_user;
                 const friendName = friendProfile?.full_name || friendProfile?.handle || "Doctor";
-                const isInvited = invitedHomies.has(friendId);
+                const isInvited = invitedFriends.has(friendId);
 
                 return (
                   <div
@@ -972,7 +972,7 @@ function GroupRoomView({
                     <Button
                       size="sm"
                       disabled={isInvited}
-                      onClick={() => sendHomieInvite(friendId)}
+                      onClick={() => sendFriendInvite(friendId)}
                       className={`h-7 px-3 text-xs font-semibold ${
                         isInvited
                           ? "bg-[#072a2b] text-[#5fcfcb] border border-[#5fcfcb]/40"

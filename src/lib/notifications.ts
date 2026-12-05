@@ -126,7 +126,7 @@ export async function fetchAdminDispatchedNotifications() {
 // Admin-Configurable Same-College Notification Interval Settings
 // -------------------------------------------------------------
 
-export async function getHomieRecommendationIntervalDays(): Promise<number> {
+export async function getFriendRecommendationIntervalDays(): Promise<number> {
   try {
     const { data } = await db
       .from("feature_settings")
@@ -148,7 +148,7 @@ export async function getHomieRecommendationIntervalDays(): Promise<number> {
   return 2;
 }
 
-export async function setHomieRecommendationIntervalDays(days: number) {
+export async function setFriendRecommendationIntervalDays(days: number) {
   const d = Math.max(1, Math.min(30, days));
   try {
     await db.from("feature_settings").upsert({
@@ -190,14 +190,14 @@ export async function checkPeriodicSameCollegeNotification(userId: string) {
       .order("created_at", { ascending: false })
       .limit(1);
 
-    const intervalDays = await getHomieRecommendationIntervalDays();
+    const intervalDays = await getFriendRecommendationIntervalDays();
     if (pastNotifs && pastNotifs.length > 0) {
       const lastSent = new Date(pastNotifs[0].created_at).getTime();
       const diffDays = (Date.now() - lastSent) / (1000 * 60 * 60 * 24);
       if (diffDays < intervalDays) return;
     }
 
-    // Check if eligible peers from same college exist who are not homies yet
+    // Check if eligible peers from same college exist who are not friends yet
     const { data: buddies } = await db
       .from("buddies")
       .select("requester_id, recipient_id")
@@ -223,7 +223,7 @@ export async function checkPeriodicSameCollegeNotification(userId: string) {
     await db.from("notifications").insert({
       recipient_id: userId,
       title: "🎓 Your Batchmates Are Locked In!",
-      message: `Students from ${college} are studying in Elixir Sanctuary right now. Tap to add your Homies and crush your daily goals together 🔥`,
+      message: `Students from ${college} are studying in Elixir Sanctuary right now. Tap to add your Friends and crush your daily goals together 🔥`,
       type: "direct",
       link: "/library?tab=buddies",
     });
