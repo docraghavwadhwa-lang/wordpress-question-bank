@@ -28,6 +28,14 @@ jobs:
           # Google Play automatic protection needs minSdk 24 (Android 7.0) or higher
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
           grep -q 'minSdkVersion = 24' android/variables.gradle
+          # Google Play requires targetSdk 36 (Android 16) or higher
+          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
+          grep -q 'compileSdkVersion = 36' android/variables.gradle
+          grep -q 'targetSdkVersion = 36' android/variables.gradle
+          # Android Gradle Plugin new enough to build against API 36
+          sed -i -E 's/com.android.tools.build:gradle:[0-9.]+/com.android.tools.build:gradle:8.10.1/' android/build.gradle
+          grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
           # Deep link so Google sign-in returns to the app
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.nirmayacare.elixir" android:host="auth" /></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
           grep -q 'com.nirmayacare.elixir' android/app/src/main/AndroidManifest.xml
@@ -60,7 +68,7 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk ../../Elixir.apk
       # Google Play bundle (.aab). Signed with your upload key when the
       # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS secrets exist.
@@ -94,3 +102,4 @@ jobs:
             Elixir.apk
             Elixir.aab
           make_latest: true
+
