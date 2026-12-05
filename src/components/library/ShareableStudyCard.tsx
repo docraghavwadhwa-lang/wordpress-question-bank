@@ -56,9 +56,9 @@ export function ShareableStudyCardModal({
 
       // 1. Deep Medical Sanctuary Background Gradient
       const bgGradient = ctx.createLinearGradient(0, 0, width, height);
-      bgGradient.addColorStop(0, "#013c44");
-      bgGradient.addColorStop(0.4, "#082428");
-      bgGradient.addColorStop(1, "#012a30");
+      bgGradient.addColorStop(0, "#0b3a3c");
+      bgGradient.addColorStop(0.4, "#072a2b");
+      bgGradient.addColorStop(1, "#05252a");
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
 
@@ -79,18 +79,18 @@ export function ShareableStudyCardModal({
 
       // 3. Header & Brand Title
       ctx.textAlign = "center";
-      ctx.fillStyle = "#E5B95C";
+      ctx.fillStyle = "#5fcfcb";
       ctx.font = "bold 32px 'Montserrat', sans-serif";
       ctx.letterSpacing = "4px";
       ctx.fillText("ELIXIR • NIRMAYA CARE", width / 2, 130);
 
-      ctx.fillStyle = "#43a9af";
+      ctx.fillStyle = "#2aa3a4";
       ctx.font = "600 24px 'Montserrat', sans-serif";
       ctx.letterSpacing = "6px";
       ctx.fillText("SANCTUARY FOCUS ARCHIVE", width / 2, 175);
 
       // 4. User Identity & College
-      ctx.fillStyle = "#F7F5F0";
+      ctx.fillStyle = "#f3fbfb";
       ctx.font = "bold 64px 'Montserrat', sans-serif";
       const displayName = userName?.trim() ? `Dr. ${userName.replace(/^Dr\.\s*/i, "")}` : "Dr. Medical Scholar";
       ctx.fillText(displayName, width / 2, 280);
@@ -111,9 +111,9 @@ export function ShareableStudyCardModal({
       ctx.save();
       ctx.beginPath();
       ctx.arc(width / 2, heroY, 210, 0, 2 * Math.PI);
-      ctx.fillStyle = "#0D2F33";
+      ctx.fillStyle = "#0c3638";
       ctx.fill();
-      ctx.strokeStyle = "#4ba09f";
+      ctx.strokeStyle = "#2aa3a4";
       ctx.lineWidth = 6;
       ctx.stroke();
 
@@ -122,12 +122,12 @@ export function ShareableStudyCardModal({
       ctx.font = "600 24px 'Montserrat', sans-serif";
       ctx.fillText("TODAY'S FOCUS DURATION", width / 2, heroY - 70);
 
-      ctx.fillStyle = "#F7F5F0";
+      ctx.fillStyle = "#f3fbfb";
       ctx.font = "bold 88px 'Montserrat', monospace";
       const durationStr = formatFocusDuration(todaySeconds);
       ctx.fillText(durationStr, width / 2, heroY + 25);
 
-      ctx.fillStyle = "#43a9af";
+      ctx.fillStyle = "#2aa3a4";
       ctx.font = "bold 26px 'Montserrat', sans-serif";
       ctx.fillText("SEALED IN SANCTUARY", width / 2, heroY + 95);
       ctx.restore();
@@ -146,10 +146,10 @@ export function ShareableStudyCardModal({
         tileY,
         tileW,
         tileH,
-        "#013c44",
+        "#0b3a3c",
         "COMPLETED VIALS",
         String(completedVials),
-        "#4ba09f"
+        "#2aa3a4"
       );
 
       // Tile 2: MCQs Mastered
@@ -159,10 +159,10 @@ export function ShareableStudyCardModal({
         tileY,
         tileW,
         tileH,
-        "#013c44",
+        "#0b3a3c",
         "QUESTIONS SOLVED",
         String(mcqsSolvedToday),
-        "#E5B95C"
+        "#5fcfcb"
       );
 
       // 7. Medical Quote & Discipline Affirmation
@@ -178,7 +178,7 @@ export function ShareableStudyCardModal({
       ctx.fillText("— Sir William Osler", width / 2, quoteEndY + 45);
 
       // 8. Footer Link
-      ctx.fillStyle = "#43a9af";
+      ctx.fillStyle = "#2aa3a4";
       ctx.font = "600 26px 'Montserrat', sans-serif";
       ctx.fillText("elixir.nirmayacare.com", width / 2, 1750);
 
@@ -362,57 +362,57 @@ export function ShareableStudyCardModal({
       {...(open === undefined ? {} : { open })}
       {...(onOpenChange === undefined ? {} : { onOpenChange })}
     >
-      <DialogContent className="max-w-sm sm:max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
-        <DialogHeader className="border-b border-[#0D4347] pb-3 text-center sm:text-left">
+      <DialogContent className="max-w-sm sm:max-w-md p-6 bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] max-h-[90vh] overflow-y-auto no-scrollbar font-sans">
+        <DialogHeader className="border-b border-[#0e4547] pb-3 text-center sm:text-left">
           <DialogTitle className="font-sans text-lg text-primary flex items-center justify-center sm:justify-start gap-2">
-            <Sparkles className="h-4 w-4 text-[#4ba09f]" /> Share Today's Study Card
+            <Sparkles className="h-4 w-4 text-[#2aa3a4]" /> Share Today's Study Card
           </DialogTitle>
-          <p className="text-xs text-[#F7F5F0]/70">
+          <p className="text-xs text-[#f3fbfb]/70">
             Export a high-res story card for Instagram, WhatsApp, or batchmate study groups.
           </p>
         </DialogHeader>
 
         {/* Live Card Preview */}
-        <div className="relative mt-2 rounded-2xl bg-gradient-to-br from-[#013c44] via-[#082428] to-[#012a30] p-6 border border-[#43a9af]/30 shadow-2xl flex flex-col items-center">
+        <div className="relative mt-2 rounded-2xl bg-gradient-to-br from-[#0b3a3c] via-[#072a2b] to-[#05252a] p-6 border border-[#2aa3a4]/30 shadow-2xl flex flex-col items-center">
           <div className="text-center">
-            <span className="text-[10px] tracking-widest font-bold text-[#E5B95C] uppercase block">
+            <span className="text-[10px] tracking-widest font-bold text-[#5fcfcb] uppercase block">
               Elixir • Nirmaya Care
             </span>
-            <span className="text-[9px] tracking-widest font-semibold text-[#43a9af] uppercase">
+            <span className="text-[9px] tracking-widest font-semibold text-[#2aa3a4] uppercase">
               Sanctuary Focus Archive
             </span>
-            <h3 className="text-lg font-bold text-[#F7F5F0] mt-1">
+            <h3 className="text-lg font-bold text-[#f3fbfb] mt-1">
               {userName?.trim() ? `Dr. ${userName.replace(/^Dr\.\s*/i, "")}` : "Dr. Medical Scholar"}
             </h3>
-            <p className="text-xs text-[#F7F5F0]/70">
+            <p className="text-xs text-[#f3fbfb]/70">
               {[userHandle ? `@${userHandle}` : null, college || "Medical College"].filter(Boolean).join(" • ")}
             </p>
           </div>
 
-          <div className="my-5 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-[#0D2F33] border-4 border-[#4ba09f] shadow-inner">
-            <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">Focus Time</span>
-            <span className="font-mono text-xl font-bold text-[#F7F5F0] tracking-tight">
+          <div className="my-5 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-[#0c3638] border-4 border-[#2aa3a4] shadow-inner">
+            <span className="text-[10px] uppercase font-semibold text-[#f3fbfb]/70">Focus Time</span>
+            <span className="font-mono text-xl font-bold text-[#f3fbfb] tracking-tight">
               {formatFocusDuration(todaySeconds)}
             </span>
-            <span className="text-[9px] text-[#43a9af] font-semibold mt-0.5">Sealed</span>
+            <span className="text-[9px] text-[#2aa3a4] font-semibold mt-0.5">Sealed</span>
           </div>
 
           <div className="grid w-full grid-cols-2 gap-3 text-center">
-            <div className="rounded-xl bg-[#013c44] p-3 border border-[#43a9af]/20">
-              <span className="text-xl font-mono font-bold text-[#4ba09f] block">{completedVials}</span>
-              <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">Vials Sealed</span>
+            <div className="rounded-xl bg-[#0b3a3c] p-3 border border-[#2aa3a4]/20">
+              <span className="text-xl font-mono font-bold text-[#2aa3a4] block">{completedVials}</span>
+              <span className="text-[10px] uppercase font-semibold text-[#f3fbfb]/70">Vials Sealed</span>
             </div>
-            <div className="rounded-xl bg-[#013c44] p-3 border border-[#43a9af]/20">
-              <span className="text-xl font-mono font-bold text-[#E5B95C] block">{mcqsSolvedToday}</span>
-              <span className="text-[10px] uppercase font-semibold text-[#F7F5F0]/70">MCQs Solved</span>
+            <div className="rounded-xl bg-[#0b3a3c] p-3 border border-[#2aa3a4]/20">
+              <span className="text-xl font-mono font-bold text-[#5fcfcb] block">{mcqsSolvedToday}</span>
+              <span className="text-[10px] uppercase font-semibold text-[#f3fbfb]/70">MCQs Solved</span>
             </div>
           </div>
 
           <div className="mt-5 max-w-[280px] sm:max-w-xs mx-auto text-center">
-            <p className="font-serif italic text-xs text-[#F7F5F0]/85 leading-relaxed break-words">
+            <p className="font-serif italic text-xs text-[#f3fbfb]/85 leading-relaxed break-words">
               "Medicine is an art whose practice is guided by science."
             </p>
-            <p className="text-[10px] text-[#F7F5F0]/60 mt-1">— Sir William Osler</p>
+            <p className="text-[10px] text-[#f3fbfb]/60 mt-1">— Sir William Osler</p>
           </div>
         </div>
 
@@ -424,7 +424,7 @@ export function ShareableStudyCardModal({
           <Button
             onClick={() => handleShareOrDownload("download")}
             disabled={isExporting}
-            className="w-full gap-2 bg-[#4ba09f] text-[#082428] font-bold hover:bg-[#4ba09f]/90 shadow-md cursor-pointer"
+            className="w-full gap-2 bg-[#2aa3a4] text-[#072a2b] font-bold hover:bg-[#2aa3a4]/90 shadow-md cursor-pointer"
           >
             <Download className="h-4 w-4" /> Download Card (PNG)
           </Button>
@@ -432,7 +432,7 @@ export function ShareableStudyCardModal({
           <Button
             onClick={() => handleShareOrDownload("share")}
             disabled={isExporting}
-            className="w-full gap-2 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-md cursor-pointer"
+            className="w-full gap-2 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 shadow-md cursor-pointer"
           >
             <Share2 className="h-4 w-4" /> Share to Story
           </Button>

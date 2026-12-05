@@ -228,18 +228,18 @@ export function FocusTimerOverlay() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#082428] text-[#F7F5F0] overflow-y-auto pb-24">
+    <div className="fixed inset-0 z-50 bg-[#072a2b] text-[#f3fbfb] overflow-y-auto pb-24">
       {/* Header bar */}
-      <header className="sticky top-0 z-40 bg-[#082428]/95 backdrop-blur border-b border-[#0D4347] px-4 py-3">
+      <header className="sticky top-0 z-40 bg-[#072a2b]/95 backdrop-blur border-b border-[#0e4547] px-4 py-3">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <Button
             variant="ghost"
             size="sm"
             onClick={closeOverlay}
-            className="rounded-full bg-[#0D4347]/80 text-[#F7F5F0] hover:text-[#43a9af] hover:bg-[#0D4347] border border-[#0D4347] gap-2 px-3.5 py-1.5 transition-all cursor-pointer shrink-0"
+            className="rounded-full bg-[#0e4547]/80 text-[#f3fbfb] hover:text-[#2aa3a4] hover:bg-[#0e4547] border border-[#0e4547] gap-2 px-3.5 py-1.5 transition-all cursor-pointer shrink-0"
             aria-label="Back to dashboard"
           >
-            <ArrowLeft className="h-4 w-4 text-[#4ba09f]" />
+            <ArrowLeft className="h-4 w-4 text-[#2aa3a4]" />
             <span className="text-xs font-semibold">Back</span>
           </Button>
 
@@ -249,7 +249,7 @@ export function FocusTimerOverlay() {
                 <button
                   type="button"
                   aria-label="Change study target hours for today"
-                  className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0D4347] text-[#43a9af] border border-[#43a9af]/30 hover:border-[#43a9af] hover:bg-[#0D4347]/90 active:scale-95 font-mono tabular-nums transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[#43a9af]"
+                  className="text-xs font-semibold px-3 py-1 rounded-full bg-[#0e4547] text-[#2aa3a4] border border-[#2aa3a4]/30 hover:border-[#2aa3a4] hover:bg-[#0e4547]/90 active:scale-95 font-mono tabular-nums transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[#2aa3a4]"
                 >
                   ⏱ {todayFocusHours} / {goalHours}h
                 </button>
@@ -257,12 +257,12 @@ export function FocusTimerOverlay() {
               <PopoverContent
                 align="center"
                 sideOffset={8}
-                className="w-60 p-3 rounded-2xl bg-[#082428] text-[#F7F5F0] border border-[#0D4347] shadow-2xl z-50 animate-in fade-in zoom-in-95"
+                className="w-60 p-3 rounded-2xl bg-[#072a2b] text-[#f3fbfb] border border-[#0e4547] shadow-2xl z-50 animate-in fade-in zoom-in-95"
               >
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#43a9af]">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#2aa3a4]">
                     <span>Today's Target</span>
-                    <span className="font-mono text-[#F7F5F0]">{goalHours}h</span>
+                    <span className="font-mono text-[#f3fbfb]">{goalHours}h</span>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {[1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16].map((h) => (
@@ -271,7 +271,7 @@ export function FocusTimerOverlay() {
                         type="button"
                         disabled={updatingGoal}
                         onClick={() => handleUpdateGoalHours(h)}
-                        className={`py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${goalHours === h ? "bg-[#43a9af] text-[#082428] font-bold shadow-sm" : "bg-[#0D4347]/70 text-[#F7F5F0] hover:bg-[#0D4347] hover:text-[#43a9af]"}`}
+                        className={`py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${goalHours === h ? "bg-[#2aa3a4] text-[#072a2b] font-bold shadow-sm" : "bg-[#0e4547]/70 text-[#f3fbfb] hover:bg-[#0e4547] hover:text-[#2aa3a4]"}`}
                       >
                         {h}h
                       </button>
@@ -287,7 +287,7 @@ export function FocusTimerOverlay() {
               size="icon"
               aria-label="Share study session"
               onClick={() => setShareCardOpen(true)}
-              className="h-8 w-8 text-[#082428] bg-[#E5B95C] hover:bg-[#E5B95C]/90 border-none shrink-0"
+              className="h-8 w-8 text-[#072a2b] bg-[#5fcfcb] hover:bg-[#5fcfcb]/90 border-none shrink-0"
             >
               <Share2 className="h-4 w-4" />
             </Button>
@@ -304,7 +304,7 @@ export function FocusTimerOverlay() {
         />
 
         {/* Timer container card */}
-        <div className="rounded-3xl border border-[#0D4347] bg-[#082428] p-6 shadow-2xl flex flex-col items-center">
+        <div className="rounded-3xl border border-[#0e4547] bg-[#072a2b] p-6 shadow-2xl flex flex-col items-center">
           {/* Pause warning banner */}
           {timerState.isPaused && (
             <div className="w-full mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-center justify-between gap-2">
@@ -361,7 +361,7 @@ export function FocusTimerOverlay() {
                 cy={140}
                 r={ringRadius}
                 fill="none"
-                stroke="#0D4347"
+                stroke="#0e4547"
                 strokeWidth={12}
                 strokeLinecap="round"
               />
@@ -372,7 +372,7 @@ export function FocusTimerOverlay() {
                 cy={140}
                 r={ringRadius}
                 fill="none"
-                stroke="#E5B95C"
+                stroke="#5fcfcb"
                 strokeWidth={12}
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
@@ -384,8 +384,8 @@ export function FocusTimerOverlay() {
                 cx={thumbX}
                 cy={thumbY}
                 r={12}
-                fill="#E5B95C"
-                stroke="#082428"
+                fill="#5fcfcb"
+                stroke="#072a2b"
                 strokeWidth={3}
                 className={timerState.isRunning ? "shadow-lg pointer-events-none" : "cursor-grab active:cursor-grabbing shadow-lg"}
               />
@@ -405,13 +405,13 @@ export function FocusTimerOverlay() {
                 showLabels={false}
               />
 
-              <div className="font-mono text-3xl font-bold tracking-tight text-[#F7F5F0] mt-1">
+              <div className="font-mono text-3xl font-bold tracking-tight text-[#f3fbfb] mt-1">
                 {timerState.isRunning
                   ? formatFocusDuration(displaySeconds)
                   : `${ringMinutes}m`}
               </div>
 
-              <div className="text-[11px] font-semibold text-[#E5B95C] uppercase tracking-wider mt-0.5 max-w-[140px] truncate">
+              <div className="text-[11px] font-semibold text-[#5fcfcb] uppercase tracking-wider mt-0.5 max-w-[140px] truncate">
                 {subjectLabel(selectedSubject)}
               </div>
             </div>
@@ -430,8 +430,8 @@ export function FocusTimerOverlay() {
                   }}
                   className={`h-7 px-2.5 rounded-full text-xs font-semibold transition-all ${
                     ringMinutes === dur
-                      ? "bg-[#E5B95C] text-[#082428] font-bold shadow-md scale-105"
-                      : "bg-[#0D4347] text-[#F7F5F0]/80 hover:bg-[#165E63] hover:text-[#F7F5F0]"
+                      ? "bg-[#5fcfcb] text-[#072a2b] font-bold shadow-md scale-105"
+                      : "bg-[#0e4547] text-[#f3fbfb]/80 hover:bg-[#127a7c] hover:text-[#f3fbfb]"
                   }`}
                 >
                   {dur}m
@@ -443,17 +443,17 @@ export function FocusTimerOverlay() {
           {/* Subject picker */}
           {!timerState.isRunning && (
             <div className="w-full mt-5 space-y-1.5">
-              <Label className="text-xs font-semibold text-[#F7F5F0]/80">Focus Subject</Label>
+              <Label className="text-xs font-semibold text-[#f3fbfb]/80">Focus Subject</Label>
               <select
                 value={selectedSubject}
                 onChange={(e) => {
                   setSelectedSubjectState(e.target.value);
                   setSubject(e.target.value);
                 }}
-                className="w-full h-9 rounded-xl bg-[#0D4347]/60 border border-[#0D4347] text-xs text-[#F7F5F0] px-3 font-medium outline-none focus:border-[#E5B95C]"
+                className="w-full h-9 rounded-xl bg-[#0e4547]/60 border border-[#0e4547] text-xs text-[#f3fbfb] px-3 font-medium outline-none focus:border-[#5fcfcb]"
               >
                 {SUBJECT_ORDER.map((sub) => (
-                  <option key={sub} value={sub} className="bg-[#082428] text-[#F7F5F0]">
+                  <option key={sub} value={sub} className="bg-[#072a2b] text-[#f3fbfb]">
                     {subjectLabel(sub)}
                   </option>
                 ))}
@@ -467,9 +467,9 @@ export function FocusTimerOverlay() {
               <Button
                 size="lg"
                 onClick={() => setSetupModalOpen(true)}
-                className="w-full bg-[#E5B95C] text-[#082428] font-bold text-sm hover:bg-[#E5B95C]/90 shadow-xl gap-2"
+                className="w-full bg-[#5fcfcb] text-[#072a2b] font-bold text-sm hover:bg-[#5fcfcb]/90 shadow-xl gap-2"
               >
-                <Play className="h-4 w-4 fill-[#082428]" /> Start {ringMinutes}m Focus Session
+                <Play className="h-4 w-4 fill-[#072a2b]" /> Start {ringMinutes}m Focus Session
               </Button>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
@@ -477,15 +477,15 @@ export function FocusTimerOverlay() {
                   <Button
                     size="default"
                     onClick={resumeTimer}
-                    className="bg-[#E5B95C] text-[#082428] font-bold text-xs hover:bg-[#E5B95C]/90 gap-1.5"
+                    className="bg-[#5fcfcb] text-[#072a2b] font-bold text-xs hover:bg-[#5fcfcb]/90 gap-1.5"
                   >
-                    <Play className="h-3.5 w-3.5 fill-[#082428]" /> Resume
+                    <Play className="h-3.5 w-3.5 fill-[#072a2b]" /> Resume
                   </Button>
                 ) : (
                   <Button
                     size="default"
                     onClick={pauseTimer}
-                    className="bg-[#0D4347] text-[#F7F5F0] font-semibold text-xs hover:bg-[#165E63] gap-1.5"
+                    className="bg-[#0e4547] text-[#f3fbfb] font-semibold text-xs hover:bg-[#127a7c] gap-1.5"
                   >
                     <Pause className="h-3.5 w-3.5" /> Pause
                   </Button>
@@ -520,38 +520,38 @@ export function FocusTimerOverlay() {
 
       {/* Setup modal before starting timer */}
       <Dialog open={setupModalOpen} onOpenChange={setSetupModalOpen}>
-        <DialogContent className="max-w-sm bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl">
-          <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
-            <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+        <DialogContent className="max-w-sm bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+          <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
+            <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
               <Sparkles className="h-5 w-5" /> Session Intent
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2 text-xs">
             <div>
-              <Label className="text-xs font-semibold text-[#F7F5F0]">Session Title (Optional)</Label>
+              <Label className="text-xs font-semibold text-[#f3fbfb]">Session Title (Optional)</Label>
               <Input
                 value={sessionTitle}
                 onChange={(e) => setSessionTitle(e.target.value)}
                 placeholder="e.g. Pathology Neoplasia Deep Dive"
-                className="mt-1 h-9 text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0]"
+                className="mt-1 h-9 text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb]"
                 maxLength={60}
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-[#F7F5F0]">Session Goal / Intent</Label>
+              <Label className="text-xs font-semibold text-[#f3fbfb]">Session Goal / Intent</Label>
               <Input
                 value={sessionGoal}
                 onChange={(e) => setSessionGoal(e.target.value)}
                 placeholder="e.g. Master staging & 50 PYQs"
-                className="mt-1 h-9 text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0]"
+                className="mt-1 h-9 text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb]"
                 maxLength={100}
               />
             </div>
 
             <Button
               onClick={handleConfirmStart}
-              className="w-full bg-[#E5B95C] text-[#082428] font-bold text-xs hover:bg-[#E5B95C]/90 shadow-lg mt-2"
+              className="w-full bg-[#5fcfcb] text-[#072a2b] font-bold text-xs hover:bg-[#5fcfcb]/90 shadow-lg mt-2"
             >
               Begin {ringMinutes}m Session
             </Button>

@@ -76,7 +76,7 @@ export function ReportQuestionDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md rounded-2xl border border-[#43a9af]/30 bg-card p-6 shadow-2xl">
+      <DialogContent className="max-w-md rounded-2xl border border-[#2aa3a4]/30 bg-card p-6 shadow-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2 text-primary">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/15 text-destructive">
@@ -116,7 +116,7 @@ export function ReportQuestionDialog({
                     className={cn(
                       "px-3 py-2 rounded-lg text-xs font-medium text-left border transition-all cursor-pointer",
                       selectedReason === reason
-                        ? "border-[#4ba09f] bg-[#43a9af]/15 text-primary font-semibold ring-1 ring-[#4ba09f]"
+                        ? "border-[#2aa3a4] bg-[#2aa3a4]/15 text-primary font-semibold ring-1 ring-[#2aa3a4]"
                         : "border-border/60 bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground"
                     )}
                   >
@@ -136,7 +136,7 @@ export function ReportQuestionDialog({
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="Describe what is incorrect, or provide the reference/explanation..."
                 rows={3}
-                className="resize-none text-xs border-border/70 focus:border-[#4ba09f]"
+                className="resize-none text-xs border-border/70 focus:border-[#2aa3a4]"
               />
             </div>
 

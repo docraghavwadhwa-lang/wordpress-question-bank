@@ -201,12 +201,12 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0D4347] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0e4547] pb-3">
         <div>
-          <h3 className="font-display font-bold text-xl text-[#E5B95C] flex items-center gap-2">
+          <h3 className="font-display font-bold text-xl text-[#5fcfcb] flex items-center gap-2">
             <Users className="h-5 w-5" /> My Homies
           </h3>
-          <p className="text-xs text-[#F7F5F0]/70">
+          <p className="text-xs text-[#f3fbfb]/70">
             Connect with batchmates, hold each other accountable, and track live focus sessions.
           </p>
         </div>
@@ -215,7 +215,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* Live Autocomplete Search Bar */}
       <div className="relative" ref={dropdownRef}>
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#F7F5F0]/40" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#f3fbfb]/40" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -223,18 +223,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               if (searchResults.length > 0) setIsDropdownOpen(true);
             }}
             placeholder="Search students by @handle, name, or medical college..."
-            className="pl-10 pr-10 h-10 text-xs bg-[#082428] border-[#0D4347] text-[#F7F5F0] placeholder:text-[#F7F5F0]/40 rounded-xl focus:border-[#E5B95C]"
+            className="pl-10 pr-10 h-10 text-xs bg-[#072a2b] border-[#0e4547] text-[#f3fbfb] placeholder:text-[#f3fbfb]/40 rounded-xl focus:border-[#5fcfcb]"
           />
           {isSearching && (
             <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
-              <span className="h-3.5 w-3.5 rounded-full border-2 border-[#E5B95C] border-t-transparent animate-spin block" />
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-[#5fcfcb] border-t-transparent animate-spin block" />
             </div>
           )}
         </div>
 
         {/* Live Autocomplete Dropdown */}
         {isDropdownOpen && searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-[#0D4347] bg-[#082428] shadow-2xl divide-y divide-[#0D4347]">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-[#0e4547] bg-[#072a2b] shadow-2xl divide-y divide-[#0e4547]">
             {searchResults.map((user) => {
               const targetId = user.user_id;
               const isSelf = targetId === currentUserId;
@@ -252,20 +252,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               return (
                 <div
                   key={targetId}
-                  className="flex items-center justify-between gap-3 p-3 hover:bg-[#0D4347]/50 transition-colors"
+                  className="flex items-center justify-between gap-3 p-3 hover:bg-[#0e4547]/50 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <UserAvatar src={user.avatar_url} name={user.full_name} size={36} />
                     <div className="min-w-0">
-                      <p className="font-semibold text-xs text-[#F7F5F0] truncate">
+                      <p className="font-semibold text-xs text-[#f3fbfb] truncate">
                         {user.full_name || "Doctor"}
                       </p>
                       {user.handle && (
-                        <p className="font-mono text-[11px] text-[#E5B95C] truncate">
+                        <p className="font-mono text-[11px] text-[#5fcfcb] truncate">
                           @{user.handle}
                         </p>
                       )}
-                      <p className="text-[10px] text-[#F7F5F0]/60 truncate">
+                      <p className="text-[10px] text-[#f3fbfb]/60 truncate">
                         {user.college || user.study_year || "NEET-PG Aspirant"}
                       </p>
                     </div>
@@ -278,7 +278,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                           <Check className="h-3 w-3" /> Homie ✓
                         </span>
                       ) : isPending ? (
-                        <span className="text-[11px] font-medium text-[#F7F5F0]/60 bg-[#0D4347] px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-medium text-[#f3fbfb]/60 bg-[#0e4547] px-2 py-0.5 rounded-full">
                           Pending
                         </span>
                       ) : (
@@ -286,9 +286,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                           size="sm"
                           disabled={addBuddyMutation.isPending}
                           onClick={() => addBuddyMutation.mutate(targetId)}
-                          className="h-7 text-xs font-semibold text-[#0D4347] border border-[#0D4347]/30 bg-[#F4F1EA] hover:bg-[#E8E2D5] px-2.5 shadow-sm"
+                          className="h-7 text-xs font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2.5 shadow-sm"
                         >
-                          <UserPlus className="mr-1 h-3 w-3 text-[#0D4347]" /> Add Homie
+                          <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Homie
                         </Button>
                       )}
                     </div>
@@ -302,15 +302,15 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
 
       {/* Pending Homie Requests (Received) */}
       {pendingReceived.length > 0 && (
-        <div className="rounded-2xl border border-[#E5B95C]/40 bg-[#E5B95C]/5 p-4 space-y-3">
-          <h4 className="font-display font-semibold text-xs text-[#E5B95C] uppercase tracking-wider flex items-center gap-1.5">
+        <div className="rounded-2xl border border-[#5fcfcb]/40 bg-[#5fcfcb]/5 p-4 space-y-3">
+          <h4 className="font-display font-semibold text-xs text-[#5fcfcb] uppercase tracking-wider flex items-center gap-1.5">
             <UserPlus className="h-3.5 w-3.5" /> Pending Homie Requests ({pendingReceived.length})
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {pendingReceived.map((req) => (
               <div
                 key={req.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#082428] border border-[#0D4347] p-3 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#072a2b] border border-[#0e4547] p-3 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <UserAvatar
@@ -319,15 +319,15 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                     size={36}
                   />
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#F7F5F0] truncate">
+                    <p className="font-semibold text-[#f3fbfb] truncate">
                       {req.other_user?.full_name || "Doctor"}
                     </p>
                     {req.other_user?.handle && (
-                      <p className="font-mono text-[11px] text-[#E5B95C] truncate">
+                      <p className="font-mono text-[11px] text-[#5fcfcb] truncate">
                         @{req.other_user?.handle}
                       </p>
                     )}
-                    <p className="text-[10px] text-[#F7F5F0]/60 truncate">
+                    <p className="text-[10px] text-[#f3fbfb]/60 truncate">
                       {req.other_user?.college || "Medical Aspirant"}
                     </p>
                   </div>
@@ -336,7 +336,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Button
                     size="sm"
-                    className="h-7 px-2.5 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90"
+                    className="h-7 px-2.5 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90"
                     onClick={() => respondMutation.mutate({ id: req.id, status: "accepted" })}
                     disabled={respondMutation.isPending}
                   >
@@ -345,7 +345,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-[#F7F5F0]/60 hover:text-red-400"
+                    className="h-7 px-2 text-[#f3fbfb]/60 hover:text-red-400"
                     onClick={() => respondMutation.mutate({ id: req.id, status: "declined" })}
                     disabled={respondMutation.isPending}
                   >
@@ -361,18 +361,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* 1. Active Homies Section (Displayed at the top of homies content) */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h4 className="font-display font-semibold text-xs text-[#F4F1EA]/90 uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="h-3.5 w-3.5 text-[#E5B95C]" /> Active Homies ({activeBuddies.length})
+          <h4 className="font-display font-semibold text-xs text-[#eaf6f6]/90 uppercase tracking-wider flex items-center gap-1.5">
+            <UserCheck className="h-3.5 w-3.5 text-[#5fcfcb]" /> Active Homies ({activeBuddies.length})
           </h4>
         </div>
 
         {isLoading ? (
-          <div className="text-center py-10 text-xs text-[#F7F5F0]/60">Loading homies...</div>
+          <div className="text-center py-10 text-xs text-[#f3fbfb]/60">Loading homies...</div>
         ) : activeBuddies.length === 0 ? (
-          <div className="text-center py-12 rounded-2xl border border-dashed border-[#0D4347] bg-[#082428]/40 p-6 space-y-2">
-            <Users className="h-8 w-8 text-[#E5B95C]/60 mx-auto" />
-            <h5 className="font-display font-semibold text-sm text-[#F7F5F0]">No homies yet</h5>
-            <p className="text-xs text-[#F7F5F0]/70 max-w-sm mx-auto">
+          <div className="text-center py-12 rounded-2xl border border-dashed border-[#0e4547] bg-[#072a2b]/40 p-6 space-y-2">
+            <Users className="h-8 w-8 text-[#5fcfcb]/60 mx-auto" />
+            <h5 className="font-display font-semibold text-sm text-[#f3fbfb]">No homies yet</h5>
+            <p className="text-xs text-[#f3fbfb]/70 max-w-sm mx-auto">
               Search by handle or college above to connect with fellow NEET-PG aspirants, track each other's focus hours, and send silent cheers.
             </p>
           </div>
@@ -388,7 +388,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               return (
                 <div
                   key={buddy.id}
-                  className="rounded-xl border border-[#0D4347] bg-[#082428] p-3.5 shadow-sm space-y-3 transition-all hover:border-[#4BA09F]/60"
+                  className="rounded-xl border border-[#0e4547] bg-[#072a2b] p-3.5 shadow-sm space-y-3 transition-all hover:border-[#2aa3a4]/60"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -396,30 +396,30 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                         <UserAvatar src={u?.avatar_url} name={u?.full_name} size={40} />
                         {isStudyingNow ? (
                           <span
-                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-[#082428] animate-pulse"
+                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-[#072a2b] animate-pulse"
                             title="Studying now"
                           />
                         ) : isOnline ? (
                           <span
-                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-[#082428]"
+                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-[#072a2b]"
                             title="Online"
                           />
                         ) : null}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-semibold text-xs text-[#F7F5F0] truncate">{u?.full_name || "Doctor"}</p>
+                          <p className="font-semibold text-xs text-[#f3fbfb] truncate">{u?.full_name || "Doctor"}</p>
                           {isOnline ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                               Online
                             </span>
                           ) : (
-                            <span className="text-[10px] text-[#F7F5F0]/40">Offline</span>
+                            <span className="text-[10px] text-[#f3fbfb]/40">Offline</span>
                           )}
                         </div>
-                        {u?.handle && <p className="font-mono text-[11px] text-[#E5B95C]">@{u.handle}</p>}
-                        <p className="text-[11px] text-[#F7F5F0]/60 truncate">{u?.college || "MBBS"}</p>
+                        {u?.handle && <p className="font-mono text-[11px] text-[#5fcfcb]">@{u.handle}</p>}
+                        <p className="text-[11px] text-[#f3fbfb]/60 truncate">{u?.college || "MBBS"}</p>
                       </div>
                     </div>
 
@@ -427,7 +427,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs text-[#F7F5F0]/50 hover:text-rose-400 hover:bg-[#0D4347] shrink-0"
+                      className="h-7 px-2 text-xs text-[#f3fbfb]/50 hover:text-rose-400 hover:bg-[#0e4547] shrink-0"
                       onClick={() =>
                         setUnfriendTarget({
                           id: buddy.id,
@@ -441,14 +441,14 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   </div>
 
                   {/* Status & Live Study Presence */}
-                  <div className="space-y-1.5 pt-1 border-t border-[#0D4347]/70 text-xs">
+                  <div className="space-y-1.5 pt-1 border-t border-[#0e4547]/70 text-xs">
                     {u?.todays_mood && (
-                      <p className="text-[11px] text-[#F7F5F0]/80 italic">"{u.todays_mood}"</p>
+                      <p className="text-[11px] text-[#f3fbfb]/80 italic">"{u.todays_mood}"</p>
                     )}
 
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#F7F5F0]/60">Today's Focus:</span>
-                      <span className="font-mono font-medium text-[#E5B95C]">
+                      <span className="text-[#f3fbfb]/60">Today's Focus:</span>
+                      <span className="font-mono font-medium text-[#5fcfcb]">
                         {visibleHours > 0 ? `${visibleHours.toFixed(1)} hrs` : "Hidden or 0h"}
                       </span>
                     </div>
@@ -492,7 +492,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                         <span>Online (app open) • Not studying right now</span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-[#F7F5F0]/50 italic">
+                      <div className="text-[11px] text-[#f3fbfb]/50 italic">
                         Offline / not studying right now
                       </div>
                     )}
@@ -506,9 +506,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
 
       {/* 2. Suggestions Section (Below Active Homies, capped to 5, prioritized by batch) */}
       {currentProfile?.college && collegeSuggestions.length > 0 && (
-        <div className="rounded-2xl border border-[#0D4347] bg-[#082428]/80 p-4 space-y-3">
+        <div className="rounded-2xl border border-[#0e4547] bg-[#072a2b]/80 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="font-display font-semibold text-xs text-[#E5B95C] uppercase tracking-wider flex items-center gap-1.5">
+            <h4 className="font-display font-semibold text-xs text-[#5fcfcb] uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" /> Suggestions
             </h4>
           </div>
@@ -517,20 +517,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
             {collegeSuggestions.slice(0, 5).map((peer) => (
               <div
                 key={peer.user_id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#0D4347]/30 border border-[#0D4347] p-2.5 text-xs hover:bg-[#0D4347]/50 transition-colors"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#0e4547]/30 border border-[#0e4547] p-2.5 text-xs hover:bg-[#0e4547]/50 transition-colors"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <UserAvatar src={peer.avatar_url} name={peer.full_name} size={32} />
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#F7F5F0] truncate">
+                    <p className="font-semibold text-[#f3fbfb] truncate">
                       {peer.full_name || "Batchmate"}
                     </p>
                     {peer.handle && (
-                      <p className="font-mono text-[10px] text-[#E5B95C] truncate">
+                      <p className="font-mono text-[10px] text-[#5fcfcb] truncate">
                         @{peer.handle}
                       </p>
                     )}
-                    <p className="text-[10px] text-[#F7F5F0]/60 truncate">
+                    <p className="text-[10px] text-[#f3fbfb]/60 truncate">
                       {peer.study_year || "MBBS"}
                     </p>
                   </div>
@@ -540,9 +540,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   size="sm"
                   disabled={addBuddyMutation.isPending}
                   onClick={() => addBuddyMutation.mutate(peer.user_id)}
-                  className="h-7 text-[11px] font-semibold text-[#0D4347] border border-[#0D4347]/30 bg-[#F4F1EA] hover:bg-[#E8E2D5] px-2 shrink-0 shadow-sm"
+                  className="h-7 text-[11px] font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2 shrink-0 shadow-sm"
                 >
-                  <UserPlus className="mr-1 h-3 w-3 text-[#0D4347]" /> Add Homie
+                  <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Homie
                 </Button>
               </div>
             ))}
@@ -553,18 +553,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* Outgoing Pending Requests */}
       {pendingSent.length > 0 && (
         <div className="pt-2">
-          <p className="text-[11px] font-mono text-[#F7F5F0]/50 uppercase tracking-wider mb-2">
+          <p className="text-[11px] font-mono text-[#f3fbfb]/50 uppercase tracking-wider mb-2">
             Outgoing Requests ({pendingSent.length})
           </p>
           <div className="flex flex-wrap gap-2">
             {pendingSent.map((req) => (
               <span
                 key={req.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0D4347]/60 border border-[#0D4347] px-3 py-1 text-xs text-[#F7F5F0]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0e4547]/60 border border-[#0e4547] px-3 py-1 text-xs text-[#f3fbfb]"
               >
                 <UserAvatar src={req.other_user?.avatar_url} name={req.other_user?.full_name} size={18} />
                 <span>{req.other_user?.full_name || "Doctor"}</span>
-                <span className="text-[10px] text-[#E5B95C]">(Pending)</span>
+                <span className="text-[10px] text-[#5fcfcb]">(Pending)</span>
               </span>
             ))}
           </div>
@@ -578,17 +578,17 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
           if (!open) setUnfriendTarget(null);
         }}
       >
-        <AlertDialogContent className="bg-[#082428] border border-[#0D4347] text-[#F7F5F0] max-w-sm">
+        <AlertDialogContent className="bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] max-w-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[#E5B95C] font-display text-lg">
+            <AlertDialogTitle className="text-[#5fcfcb] font-display text-lg">
               Unfriend {unfriendTarget?.name}?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-[#F7F5F0]/70">
+            <AlertDialogDescription className="text-xs text-[#f3fbfb]/70">
               Are you sure you want to remove {unfriendTarget?.name} from your Homies? You can always send them a request again later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="bg-[#0D4347] text-[#F7F5F0] border-[#0D4347] hover:bg-[#165E63]">
+            <AlertDialogCancel className="bg-[#0e4547] text-[#f3fbfb] border-[#0e4547] hover:bg-[#127a7c]">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

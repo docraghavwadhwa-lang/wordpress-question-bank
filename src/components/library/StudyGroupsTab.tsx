@@ -144,7 +144,7 @@ export function StudyGroupsTab({ currentUserId }: StudyGroupsTabProps) {
           {/* Join by Code Modal */}
           <Dialog open={joinModalOpen} onOpenChange={setJoinModalOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="h-8 text-xs font-semibold gap-1.5 flex-1 sm:flex-initial text-[#0D4347] border-[#0D4347]/20 bg-[#F4F1EA] hover:bg-[#E8E2D5] shadow-sm">
+              <Button variant="outline" size="sm" className="h-8 text-xs font-semibold gap-1.5 flex-1 sm:flex-initial text-[#0e4547] border-[#0e4547]/20 bg-[#eaf6f6] hover:bg-[#d3ecec] shadow-sm">
                 <KeyRound className="h-3.5 w-3.5" /> Join with Code
               </Button>
             </DialogTrigger>
@@ -177,7 +177,7 @@ export function StudyGroupsTab({ currentUserId }: StudyGroupsTabProps) {
           {/* Create Group Modal */}
           <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="h-8 text-xs font-semibold gap-1.5 bg-[#E5B95C] text-[#082428] hover:bg-[#E5B95C]/90 shadow-sm flex-1 sm:flex-initial">
+              <Button size="sm" className="h-8 text-xs font-semibold gap-1.5 bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90 shadow-sm flex-1 sm:flex-initial">
                 <Plus className="h-3.5 w-3.5" /> Create Group
               </Button>
             </DialogTrigger>
@@ -561,28 +561,28 @@ function GroupRoomView({
   return (
     <div className="space-y-5">
       {/* Room Header bar */}
-      <div className="rounded-2xl border border-[#0D4347] bg-[#082428] p-4 sm:p-5 shadow-xl space-y-4">
+      <div className="rounded-2xl border border-[#0e4547] bg-[#072a2b] p-4 sm:p-5 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="h-8 w-8 p-0 text-[#F7F5F0]/80 hover:text-[#E5B95C] hover:bg-[#0D4347]"
+              className="h-8 w-8 p-0 text-[#f3fbfb]/80 hover:text-[#5fcfcb] hover:bg-[#0e4547]"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-display font-bold text-[#F7F5F0] text-lg">{group.name}</h3>
+                <h3 className="font-display font-bold text-[#f3fbfb] text-lg">{group.name}</h3>
                 {isCreator && (
-                  <span className="rounded-full bg-[#E5B95C]/20 border border-[#E5B95C]/30 px-2 py-0.5 text-[10px] font-bold text-[#E5B95C]">
+                  <span className="rounded-full bg-[#5fcfcb]/20 border border-[#5fcfcb]/30 px-2 py-0.5 text-[10px] font-bold text-[#5fcfcb]">
                     Creator
                   </span>
                 )}
               </div>
               {group.description && (
-                <p className="text-xs text-[#F7F5F0]/65 mt-0.5">{group.description}</p>
+                <p className="text-xs text-[#f3fbfb]/65 mt-0.5">{group.description}</p>
               )}
             </div>
           </div>
@@ -593,7 +593,7 @@ function GroupRoomView({
               variant="outline"
               size="sm"
               onClick={copyInviteLink}
-              className="h-8 text-xs font-semibold text-[#0D4347] border-[#0D4347]/30 bg-[#F4F1EA] hover:bg-[#E8E2D5] gap-1.5 shadow-sm"
+              className="h-8 text-xs font-semibold text-[#0e4547] border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] gap-1.5 shadow-sm"
             >
               {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <LinkIcon className="h-3.5 w-3.5" />}
               Copy Invite Link
@@ -603,7 +603,7 @@ function GroupRoomView({
               variant="outline"
               size="sm"
               onClick={shareRoom}
-              className="h-8 text-xs font-semibold text-[#082428] bg-[#E5B95C] hover:bg-[#E5B95C]/90 border-none gap-1.5 shadow-sm"
+              className="h-8 text-xs font-semibold text-[#072a2b] bg-[#5fcfcb] hover:bg-[#5fcfcb]/90 border-none gap-1.5 shadow-sm"
             >
               <Share2 className="h-3.5 w-3.5" /> Share
             </Button>
@@ -612,15 +612,15 @@ function GroupRoomView({
               variant="outline"
               size="sm"
               onClick={() => setInviteModalOpen(true)}
-              className="h-8 text-xs font-semibold text-[#F7F5F0] bg-[#0D4347] hover:bg-[#165E63] border border-[#0D4347] gap-1.5"
+              className="h-8 text-xs font-semibold text-[#f3fbfb] bg-[#0e4547] hover:bg-[#127a7c] border border-[#0e4547] gap-1.5"
             >
-              <UserPlus className="h-3.5 w-3.5 text-[#E5B95C]" /> Invite Homie
+              <UserPlus className="h-3.5 w-3.5 text-[#5fcfcb]" /> Invite Homie
             </Button>
 
             <button
               type="button"
               onClick={copyCode}
-              className="h-8 px-2.5 rounded-lg border border-[#E5B95C]/40 bg-[#082428] font-mono text-xs text-[#E5B95C] hover:border-[#E5B95C] transition-colors flex items-center gap-1.5"
+              className="h-8 px-2.5 rounded-lg border border-[#5fcfcb]/40 bg-[#072a2b] font-mono text-xs text-[#5fcfcb] hover:border-[#5fcfcb] transition-colors flex items-center gap-1.5"
               title="Click to copy code"
             >
               {copiedCode ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -630,11 +630,11 @@ function GroupRoomView({
         </div>
 
         {/* Start Shared Session CTA with 2-Member Gate */}
-        <div className="pt-2 border-t border-[#0D4347] flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-2 border-t border-[#0e4547] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-[#E5B95C]" />
-            <span className="text-xs font-semibold text-[#F7F5F0]">
-              Per-Member Goal: <strong className="text-[#E5B95C]">{memberGoalHours}h</strong> / day
+            <Target className="h-4 w-4 text-[#5fcfcb]" />
+            <span className="text-xs font-semibold text-[#f3fbfb]">
+              Per-Member Goal: <strong className="text-[#5fcfcb]">{memberGoalHours}h</strong> / day
             </span>
           </div>
 
@@ -645,12 +645,12 @@ function GroupRoomView({
                   size="sm"
                   onClick={startSharedSession}
                   disabled={!canStartSession}
-                  className="h-8 gap-1.5 text-xs bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                  className="h-8 gap-1.5 text-xs bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
                 >
-                  <Flame className="h-3.5 w-3.5 fill-[#082428]" /> Start Shared Session
+                  <Flame className="h-3.5 w-3.5 fill-[#072a2b]" /> Start Shared Session
                 </Button>
                 {!canStartSession && (
-                  <span className="text-[11px] text-[#F7F5F0]/60 italic">
+                  <span className="text-[11px] text-[#f3fbfb]/60 italic">
                     Waiting for at least 1 Homie to accept & join...
                   </span>
                 )}
@@ -674,10 +674,10 @@ function GroupRoomView({
         {/* Members Grid with Per-Member Goal (2 Cols) */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h4 className="font-display font-semibold text-[#F7F5F0] text-sm flex items-center gap-2">
+            <h4 className="font-display font-semibold text-[#f3fbfb] text-sm flex items-center gap-2">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E5B95C] opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#E5B95C]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5fcfcb] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5fcfcb]" />
               </span>
               Study Chamber ({members.length} {members.length === 1 ? "member" : "members"} • {activelyStudyingMembers.length} studying now)
             </h4>
@@ -697,8 +697,8 @@ function GroupRoomView({
                   key={member.user_id}
                   className={`flex flex-col justify-between rounded-2xl border p-4 transition-all shadow-md ${
                     member.is_studying
-                      ? "border-[#E5B95C]/60 bg-[#082428] ring-1 ring-[#E5B95C]/30"
-                      : "border-[#0D4347] bg-[#082428]/80"
+                      ? "border-[#5fcfcb]/60 bg-[#072a2b] ring-1 ring-[#5fcfcb]/30"
+                      : "border-[#0e4547] bg-[#072a2b]/80"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -721,14 +721,14 @@ function GroupRoomView({
                       <div className="flex items-center gap-2.5 cursor-pointer">
                         <UserAvatar src={p?.avatar_url} name={name} size={36} />
                         <div className="min-w-0">
-                          <p className="font-semibold text-xs text-[#F7F5F0] truncate">
-                            {name} {isMe && <span className="text-[10px] text-[#E5B95C] font-bold">(You)</span>}
+                          <p className="font-semibold text-xs text-[#f3fbfb] truncate">
+                            {name} {isMe && <span className="text-[10px] text-[#5fcfcb] font-bold">(You)</span>}
                           </p>
                           {p?.handle && (
-                            <p className="font-mono text-[10px] text-[#F7F5F0]/60">@{p.handle}</p>
+                            <p className="font-mono text-[10px] text-[#f3fbfb]/60">@{p.handle}</p>
                           )}
                           {p?.college && (
-                            <p className="text-[10px] text-[#E5B95C] truncate">{p.college}</p>
+                            <p className="text-[10px] text-[#5fcfcb] truncate">{p.college}</p>
                           )}
                         </div>
                       </div>
@@ -740,7 +740,7 @@ function GroupRoomView({
                           Blocked
                         </span>
                       )}
-                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-[#0D4347] text-[#F7F5F0]/70">
+                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border border-[#0e4547] text-[#f3fbfb]/70">
                         {member.role}
                       </span>
                       {!isMe && (
@@ -766,16 +766,16 @@ function GroupRoomView({
                   </div>
 
                   {/* Per-Member Individual Goal Progress Bar */}
-                  <div className="mt-3.5 pt-3 border-t border-[#0D4347] space-y-1.5">
+                  <div className="mt-3.5 pt-3 border-t border-[#0e4547] space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[11px] text-[#F7F5F0]/70">Today's Progress</span>
-                      <span className="font-mono text-[11px] font-bold text-[#E5B95C]">
+                      <span className="text-[11px] text-[#f3fbfb]/70">Today's Progress</span>
+                      <span className="font-mono text-[11px] font-bold text-[#5fcfcb]">
                         {(memberActiveSecs / 3600).toFixed(1)} / {memberGoalHours}h
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#0D4347] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#0e4547] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#E5B95C] transition-all duration-300"
+                        className="h-full rounded-full bg-[#5fcfcb] transition-all duration-300"
                         style={{ width: `${memberPct}%` }}
                       />
                     </div>
@@ -784,27 +784,27 @@ function GroupRoomView({
                   {/* Active Subject Status */}
                   <div className="mt-2.5 text-xs">
                     {member.is_studying && member.active_subject ? (
-                      <div className="rounded-lg bg-[#0D4347]/60 border border-[#0D4347] px-2.5 py-1 text-xs text-[#E5B95C] flex items-center justify-between">
+                      <div className="rounded-lg bg-[#0e4547]/60 border border-[#0e4547] px-2.5 py-1 text-xs text-[#5fcfcb] flex items-center justify-between">
                         <span className="truncate">{subjectLabel(member.active_subject)}</span>
                         <span className="font-mono text-[10px] ml-1">
                           {formatFocusDuration(memberActiveSecs)}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[#F7F5F0]/40 text-[11px]">Not studying right now</span>
+                      <span className="text-[#f3fbfb]/40 text-[11px]">Not studying right now</span>
                     )}
                   </div>
 
                   {/* Silent Cheers */}
                   {member.is_studying && !isMe && !blockedIds.has(member.user_id) && (
-                    <div className="mt-2 flex items-center justify-end gap-1 pt-1.5 border-t border-[#0D4347]">
-                      <span className="text-[10px] text-[#F7F5F0]/50 mr-1">Cheer:</span>
+                    <div className="mt-2 flex items-center justify-end gap-1 pt-1.5 border-t border-[#0e4547]">
+                      <span className="text-[10px] text-[#f3fbfb]/50 mr-1">Cheer:</span>
                       {["☕", "🔥", "💪"].map((emoji) => (
                         <button
                           key={emoji}
                           type="button"
                           onClick={() => cheerMutation.mutate({ recipientId: member.user_id, reaction: emoji })}
-                          className="rounded hover:bg-[#0D4347] p-1 text-sm active:scale-90"
+                          className="rounded hover:bg-[#0e4547] p-1 text-sm active:scale-90"
                         >
                           {emoji}
                         </button>
@@ -818,25 +818,25 @@ function GroupRoomView({
         </div>
 
         {/* Ephemeral Realtime Group Chat Panel */}
-        <div className="rounded-2xl border border-[#0D4347] bg-[#082428] p-4 shadow-xl flex flex-col h-[520px]">
-          <div className="mb-2 pb-2 border-b border-[#0D4347] flex items-center justify-between">
-            <h4 className="font-display font-semibold text-[#F7F5F0] text-sm">
+        <div className="rounded-2xl border border-[#0e4547] bg-[#072a2b] p-4 shadow-xl flex flex-col h-[520px]">
+          <div className="mb-2 pb-2 border-b border-[#0e4547] flex items-center justify-between">
+            <h4 className="font-display font-semibold text-[#f3fbfb] text-sm">
               Room Live Chat
             </h4>
-            <span className="text-[10px] text-[#F7F5F0]/50 font-mono bg-[#0D4347]/60 px-2 py-0.5 rounded">
+            <span className="text-[10px] text-[#f3fbfb]/50 font-mono bg-[#0e4547]/60 px-2 py-0.5 rounded">
               Ephemeral (No History)
             </span>
           </div>
 
           <div ref={chatScrollRef} className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
             {visibleMessages.length === 0 ? (
-              <div className="py-20 text-center text-[#F7F5F0]/40 text-xs space-y-1">
+              <div className="py-20 text-center text-[#f3fbfb]/40 text-xs space-y-1">
                 <p>
                   {hiddenMessageCount > 0
                     ? "Messages from blocked users are hidden."
                     : "No active messages in this session."}
                 </p>
-                <p className="text-[11px] text-[#F7F5F0]/30">
+                <p className="text-[11px] text-[#f3fbfb]/30">
                   Messages exist only while the room is open.
                 </p>
               </div>
@@ -856,7 +856,7 @@ function GroupRoomView({
                   >
                     {!isMine && (
                       <div className="flex items-center gap-0.5 mb-0.5 -mr-1">
-                        <span className="text-[10px] font-semibold text-[#E5B95C]">
+                        <span className="text-[10px] font-semibold text-[#5fcfcb]">
                           {m.sender_handle ? `@${m.sender_handle}` : m.sender_name || "Doctor"}
                         </span>
                         <UserSafetyMenu
@@ -884,13 +884,13 @@ function GroupRoomView({
                     <div
                       className={`rounded-xl px-3 py-1.5 max-w-[85%] break-words ${
                         isMine
-                          ? "bg-[#E5B95C] text-[#082428] font-medium rounded-br-none"
-                          : "bg-[#0D4347] text-[#F7F5F0] rounded-bl-none"
+                          ? "bg-[#5fcfcb] text-[#072a2b] font-medium rounded-br-none"
+                          : "bg-[#0e4547] text-[#f3fbfb] rounded-bl-none"
                       }`}
                     >
                       <p>{m.message}</p>
                     </div>
-                    <span className="text-[9px] text-[#F7F5F0]/40 mt-0.5">{timeStr}</span>
+                    <span className="text-[9px] text-[#f3fbfb]/40 mt-0.5">{timeStr}</span>
                   </div>
                 );
               })
@@ -898,24 +898,24 @@ function GroupRoomView({
           </div>
 
           {hiddenMessageCount > 0 && visibleMessages.length > 0 && (
-            <p className="pt-2 text-center text-[10px] text-[#F7F5F0]/40">
+            <p className="pt-2 text-center text-[10px] text-[#f3fbfb]/40">
               {hiddenMessageCount} {hiddenMessageCount === 1 ? "message" : "messages"} from blocked users hidden
             </p>
           )}
 
-          <form onSubmit={sendEphemeralChat} className="mt-3 flex gap-2 pt-2 border-t border-[#0D4347]">
+          <form onSubmit={sendEphemeralChat} className="mt-3 flex gap-2 pt-2 border-t border-[#0e4547]">
             <Input
               value={chatMessage}
               onChange={(e) => setChatMessage(e.target.value)}
               placeholder="Live message to room..."
-              className="h-8 text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0] placeholder:text-[#F7F5F0]/40"
+              className="h-8 text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb] placeholder:text-[#f3fbfb]/40"
               maxLength={300}
             />
             <Button
               type="submit"
               size="sm"
               disabled={!chatMessage.trim()}
-              className="h-8 px-2.5 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90"
+              className="h-8 px-2.5 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90"
             >
               <Send className="h-3.5 w-3.5" />
             </Button>
@@ -934,18 +934,18 @@ function GroupRoomView({
 
       {/* Invite Homie Modal */}
       <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
-        <DialogContent className="max-w-md bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl">
-          <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
-            <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+        <DialogContent className="max-w-md bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+          <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
+            <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
               <UserPlus className="h-5 w-5" /> Invite Homies to Room
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto pr-1">
             {availableHomiesToInvite.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#F7F5F0]/60 space-y-1">
+              <div className="py-8 text-center text-xs text-[#f3fbfb]/60 space-y-1">
                 <p>All your accepted Homies are already in this room, or you have not added any Homies yet.</p>
-                <p className="text-[11px] text-[#E5B95C]">Share your invite code with batchmates!</p>
+                <p className="text-[11px] text-[#5fcfcb]">Share your invite code with batchmates!</p>
               </div>
             ) : (
               availableHomiesToInvite.map((h) => {
@@ -957,14 +957,14 @@ function GroupRoomView({
                 return (
                   <div
                     key={h.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0D4347]/40 border border-[#0D4347] p-3"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#0e4547]/40 border border-[#0e4547] p-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <UserAvatar src={friendProfile?.avatar_url} name={friendName} size={36} />
                       <div className="min-w-0">
-                        <p className="font-semibold text-xs text-[#F7F5F0] truncate">{friendName}</p>
+                        <p className="font-semibold text-xs text-[#f3fbfb] truncate">{friendName}</p>
                         {friendProfile?.college && (
-                          <p className="text-[10px] text-[#E5B95C] truncate">{friendProfile.college}</p>
+                          <p className="text-[10px] text-[#5fcfcb] truncate">{friendProfile.college}</p>
                         )}
                       </div>
                     </div>
@@ -975,8 +975,8 @@ function GroupRoomView({
                       onClick={() => sendHomieInvite(friendId)}
                       className={`h-7 px-3 text-xs font-semibold ${
                         isInvited
-                          ? "bg-[#082428] text-[#E5B95C] border border-[#E5B95C]/40"
-                          : "bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90"
+                          ? "bg-[#072a2b] text-[#5fcfcb] border border-[#5fcfcb]/40"
+                          : "bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90"
                       }`}
                     >
                       {isInvited ? "Invited ✓" : "Invite"}

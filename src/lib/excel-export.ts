@@ -83,10 +83,10 @@ export function downloadColorCodedExcelReport<T extends Record<string, any>>(
     <Style ss:ID="Header">
       <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
       <Borders>
-        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0D4347"/>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0e4547"/>
       </Borders>
       <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
-      <Interior ss:Color="#082428" ss:Pattern="Solid"/>
+      <Interior ss:Color="#072a2b" ss:Pattern="Solid"/>
     </Style>
     <Style ss:ID="PriorityHigh">
       <Alignment ss:Vertical="Center"/>

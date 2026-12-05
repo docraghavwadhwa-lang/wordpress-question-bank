@@ -67,18 +67,18 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
               ? "relative h-9 shrink-0 cursor-pointer gap-2 rounded-full px-3 shadow-xs transition-colors"
               : "relative h-9 w-9 shrink-0 cursor-pointer shadow-xs transition-colors",
             isPlaying
-              ? "bg-[#E5B95C] text-[#082428] hover:bg-[#E5B95C]/90 border-[#E5B95C] shadow-sm animate-pulse"
+              ? "bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90 border-[#5fcfcb] shadow-sm animate-pulse"
               : "text-foreground dark:text-foreground border border-input/80 bg-background hover:bg-accent hover:text-accent-foreground"
           )}
         >
           <Headphones
-            className={cn("h-4 w-4", isPlaying ? "text-[#082428]" : "text-foreground dark:text-foreground")}
+            className={cn("h-4 w-4", isPlaying ? "text-[#072a2b]" : "text-foreground dark:text-foreground")}
           />
           {label && <span className="text-xs font-semibold">{label}</span>}
           {isPlaying && (
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E5B95C] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E5B95C]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5fcfcb] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#5fcfcb]" />
             </span>
           )}
         </Button>
@@ -87,14 +87,14 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 p-4 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] shadow-2xl rounded-2xl z-50"
+        className="w-80 p-4 bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] shadow-2xl rounded-2xl z-50"
       >
         <div className="space-y-4">
           {/* Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#0D4347]">
+          <div className="flex items-center justify-between pb-2 border-b border-[#0e4547]">
             <div className="flex items-center gap-2">
-              <Headphones className="h-4 w-4 text-[#E5B95C]" />
-              <h4 className="font-display font-semibold text-sm text-[#F7F5F0]">
+              <Headphones className="h-4 w-4 text-[#5fcfcb]" />
+              <h4 className="font-display font-semibold text-sm text-[#f3fbfb]">
                 Ambient Sounds
               </h4>
             </div>
@@ -105,8 +105,8 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
               className={cn(
                 "h-7 px-2.5 text-xs font-semibold rounded-full gap-1.5 transition-colors cursor-pointer",
                 isPlaying
-                  ? "bg-[#E5B95C] text-[#082428] hover:bg-[#E5B95C]/90"
-                  : "bg-[#0D4347] text-[#F7F5F0] hover:bg-[#0D4347]/80"
+                  ? "bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90"
+                  : "bg-[#0e4547] text-[#f3fbfb] hover:bg-[#0e4547]/80"
               )}
             >
               {isPlaying ? (
@@ -126,7 +126,7 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
             <button
               type="button"
               onClick={() => handleVolumeChange([volume > 0 ? 0 : 0.7])}
-              className="text-[#F7F5F0]/70 hover:text-[#E5B95C] transition-colors cursor-pointer"
+              className="text-[#f3fbfb]/70 hover:text-[#5fcfcb] transition-colors cursor-pointer"
               aria-label={volume === 0 ? "Unmute" : "Mute"}
             >
               {volume === 0 ? (
@@ -143,14 +143,14 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
               onValueChange={handleVolumeChange}
               className="flex-1"
             />
-            <span className="font-mono text-[11px] text-[#F7F5F0]/60 w-8 text-right">
+            <span className="font-mono text-[11px] text-[#f3fbfb]/60 w-8 text-right">
               {Math.round(volume * 100)}%
             </span>
           </div>
 
           {/* 7 Ambience Tracks */}
           <div className="space-y-1.5">
-            <p className="text-[10px] uppercase font-bold tracking-wider text-[#E5B95C]/80">
+            <p className="text-[10px] uppercase font-bold tracking-wider text-[#5fcfcb]/80">
               7 Focus Soundscapes
             </p>
             <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
@@ -164,14 +164,14 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
                     className={cn(
                       "flex items-center gap-2 rounded-xl p-2 text-left text-xs transition-all border cursor-pointer",
                       active
-                        ? "bg-[#0D4347] border-[#E5B95C] text-[#F7F5F0] shadow-sm font-semibold ring-1 ring-[#E5B95C]"
-                        : "bg-[#082428]/80 border-[#0D4347]/80 text-[#F7F5F0]/80 hover:bg-[#0D4347]/50 hover:text-[#F7F5F0]"
+                        ? "bg-[#0e4547] border-[#5fcfcb] text-[#f3fbfb] shadow-sm font-semibold ring-1 ring-[#5fcfcb]"
+                        : "bg-[#072a2b]/80 border-[#0e4547]/80 text-[#f3fbfb]/80 hover:bg-[#0e4547]/50 hover:text-[#f3fbfb]"
                     )}
                   >
                     <Music2
                       className={cn(
                         "h-3.5 w-3.5 shrink-0",
-                        active ? "text-[#E5B95C] animate-bounce" : "text-[#F7F5F0]/50"
+                        active ? "text-[#5fcfcb] animate-bounce" : "text-[#f3fbfb]/50"
                       )}
                     />
                     <span className="truncate">{track.label}</span>

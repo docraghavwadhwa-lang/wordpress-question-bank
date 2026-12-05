@@ -387,18 +387,18 @@ function Index() {
                 <Link
                   to="/homies"
                   search={{ tab: "rooms" }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 dark:bg-[#E5B95C]/15 text-amber-900 dark:text-[#E5B95C] border border-amber-600/30 dark:border-[#E5B95C]/40 hover:bg-amber-500/25 dark:hover:bg-[#E5B95C]/25 transition-all shrink-0 shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 dark:bg-[#5fcfcb]/15 text-amber-900 dark:text-[#5fcfcb] border border-amber-600/30 dark:border-[#5fcfcb]/40 hover:bg-amber-500/25 dark:hover:bg-[#5fcfcb]/25 transition-all shrink-0 shadow-sm"
                 >
-                  <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-[#E5B95C]" />
+                  <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-[#5fcfcb]" />
                   <span>Study Together</span>
                 </Link>
 
                 {/* Pill 3: Elixir AI (Ask Your Doubt) */}
                 <Link
                   to="/ai"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#013c44] to-[#082428] dark:from-[#43a9af]/25 dark:to-[#4ba09f]/25 text-[#f1fbfd] dark:text-[#43a9af] border border-[#43a9af]/50 hover:border-[#43a9af] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#0b3a3c] to-[#072a2b] dark:from-[#2aa3a4]/25 dark:to-[#2aa3a4]/25 text-[#f1fbfd] dark:text-[#2aa3a4] border border-[#2aa3a4]/50 hover:border-[#2aa3a4] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#43a9af] shrink-0" />
+                  <Sparkles className="h-3.5 w-3.5 text-[#2aa3a4] shrink-0" />
                   <span>Elixir AI</span>
                 </Link>
 
@@ -473,15 +473,15 @@ function Index() {
                 {/* Elixir AI Doubt Solver Card */}
                 <Link
                   to="/ai"
-                  className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border rounded-xl border-[#43a9af]/40 bg-gradient-to-br from-[#013c44]/15 via-card to-card hover:border-[#43a9af] transition-all cursor-pointer col-span-full flex items-center"
+                  className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border rounded-xl border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c]/15 via-card to-card hover:border-[#2aa3a4] transition-all cursor-pointer col-span-full flex items-center"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#013c44] text-[#43a9af] border border-[#43a9af]/30 shadow-xs">
-                    <Sparkles className="h-5 w-5 text-[#43a9af]" />
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0b3a3c] text-[#2aa3a4] border border-[#2aa3a4]/30 shadow-xs">
+                    <Sparkles className="h-5 w-5 text-[#2aa3a4]" />
                   </span>
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="block font-display text-lg text-primary">Elixir AI</span>
-                      <span className="rounded-full bg-[#43a9af]/20 px-2 py-0.5 text-[10px] font-bold text-[#013c44] dark:text-[#43a9af] border border-[#43a9af]/30">
+                      <span className="rounded-full bg-[#2aa3a4]/20 px-2 py-0.5 text-[10px] font-bold text-[#0b3a3c] dark:text-[#2aa3a4] border border-[#2aa3a4]/30">
                         Ask Your Doubt
                       </span>
                     </span>

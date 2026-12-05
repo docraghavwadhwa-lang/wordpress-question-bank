@@ -137,9 +137,9 @@ export function Trials({ onDetail }: { onDetail: (user: string) => void }) {
         <Button
           onClick={handleExport}
           disabled={!rows.data?.length}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Trials Excel (.xlsx)
         </Button>
       </div>

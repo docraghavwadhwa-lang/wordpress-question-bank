@@ -202,10 +202,10 @@ export function ElixirAINotesAdmin() {
   return (
     <div className="space-y-6">
       {/* Header and Summary */}
-      <div className="rounded-2xl border border-[#43a9af]/30 bg-card p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#43a9af]/20 pb-4">
+      <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2aa3a4]/20 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] font-bold shadow-xs">
               <Database className="h-5 w-5" />
             </div>
             <div>
@@ -218,8 +218,8 @@ export function ElixirAINotesAdmin() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-[#43a9af]/15 px-3 py-1.5 border border-[#43a9af]/30 text-xs font-semibold text-primary">
-              Total Chunks: <span className="font-mono text-sm text-[#4ba09f]">{stats.totalChunks || 4536}</span>
+            <div className="rounded-lg bg-[#2aa3a4]/15 px-3 py-1.5 border border-[#2aa3a4]/30 text-xs font-semibold text-primary">
+              Total Chunks: <span className="font-mono text-sm text-[#2aa3a4]">{stats.totalChunks || 4536}</span>
             </div>
             <Button variant="outline" size="sm" onClick={loadStats}>
               <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
@@ -238,10 +238,10 @@ export function ElixirAINotesAdmin() {
               return (
                 <div
                   key={subj}
-                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] bg-[#013c44]/5 dark:bg-[#0D4347]/30 border border-[#43a9af]/20 text-foreground"
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] bg-[#0b3a3c]/5 dark:bg-[#0e4547]/30 border border-[#2aa3a4]/20 text-foreground"
                 >
                   <span className="font-medium">{subj}</span>
-                  <span className="rounded bg-[#4ba09f]/20 px-1 font-mono text-[10px] text-primary font-semibold">
+                  <span className="rounded bg-[#2aa3a4]/20 px-1 font-mono text-[10px] text-primary font-semibold">
                     {count > 0 ? count : "~240"}
                   </span>
                 </div>
@@ -254,9 +254,9 @@ export function ElixirAINotesAdmin() {
       {/* Ingestion Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* PDF & Document Ingestion */}
-        <div className="rounded-2xl border border-[#43a9af]/30 bg-card p-5 space-y-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-[#43a9af]/20 pb-3">
-            <Upload className="h-4 w-4 text-[#4ba09f]" />
+        <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card p-5 space-y-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-[#2aa3a4]/20 pb-3">
+            <Upload className="h-4 w-4 text-[#2aa3a4]" />
             <h3 className="text-sm font-bold text-primary">Upload PDF / Ingest Notes</h3>
           </div>
 
@@ -292,7 +292,7 @@ export function ElixirAINotesAdmin() {
                 type="file"
                 accept=".pdf,.txt,.md"
                 onChange={handleFileUpload}
-                className="mt-1 h-9 text-xs file:mr-2 file:h-7 file:rounded-md file:border-0 file:bg-[#4ba09f] file:px-2 file:text-xs file:font-semibold file:text-[#082428]"
+                className="mt-1 h-9 text-xs file:mr-2 file:h-7 file:rounded-md file:border-0 file:bg-[#2aa3a4] file:px-2 file:text-xs file:font-semibold file:text-[#072a2b]"
               />
             </div>
 
@@ -310,7 +310,7 @@ export function ElixirAINotesAdmin() {
             <Button
               onClick={handleIngestText}
               disabled={isProcessing || !pastedText.trim()}
-              className="w-full bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold"
+              className="w-full bg-gradient-to-r from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] font-bold"
             >
               {isProcessing ? (
                 <>
@@ -330,9 +330,9 @@ export function ElixirAINotesAdmin() {
         {/* Google Drive Import & Search Verification */}
         <div className="space-y-6">
           {/* Google Drive Import Box */}
-          <div className="rounded-2xl border border-[#43a9af]/30 bg-card p-5 space-y-3 shadow-sm">
-            <div className="flex items-center gap-2 border-b border-[#43a9af]/20 pb-3">
-              <Cloud className="h-4 w-4 text-[#4ba09f]" />
+          <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card p-5 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2 border-b border-[#2aa3a4]/20 pb-3">
+              <Cloud className="h-4 w-4 text-[#2aa3a4]" />
               <h3 className="text-sm font-bold text-primary">Google Drive Import</h3>
             </div>
 
@@ -369,9 +369,9 @@ export function ElixirAINotesAdmin() {
           </div>
 
           {/* Test FTS Search Chunks RPC */}
-          <div className="rounded-2xl border border-[#43a9af]/30 bg-card p-5 space-y-3 shadow-sm">
-            <div className="flex items-center gap-2 border-b border-[#43a9af]/20 pb-3">
-              <Search className="h-4 w-4 text-[#4ba09f]" />
+          <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card p-5 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2 border-b border-[#2aa3a4]/20 pb-3">
+              <Search className="h-4 w-4 text-[#2aa3a4]" />
               <h3 className="text-sm font-bold text-primary">Test `search_chunks` RPC</h3>
             </div>
 
@@ -387,7 +387,7 @@ export function ElixirAINotesAdmin() {
                 onClick={handleTestSearch}
                 disabled={isTesting || !testQuery.trim()}
                 size="sm"
-                className="bg-[#4ba09f] text-[#082428] font-semibold"
+                className="bg-[#2aa3a4] text-[#072a2b] font-semibold"
               >
                 {isTesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Test"}
               </Button>

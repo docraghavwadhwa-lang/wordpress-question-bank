@@ -33,7 +33,7 @@ export function UserSafetyMenu({
           type="button"
           aria-label={`More options for ${name}`}
           className={cn(
-            "inline-flex h-6 w-6 items-center justify-center rounded text-[#F7F5F0]/45 hover:text-[#E5B95C] hover:bg-[#0D4347] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E5B95C]",
+            "inline-flex h-6 w-6 items-center justify-center rounded text-[#f3fbfb]/45 hover:text-[#5fcfcb] hover:bg-[#0e4547] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#5fcfcb]",
             className,
           )}
         >
@@ -42,19 +42,19 @@ export function UserSafetyMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-[168px] bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-1"
+        className="min-w-[168px] bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-1"
       >
         <DropdownMenuItem
           onSelect={onReport}
-          className="gap-2 text-xs cursor-pointer focus:bg-[#0D4347] focus:text-[#E5B95C]"
+          className="gap-2 text-xs cursor-pointer focus:bg-[#0e4547] focus:text-[#5fcfcb]"
         >
           <Flag className="h-3.5 w-3.5" /> {reportLabel}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={onToggleBlock}
           className={cn(
-            "gap-2 text-xs cursor-pointer focus:bg-[#0D4347]",
-            isBlocked ? "focus:text-[#E5B95C]" : "text-red-300 focus:text-red-300",
+            "gap-2 text-xs cursor-pointer focus:bg-[#0e4547]",
+            isBlocked ? "focus:text-[#5fcfcb]" : "text-red-300 focus:text-red-300",
           )}
         >
           {isBlocked ? <ShieldCheck className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
@@ -62,10 +62,10 @@ export function UserSafetyMenu({
         </DropdownMenuItem>
         {onRemove && (
           <>
-            <DropdownMenuSeparator className="bg-[#0D4347]" />
+            <DropdownMenuSeparator className="bg-[#0e4547]" />
             <DropdownMenuItem
               onSelect={onRemove}
-              className="gap-2 text-xs cursor-pointer text-red-300 focus:bg-[#0D4347] focus:text-red-300"
+              className="gap-2 text-xs cursor-pointer text-red-300 focus:bg-[#0e4547] focus:text-red-300"
             >
               <UserX className="h-3.5 w-3.5" /> Remove from group
             </DropdownMenuItem>

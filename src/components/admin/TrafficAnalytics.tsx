@@ -295,12 +295,12 @@ export function TrafficAnalytics() {
             <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#082428" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#082428" stopOpacity={0.05} />
+                  <stop offset="5%" stopColor="#072a2b" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#072a2b" stopOpacity={0.05} />
                 </linearGradient>
                 <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#E5B95C" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#E5B95C" stopOpacity={0.05} />
+                  <stop offset="5%" stopColor="#5fcfcb" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#5fcfcb" stopOpacity={0.05} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
@@ -308,10 +308,10 @@ export function TrafficAnalytics() {
               <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#082428",
-                  borderColor: "#0D4347",
+                  backgroundColor: "#072a2b",
+                  borderColor: "#0e4547",
                   borderRadius: "12px",
-                  color: "#F7F5F0",
+                  color: "#f3fbfb",
                   fontSize: "12px",
                 }}
               />
@@ -320,7 +320,7 @@ export function TrafficAnalytics() {
                 type="monotone"
                 name="Active Doctors (DAU)"
                 dataKey="activeUsers"
-                stroke="#082428"
+                stroke="#072a2b"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorUsers)"
@@ -329,7 +329,7 @@ export function TrafficAnalytics() {
                 type="monotone"
                 name="Commercial Leads & Checkout"
                 dataKey="marketingLeads"
-                stroke="#E5B95C"
+                stroke="#5fcfcb"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorLeads)"
@@ -447,9 +447,9 @@ export function TrafficAnalytics() {
         </span>
         <Button
           onClick={handleExportExcel}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Traffic Excel Sheet (.xlsx)
         </Button>
       </div>

@@ -48,14 +48,14 @@ export function ApothecaryRack({ sessions }: ApothecaryRackProps) {
         </div>
 
         {/* High-Contrast Segmented Filter Pills */}
-        <div className="flex items-center gap-1 bg-[#013c44] p-1 rounded-lg border border-[#0D4347] text-xs">
+        <div className="flex items-center gap-1 bg-[#0b3a3c] p-1 rounded-lg border border-[#0e4547] text-xs">
           <button
             type="button"
             className={cn(
               "h-7 px-3 text-xs font-semibold rounded-md transition-all",
               filter === "all"
-                ? "bg-[#E5B95C] text-[#082428] font-bold shadow-sm"
-                : "bg-transparent text-[#F7F5F0]/80 hover:text-[#F7F5F0] hover:bg-[#0D4347]/80"
+                ? "bg-[#5fcfcb] text-[#072a2b] font-bold shadow-sm"
+                : "bg-transparent text-[#f3fbfb]/80 hover:text-[#f3fbfb] hover:bg-[#0e4547]/80"
             )}
             onClick={() => setFilter("all")}
           >
@@ -66,8 +66,8 @@ export function ApothecaryRack({ sessions }: ApothecaryRackProps) {
             className={cn(
               "h-7 px-3 text-xs font-semibold rounded-md transition-all",
               filter === "completed"
-                ? "bg-[#E5B95C] text-[#082428] font-bold shadow-sm"
-                : "bg-transparent text-[#F7F5F0]/80 hover:text-[#F7F5F0] hover:bg-[#0D4347]/80"
+                ? "bg-[#5fcfcb] text-[#072a2b] font-bold shadow-sm"
+                : "bg-transparent text-[#f3fbfb]/80 hover:text-[#f3fbfb] hover:bg-[#0e4547]/80"
             )}
             onClick={() => setFilter("completed")}
           >

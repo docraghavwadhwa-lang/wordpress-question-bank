@@ -37,7 +37,7 @@ export const APOTHECARY_TIERS: FlaskTier[] = [
     rarity: "uncommon",
     colorName: "Teal Emerald",
     glowColor: "rgba(13, 92, 99, 0.5)",
-    liquidColor: "#0D5C63",
+    liquidColor: "#127a7c",
     liquidAccent: "#2DD4BF",
     description: "Classic conical distillation flask for deep 30m+ subject mastery.",
   },

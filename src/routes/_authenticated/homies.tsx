@@ -51,30 +51,30 @@ function HomiesRouteComponent() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#082428] text-[#F7F5F0] flex flex-col pb-28">
+    <div className="min-h-screen bg-[#072a2b] text-[#f3fbfb] flex flex-col pb-28">
       <AppHeader />
 
       <main className="mx-auto max-w-4xl w-full px-4 py-5 sm:py-8 space-y-6 flex-1">
         {/* Navigation Tabs Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0D4347] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0e4547] pb-4">
           <div>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#E5B95C] tracking-tight">
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#5fcfcb] tracking-tight">
               Homies & Study Together
             </h1>
-            <p className="text-xs text-[#F7F5F0]/70 mt-1">
+            <p className="text-xs text-[#f3fbfb]/70 mt-1">
               Live accountability, peer study rooms, and medical college leaderboards.
             </p>
           </div>
 
           {/* Segmented Filter Control - 3 Equal Width Tabs (Homies -> Study Rooms -> Leaderboards) */}
-          <div className="grid grid-cols-3 w-full sm:w-96 gap-1 p-1 rounded-xl bg-[#0D4347]/50 border border-[#0D4347]">
+          <div className="grid grid-cols-3 w-full sm:w-96 gap-1 p-1 rounded-xl bg-[#0e4547]/50 border border-[#0e4547]">
             <button
               type="button"
               onClick={() => setActiveTab("homies")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "homies"
-                  ? "bg-[#E5B95C] text-[#082428] shadow-sm font-bold"
-                  : "text-[#F7F5F0]/70 hover:text-[#F7F5F0] hover:bg-[#0D4347]"
+                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
+                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -86,8 +86,8 @@ function HomiesRouteComponent() {
               onClick={() => setActiveTab("rooms")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "rooms"
-                  ? "bg-[#E5B95C] text-[#082428] shadow-sm font-bold"
-                  : "text-[#F7F5F0]/70 hover:text-[#F7F5F0] hover:bg-[#0D4347]"
+                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
+                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
               }`}
             >
               <Flame className="h-3.5 w-3.5" />
@@ -99,8 +99,8 @@ function HomiesRouteComponent() {
               onClick={() => setActiveTab("leaderboard")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "leaderboard"
-                  ? "bg-[#E5B95C] text-[#082428] shadow-sm font-bold"
-                  : "text-[#F7F5F0]/70 hover:text-[#F7F5F0] hover:bg-[#0D4347]"
+                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
+                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
               }`}
             >
               <Trophy className="h-3.5 w-3.5" />

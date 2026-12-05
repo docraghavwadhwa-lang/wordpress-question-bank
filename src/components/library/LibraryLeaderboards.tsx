@@ -85,7 +85,7 @@ export function LibraryLeaderboards({ currentUserId, currentUserProfile }: Libra
             className={cn(
               "h-7 text-xs px-3 rounded-md font-semibold inline-flex items-center transition-all border",
               filter === "global"
-                ? "bg-[#E5B95C] text-[#082428] border-[#E5B95C] font-bold shadow-sm"
+                ? "bg-[#5fcfcb] text-[#072a2b] border-[#5fcfcb] font-bold shadow-sm"
                 : "bg-card text-foreground/85 border-border hover:text-foreground hover:bg-muted"
             )}
             onClick={() => setFilter("global")}
@@ -100,7 +100,7 @@ export function LibraryLeaderboards({ currentUserId, currentUserProfile }: Libra
             className={cn(
               "h-7 text-xs px-3 rounded-md font-semibold inline-flex items-center transition-all border",
               filter === "college"
-                ? "bg-[#E5B95C] text-[#082428] border-[#E5B95C] font-bold shadow-sm"
+                ? "bg-[#5fcfcb] text-[#072a2b] border-[#5fcfcb] font-bold shadow-sm"
                 : "bg-card text-foreground/85 border-border hover:text-foreground hover:bg-muted disabled:opacity-40"
             )}
             onClick={() => setFilter("college")}
@@ -115,7 +115,7 @@ export function LibraryLeaderboards({ currentUserId, currentUserProfile }: Libra
             className={cn(
               "h-7 text-xs px-3 rounded-md font-semibold inline-flex items-center transition-all border",
               filter === "year"
-                ? "bg-[#E5B95C] text-[#082428] border-[#E5B95C] font-bold shadow-sm"
+                ? "bg-[#5fcfcb] text-[#072a2b] border-[#5fcfcb] font-bold shadow-sm"
                 : "bg-card text-foreground/85 border-border hover:text-foreground hover:bg-muted disabled:opacity-40"
             )}
             onClick={() => setFilter("year")}
@@ -128,7 +128,7 @@ export function LibraryLeaderboards({ currentUserId, currentUserProfile }: Libra
             className={cn(
               "h-7 text-xs px-3 rounded-md font-semibold inline-flex items-center transition-all border",
               filter === "buddies"
-                ? "bg-[#E5B95C] text-[#082428] border-[#E5B95C] font-bold shadow-sm"
+                ? "bg-[#5fcfcb] text-[#072a2b] border-[#5fcfcb] font-bold shadow-sm"
                 : "bg-card text-foreground/85 border-border hover:text-foreground hover:bg-muted"
             )}
             onClick={() => setFilter("buddies")}

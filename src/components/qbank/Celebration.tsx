@@ -8,7 +8,7 @@ import { milestoneMessage } from "@/lib/streak";
 export function Celebration({ days, stats, onClose }: { days: number | null; stats: { label: string; value: string }[]; onClose: () => void }) {
   useEffect(() => {
     if (!days) return;
-    const colors = ["#1f4a3a", "#c8693f", "#e8c66a", "#6fa58b"];
+    const colors = ["#178C8E", "#ffffff", "#5fcfcb", "#0e4547"];
     const end = Date.now() + 1800;
     confetti({ particleCount: 140, spread: 90, origin: { y: 0.45 }, colors, zIndex: 9999 });
     const id = setInterval(() => {

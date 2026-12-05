@@ -89,22 +89,22 @@ export function ScannableAnswerContent({ text }: { text: string }) {
     const body = tableRows.slice(1).filter((r) => !r.every((c) => /^[-:| ]+$/.test(c)));
 
     elements.push(
-      <div key={key} className="my-3 overflow-x-auto rounded-lg border border-[#43a9af]/30 bg-[#013c44]/5 dark:bg-[#013c44]/30">
-        <table className="min-w-full divide-y divide-[#43a9af]/20 text-xs text-left">
-          <thead className="bg-[#4ba09f]/15 font-semibold text-primary">
+      <div key={key} className="my-3 overflow-x-auto rounded-lg border border-[#2aa3a4]/30 bg-[#0b3a3c]/5 dark:bg-[#0b3a3c]/30">
+        <table className="min-w-full divide-y divide-[#2aa3a4]/20 text-xs text-left">
+          <thead className="bg-[#2aa3a4]/15 font-semibold text-primary">
             <tr>
               {(header ?? []).map((col, idx) => (
-                <th key={idx} className="px-3 py-2 border-r border-[#43a9af]/20 last:border-0">
+                <th key={idx} className="px-3 py-2 border-r border-[#2aa3a4]/20 last:border-0">
                   {col.trim()}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#43a9af]/10 text-foreground/90 font-sans">
+          <tbody className="divide-y divide-[#2aa3a4]/10 text-foreground/90 font-sans">
             {body.map((row, rIdx) => (
-              <tr key={rIdx} className="hover:bg-[#43a9af]/5">
+              <tr key={rIdx} className="hover:bg-[#2aa3a4]/5">
                 {row.map((cell, cIdx) => (
-                  <td key={cIdx} className="px-3 py-2 border-r border-[#43a9af]/10 last:border-0">
+                  <td key={cIdx} className="px-3 py-2 border-r border-[#2aa3a4]/10 last:border-0">
                     {renderInlineFormatting(cell.trim())}
                   </td>
                 ))}
@@ -139,9 +139,9 @@ export function ScannableAnswerContent({ text }: { text: string }) {
       elements.push(
         <h3
           key={`h3-${i}`}
-          className="text-sm font-bold text-primary mt-3.5 mb-1.5 flex items-center gap-1.5 border-b border-[#43a9af]/20 pb-1"
+          className="text-sm font-bold text-primary mt-3.5 mb-1.5 flex items-center gap-1.5 border-b border-[#2aa3a4]/20 pb-1"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4ba09f]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2aa3a4]" />
           {renderInlineFormatting(line.replace(/^###\s+/, ""))}
         </h3>
       );
@@ -339,7 +339,7 @@ export function ElixirAI() {
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 sm:pb-24">
       {/* Top Workspace Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#43a9af]/20 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[#2aa3a4]/20 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
@@ -350,8 +350,8 @@ export function ElixirAI() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] shadow-xs">
-                <Sparkles className="h-4 w-4 text-[#082428]" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] shadow-xs">
+                <Sparkles className="h-4 w-4 text-[#072a2b]" />
               </div>
               <div>
                 <h1 className="text-base font-bold text-primary leading-none">
@@ -384,10 +384,10 @@ export function ElixirAI() {
       {/* Main Workspace Body */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-4 sm:px-6 space-y-4">
         {/* Subject Filter Ribbon */}
-        <div className="rounded-2xl border border-[#43a9af]/30 bg-card/60 p-3 shadow-xs">
+        <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card/60 p-3 shadow-xs">
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-[#4ba09f]" /> Focus Subject:
+              <Filter className="h-3.5 w-3.5 text-[#2aa3a4]" /> Focus Subject:
             </span>
             <span className="text-[11px] font-medium text-primary">
               {selectedSubject}
@@ -402,8 +402,8 @@ export function ElixirAI() {
                 className={cn(
                   "px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer",
                   selectedSubject === subj
-                    ? "bg-gradient-to-r from-[#4ba09f] to-[#43a9af] text-[#082428] font-bold shadow-xs"
-                    : "bg-[#013c44]/10 dark:bg-[#0D4347]/40 text-muted-foreground hover:text-foreground hover:bg-[#43a9af]/20 border border-[#43a9af]/20"
+                    ? "bg-gradient-to-r from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] font-bold shadow-xs"
+                    : "bg-[#0b3a3c]/10 dark:bg-[#0e4547]/40 text-muted-foreground hover:text-foreground hover:bg-[#2aa3a4]/20 border border-[#2aa3a4]/20"
                 )}
               >
                 {subj}
@@ -417,8 +417,8 @@ export function ElixirAI() {
           {messages.length === 0 ? (
             /* Empty State Hero */
             <div className="flex flex-col items-center justify-center py-10 sm:py-16 text-center space-y-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#013c44] to-[#082428] dark:from-[#43a9af]/20 dark:to-[#4ba09f]/20 border border-[#43a9af]/40 shadow-md">
-                <Sparkles className="h-8 w-8 text-[#43a9af]" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b3a3c] to-[#072a2b] dark:from-[#2aa3a4]/20 dark:to-[#2aa3a4]/20 border border-[#2aa3a4]/40 shadow-md">
+                <Sparkles className="h-8 w-8 text-[#2aa3a4]" />
               </div>
               <div className="max-w-md space-y-1.5">
                 <h2 className="text-2xl font-bold text-primary tracking-tight">
@@ -432,7 +432,7 @@ export function ElixirAI() {
               {/* Suggested Questions */}
               <div className="w-full max-w-lg pt-4 space-y-2 text-left">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 flex items-center gap-1.5">
-                  <HelpCircle className="h-3.5 w-3.5 text-[#4ba09f]" /> Suggested Queries:
+                  <HelpCircle className="h-3.5 w-3.5 text-[#2aa3a4]" /> Suggested Queries:
                 </p>
                 <div className="grid gap-2">
                   {SUGGESTED_DOUBTS.map((doubt) => (
@@ -440,10 +440,10 @@ export function ElixirAI() {
                       key={doubt}
                       type="button"
                       onClick={() => handleAsk(undefined, doubt)}
-                      className="w-full text-left p-3 rounded-xl border border-border/80 bg-card hover:border-[#43a9af] hover:bg-secondary/40 text-xs text-foreground font-medium transition-all shadow-xs flex items-center justify-between group cursor-pointer"
+                      className="w-full text-left p-3 rounded-xl border border-border/80 bg-card hover:border-[#2aa3a4] hover:bg-secondary/40 text-xs text-foreground font-medium transition-all shadow-xs flex items-center justify-between group cursor-pointer"
                     >
                       <span className="line-clamp-1">{doubt}</span>
-                      <Sparkles className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#43a9af] shrink-0 ml-2 transition-colors" />
+                      <Sparkles className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#2aa3a4] shrink-0 ml-2 transition-colors" />
                     </button>
                   ))}
                 </div>
@@ -461,16 +461,16 @@ export function ElixirAI() {
                   )}
                 >
                   {msg.role === "user" ? (
-                    <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-xs bg-gradient-to-br from-[#013c44] to-[#082428] text-[#f1fbfd] p-3.5 sm:p-4 shadow-md border border-[#43a9af]/40">
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-xs bg-gradient-to-br from-[#0b3a3c] to-[#072a2b] text-[#f1fbfd] p-3.5 sm:p-4 shadow-md border border-[#2aa3a4]/40">
                       {msg.subject && msg.subject !== "All Subjects" && (
-                        <span className="inline-block px-2 py-0.5 mb-1.5 rounded-full text-[10px] font-semibold bg-[#43a9af]/25 text-[#43a9af] border border-[#43a9af]/30">
+                        <span className="inline-block px-2 py-0.5 mb-1.5 rounded-full text-[10px] font-semibold bg-[#2aa3a4]/25 text-[#2aa3a4] border border-[#2aa3a4]/30">
                           {msg.subject}
                         </span>
                       )}
                       <p className="text-xs sm:text-sm font-medium leading-relaxed whitespace-pre-wrap">
                         {msg.content}
                       </p>
-                      <span className="block text-[10px] text-[#43a9af]/80 mt-1.5 text-right">
+                      <span className="block text-[10px] text-[#2aa3a4]/80 mt-1.5 text-right">
                         {new Date(msg.timestamp).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -478,11 +478,11 @@ export function ElixirAI() {
                       </span>
                     </div>
                   ) : (
-                    <div className="w-full rounded-2xl rounded-tl-xs border border-[#43a9af]/30 bg-card p-4 sm:p-5 shadow-md">
-                      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#43a9af]/20">
+                    <div className="w-full rounded-2xl rounded-tl-xs border border-[#2aa3a4]/30 bg-card p-4 sm:p-5 shadow-md">
+                      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#2aa3a4]/20">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#43a9af]/20 text-[#43a9af]">
-                            <Sparkles className="h-3.5 w-3.5 text-[#4ba09f]" />
+                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#2aa3a4]/20 text-[#2aa3a4]">
+                            <Sparkles className="h-3.5 w-3.5 text-[#2aa3a4]" />
                           </div>
                           <span className="text-xs font-bold text-primary">
                             Elixir AI
@@ -514,14 +514,14 @@ export function ElixirAI() {
               ))}
 
               {loading && (
-                <div className="w-full rounded-2xl border border-[#43a9af]/30 bg-card p-4 shadow-sm flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] animate-pulse">
-                    <Sparkles className="h-4 w-4 text-[#082428]" />
+                <div className="w-full rounded-2xl border border-[#2aa3a4]/30 bg-card p-4 shadow-sm flex items-center gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] animate-pulse">
+                    <Sparkles className="h-4 w-4 text-[#072a2b]" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-primary flex items-center gap-2">
                       Elixir AI is retrieving clinical literature...
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4ba09f]" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2aa3a4]" />
                     </p>
                     <p className="text-[11px] text-muted-foreground">
                       Verifying facts and synthesizing clinical explanation
@@ -537,9 +537,9 @@ export function ElixirAI() {
       </main>
 
       {/* Docked Question Input Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#43a9af]/30 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#2aa3a4]/30 bg-background/95 backdrop-blur-md px-4 py-3 sm:px-6">
         <form onSubmit={handleAsk} className="mx-auto max-w-4xl">
-          <div className="relative flex items-end gap-2 rounded-2xl border border-[#43a9af]/50 bg-card p-2 shadow-lg focus-within:ring-2 focus-within:ring-[#4ba09f]/50 focus-within:border-[#4ba09f] transition-all">
+          <div className="relative flex items-end gap-2 rounded-2xl border border-[#2aa3a4]/50 bg-card p-2 shadow-lg focus-within:ring-2 focus-within:ring-[#2aa3a4]/50 focus-within:border-[#2aa3a4] transition-all">
             <textarea
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
@@ -556,13 +556,13 @@ export function ElixirAI() {
             <button
               type="submit"
               disabled={loading || !inputQuery.trim()}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#4ba09f] to-[#43a9af] text-[#082428] hover:brightness-105 disabled:opacity-40 disabled:pointer-events-none transition-all shadow-xs cursor-pointer shrink-0"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] hover:brightness-105 disabled:opacity-40 disabled:pointer-events-none transition-all shadow-xs cursor-pointer shrink-0"
               title="Send doubt"
             >
               {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#082428]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#072a2b]" />
               ) : (
-                <Send className="h-4 w-4 text-[#082428]" />
+                <Send className="h-4 w-4 text-[#072a2b]" />
               )}
             </button>
           </div>

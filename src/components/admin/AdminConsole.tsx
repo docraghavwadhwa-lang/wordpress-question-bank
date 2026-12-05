@@ -349,23 +349,23 @@ export function AdminConsole() {
 
   // Sidebar Component for WordPress styling
   const SidebarContent = () => (
-    <aside className="flex h-full w-full flex-col bg-[#082428] text-[#F7F5F0]">
+    <aside className="flex h-full w-full flex-col bg-[#072a2b] text-[#f3fbfb]">
       {/* Brand & WordPress style header */}
-      <div className="flex items-center justify-between border-b border-[#0D4347] p-4">
+      <div className="flex items-center justify-between border-b border-[#0e4547] p-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5B95C] text-[#082428] font-bold shadow-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5fcfcb] text-[#072a2b] font-bold shadow-xs">
             E
           </div>
           <div>
-            <h2 className="font-display font-semibold text-sm leading-tight text-[#F7F5F0]">
+            <h2 className="font-display font-semibold text-sm leading-tight text-[#f3fbfb]">
               Elixir Control
             </h2>
-            <p className="text-[10px] text-[#E5B95C] font-mono">v2.4 Admin Suite</p>
+            <p className="text-[10px] text-[#5fcfcb] font-mono">v2.4 Admin Suite</p>
           </div>
         </div>
         <Link
           to="/"
-          className="rounded p-1.5 text-xs text-[#F7F5F0]/70 hover:bg-[#0D4347] hover:text-[#E5B95C] transition-colors"
+          className="rounded p-1.5 text-xs text-[#f3fbfb]/70 hover:bg-[#0e4547] hover:text-[#5fcfcb] transition-colors"
           title="Return to Student App"
         >
           <ExternalLink className="h-4 w-4" />
@@ -376,7 +376,7 @@ export function AdminConsole() {
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {menuGroups.map((group) => (
           <div key={group.title} className="space-y-1">
-            <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#E5B95C]/80">
+            <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#5fcfcb]/80">
               {group.title}
             </p>
             <div className="space-y-0.5 pt-1">
@@ -395,8 +395,8 @@ export function AdminConsole() {
                     className={cn(
                       "group flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all cursor-pointer",
                       active
-                        ? "bg-[#0D4347] text-[#F7F5F0] shadow-xs font-semibold ring-1 ring-[#E5B95C]/40"
-                        : "text-[#F7F5F0]/80 hover:bg-[#0D4347]/50 hover:text-[#F7F5F0]"
+                        ? "bg-[#0e4547] text-[#f3fbfb] shadow-xs font-semibold ring-1 ring-[#5fcfcb]/40"
+                        : "text-[#f3fbfb]/80 hover:bg-[#0e4547]/50 hover:text-[#f3fbfb]"
                     )}
                   >
                     <div className="flex items-center gap-2.5 truncate">
@@ -409,13 +409,13 @@ export function AdminConsole() {
                       <item.icon
                         className={cn(
                           "h-4 w-4 shrink-0 transition-colors",
-                          active ? "text-[#E5B95C]" : "text-[#F7F5F0]/60 group-hover:text-[#F7F5F0]"
+                          active ? "text-[#5fcfcb]" : "text-[#f3fbfb]/60 group-hover:text-[#f3fbfb]"
                         )}
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
 
-                    {active && <ChevronRight className="h-3.5 w-3.5 text-[#E5B95C] shrink-0" />}
+                    {active && <ChevronRight className="h-3.5 w-3.5 text-[#5fcfcb] shrink-0" />}
                   </button>
                 );
               })}
@@ -425,14 +425,14 @@ export function AdminConsole() {
       </div>
 
       {/* Quick Footer */}
-      <div className="border-t border-[#0D4347] p-3 text-[11px] text-[#F7F5F0]/60 flex items-center justify-between">
+      <div className="border-t border-[#0e4547] p-3 text-[11px] text-[#f3fbfb]/60 flex items-center justify-between">
         <span className="flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Admin Secured
         </span>
         <button
           type="button"
           onClick={() => void qc.invalidateQueries()}
-          className="hover:text-[#E5B95C] transition-colors"
+          className="hover:text-[#5fcfcb] transition-colors"
           title="Refresh database records"
         >
           <RefreshCw className="h-3.5 w-3.5" />
@@ -444,31 +444,31 @@ export function AdminConsole() {
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {/* Desktop WordPress Sidebar */}
-      <div className="hidden md:block w-64 shrink-0 border-r border-[#0D4347] bg-[#082428] sticky top-0 h-screen">
+      <div className="hidden md:block w-64 shrink-0 border-r border-[#0e4547] bg-[#072a2b] sticky top-0 h-screen">
         <SidebarContent />
       </div>
 
       {/* Mobile Header with Hamburger Trigger */}
-      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b bg-[#082428] px-4 py-3 text-[#F7F5F0]">
+      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b bg-[#072a2b] px-4 py-3 text-[#f3fbfb]">
         <div className="flex items-center gap-2.5">
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-[#F7F5F0] hover:bg-[#0D4347] h-8 w-8"
+                className="text-[#f3fbfb] hover:bg-[#0e4547] h-8 w-8"
               >
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-72 bg-[#082428] border-r border-[#0D4347]">
+            <SheetContent side="left" className="p-0 w-72 bg-[#072a2b] border-r border-[#0e4547]">
               <SidebarContent />
             </SheetContent>
           </Sheet>
           <span className="font-display font-semibold text-sm">Control Centre</span>
         </div>
 
-        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#0D4347] text-[#E5B95C]">
+        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#0e4547] text-[#5fcfcb]">
           {currentItemLabel}
         </span>
       </div>
@@ -867,9 +867,9 @@ function Students({
         <Button
           onClick={handleExport}
           disabled={!students.length}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Excel Spreadsheet (.xlsx)
         </Button>
       </div>
@@ -1278,9 +1278,9 @@ function Payments({
         <Button
           onClick={handleExport}
           disabled={!rows.data?.length}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Payments Excel (.xlsx)
         </Button>
       </div>
@@ -1430,9 +1430,9 @@ function Access({
         <Button
           onClick={handleExport}
           disabled={!rows.data?.length}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Subscriptions Excel (.xlsx)
         </Button>
       </div>
@@ -2343,9 +2343,9 @@ function Audit() {
         <Button
           onClick={handleExport}
           disabled={!rows.data?.length}
-          className="gap-2 bg-[#082428] text-[#F7F5F0] hover:bg-[#0D4347] font-semibold"
+          className="gap-2 bg-[#072a2b] text-[#f3fbfb] hover:bg-[#0e4547] font-semibold"
         >
-          <Download className="h-4 w-4 text-[#E5B95C]" />
+          <Download className="h-4 w-4 text-[#5fcfcb]" />
           Download Audit Excel (.xlsx)
         </Button>
       </div>

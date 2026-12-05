@@ -192,7 +192,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
           {/* Quick-Fill Presets */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-[#E5B95C]" /> Quick Presets:
+              <Sparkles className="h-3 w-3 text-[#5fcfcb]" /> Quick Presets:
             </span>
             <Button
               type="button"

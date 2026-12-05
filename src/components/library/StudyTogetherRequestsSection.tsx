@@ -64,13 +64,13 @@ export function StudyTogetherRequestsSection({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E5B95C]/40 bg-[#082428] p-4 sm:p-5 shadow-xl space-y-3">
-      <div className="flex items-center justify-between border-b border-[#0D4347] pb-2.5">
-        <h3 className="font-display font-bold text-sm sm:text-base text-[#E5B95C] flex items-center gap-2">
-          <Sparkles className="h-4.5 w-4.5 text-[#E5B95C]" />
+    <div className="rounded-2xl border border-[#5fcfcb]/40 bg-[#072a2b] p-4 sm:p-5 shadow-xl space-y-3">
+      <div className="flex items-center justify-between border-b border-[#0e4547] pb-2.5">
+        <h3 className="font-display font-bold text-sm sm:text-base text-[#5fcfcb] flex items-center gap-2">
+          <Sparkles className="h-4.5 w-4.5 text-[#5fcfcb]" />
           Study Together Requests ({invites.length})
         </h3>
-        <span className="text-[11px] text-[#F7F5F0]/60">
+        <span className="text-[11px] text-[#f3fbfb]/60">
           Incoming Room Invites
         </span>
       </div>
@@ -83,17 +83,17 @@ export function StudyTogetherRequestsSection({
           return (
             <div
               key={inv.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#0D4347]/40 border border-[#0D4347] p-3.5 hover:bg-[#0D4347]/60 transition-colors"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#0e4547]/40 border border-[#0e4547] p-3.5 hover:bg-[#0e4547]/60 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <UserAvatar src={inviter?.avatar_url} name={senderName} size={38} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-xs text-[#F7F5F0]">
-                    <span className="text-[#E5B95C]">{senderName}</span> invited you to study together in{" "}
+                  <p className="font-semibold text-xs text-[#f3fbfb]">
+                    <span className="text-[#5fcfcb]">{senderName}</span> invited you to study together in{" "}
                     <strong className="text-white">"{inv.group_name}"</strong>
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#F7F5F0]/60">
-                    <span className="font-mono text-[#E5B95C]">Code: {inv.group_code}</span>
+                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-[#f3fbfb]/60">
+                    <span className="font-mono text-[#5fcfcb]">Code: {inv.group_code}</span>
                     {inviter?.college && (
                       <>
                         <span>•</span>
@@ -109,7 +109,7 @@ export function StudyTogetherRequestsSection({
                   size="sm"
                   disabled={respondMutation.isPending}
                   onClick={() => respondMutation.mutate({ invite: inv, action: "accepted" })}
-                  className="h-7 px-3 text-xs bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-sm gap-1"
+                  className="h-7 px-3 text-xs bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 shadow-sm gap-1"
                 >
                   <Check className="h-3.5 w-3.5" /> Accept & Join
                 </Button>
@@ -118,7 +118,7 @@ export function StudyTogetherRequestsSection({
                   variant="ghost"
                   disabled={respondMutation.isPending}
                   onClick={() => respondMutation.mutate({ invite: inv, action: "declined" })}
-                  className="h-7 px-2.5 text-xs text-[#F7F5F0]/60 hover:text-red-400 hover:bg-red-950/20 gap-1"
+                  className="h-7 px-2.5 text-xs text-[#f3fbfb]/60 hover:text-red-400 hover:bg-red-950/20 gap-1"
                 >
                   <X className="h-3.5 w-3.5" /> Decline
                 </Button>

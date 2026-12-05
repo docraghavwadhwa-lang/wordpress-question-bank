@@ -123,7 +123,7 @@ export function StudyTogetherView({
           variant="ghost"
           size="sm"
           onClick={() => setSelectedGroup(null)}
-          className="text-[#F7F5F0]/80 hover:text-[#E5B95C] hover:bg-[#0D4347] gap-1.5"
+          className="text-[#f3fbfb]/80 hover:text-[#5fcfcb] hover:bg-[#0e4547] gap-1.5"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Study Together
         </Button>
@@ -137,12 +137,12 @@ export function StudyTogetherView({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#0D4347] pb-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#0e4547] pb-4">
         <div>
-          <h2 className="font-display font-bold text-xl sm:text-2xl text-[#E5B95C] flex items-center gap-2">
+          <h2 className="font-display font-bold text-xl sm:text-2xl text-[#5fcfcb] flex items-center gap-2">
             <Users className="h-6 w-6" /> Study Together
           </h2>
-          <p className="text-xs text-[#F7F5F0]/70 mt-0.5">
+          <p className="text-xs text-[#f3fbfb]/70 mt-0.5">
             Create real-time study rooms with friends or discover batchmates from your college.
           </p>
         </div>
@@ -151,7 +151,7 @@ export function StudyTogetherView({
           variant="outline"
           size="sm"
           onClick={onBackToTimer}
-          className="h-8 text-xs font-semibold text-[#0D4347] border-[#0D4347]/30 bg-[#F4F1EA] hover:bg-[#E8E2D5] shadow-sm gap-1.5 shrink-0"
+          className="h-8 text-xs font-semibold text-[#0e4547] border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] shadow-sm gap-1.5 shrink-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Timer
         </Button>
@@ -162,38 +162,38 @@ export function StudyTogetherView({
         {/* Create Room Button / Dialog */}
         <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
           <DialogTrigger asChild>
-            <div className="group cursor-pointer rounded-2xl border border-[#0D4347] bg-[#082428]/80 p-5 hover:border-[#E5B95C]/60 transition-all hover:shadow-lg">
+            <div className="group cursor-pointer rounded-2xl border border-[#0e4547] bg-[#072a2b]/80 p-5 hover:border-[#5fcfcb]/60 transition-all hover:shadow-lg">
               <div className="flex items-center justify-between">
-                <div className="h-10 w-10 rounded-xl bg-[#E5B95C]/20 border border-[#E5B95C]/30 flex items-center justify-center text-[#E5B95C]">
+                <div className="h-10 w-10 rounded-xl bg-[#5fcfcb]/20 border border-[#5fcfcb]/30 flex items-center justify-center text-[#5fcfcb]">
                   <Plus className="h-5 w-5" />
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#F7F5F0]/40 group-hover:text-[#E5B95C] transition-colors" />
+                <ArrowRight className="h-4 w-4 text-[#f3fbfb]/40 group-hover:text-[#5fcfcb] transition-colors" />
               </div>
-              <h3 className="mt-3 font-display font-bold text-base text-[#F7F5F0]">Create a Study Room</h3>
-              <p className="text-xs text-[#F7F5F0]/65 mt-1 leading-relaxed">
+              <h3 className="mt-3 font-display font-bold text-base text-[#f3fbfb]">Create a Study Room</h3>
+              <p className="text-xs text-[#f3fbfb]/65 mt-1 leading-relaxed">
                 Generate a shareable 6-character room code to study together with friends in real time.
               </p>
             </div>
           </DialogTrigger>
-          <DialogContent className="max-w-md bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl">
-            <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
-              <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+          <DialogContent className="max-w-md bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+            <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
+              <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
                 <Users className="h-5 w-5" /> Create Study Room
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div>
-                <Label className="text-xs font-semibold text-[#F7F5F0]">Room Name</Label>
+                <Label className="text-xs font-semibold text-[#f3fbfb]">Room Name</Label>
                 <Input
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
                   placeholder="e.g. AIIMS Batch 2021 or Surgery PYQ Squad"
-                  className="mt-1 h-9 text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0]"
+                  className="mt-1 h-9 text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb]"
                   maxLength={50}
                 />
               </div>
               <div>
-                <Label className="text-xs font-semibold text-[#F7F5F0]">Member Daily Goal (Hours/Day)</Label>
+                <Label className="text-xs font-semibold text-[#f3fbfb]">Member Daily Goal (Hours/Day)</Label>
                 <div className="flex gap-2 mt-1.5">
                   {[2, 3, 4, 6].map((h) => (
                     <Button
@@ -204,8 +204,8 @@ export function StudyTogetherView({
                       onClick={() => setNewGroupGoalHours(h)}
                       className={`h-7 text-xs flex-1 font-semibold ${
                         newGroupGoalHours === h
-                          ? "bg-[#E5B95C] text-[#082428] font-bold shadow-sm"
-                          : "bg-[#0D4347] text-[#F4F1EA] border border-[#4BA09F]/30 hover:bg-[#165E63]"
+                          ? "bg-[#5fcfcb] text-[#072a2b] font-bold shadow-sm"
+                          : "bg-[#0e4547] text-[#eaf6f6] border border-[#2aa3a4]/30 hover:bg-[#127a7c]"
                       }`}
                     >
                       {h}h
@@ -216,7 +216,7 @@ export function StudyTogetherView({
               <Button
                 onClick={() => createMutation.mutate()}
                 disabled={createMutation.isPending || !newGroupName.trim()}
-                className="w-full mt-3 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-lg"
+                className="w-full mt-3 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 shadow-lg"
               >
                 Create Room & Get Code
               </Button>
@@ -227,40 +227,40 @@ export function StudyTogetherView({
         {/* Join Room Button / Dialog */}
         <Dialog open={joinModalOpen} onOpenChange={setJoinModalOpen}>
           <DialogTrigger asChild>
-            <div className="group cursor-pointer rounded-2xl border border-[#0D4347] bg-[#082428]/80 p-5 hover:border-[#4BA09F]/60 transition-all hover:shadow-lg">
+            <div className="group cursor-pointer rounded-2xl border border-[#0e4547] bg-[#072a2b]/80 p-5 hover:border-[#2aa3a4]/60 transition-all hover:shadow-lg">
               <div className="flex items-center justify-between">
-                <div className="h-10 w-10 rounded-xl bg-[#4BA09F]/20 border border-[#4BA09F]/30 flex items-center justify-center text-[#4BA09F]">
+                <div className="h-10 w-10 rounded-xl bg-[#2aa3a4]/20 border border-[#2aa3a4]/30 flex items-center justify-center text-[#2aa3a4]">
                   <KeyRound className="h-5 w-5" />
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#F7F5F0]/40 group-hover:text-[#4BA09F] transition-colors" />
+                <ArrowRight className="h-4 w-4 text-[#f3fbfb]/40 group-hover:text-[#2aa3a4] transition-colors" />
               </div>
-              <h3 className="mt-3 font-display font-bold text-base text-[#F7F5F0]">Join a Room with Code</h3>
-              <p className="text-xs text-[#F7F5F0]/65 mt-1 leading-relaxed">
+              <h3 className="mt-3 font-display font-bold text-base text-[#f3fbfb]">Join a Room with Code</h3>
+              <p className="text-xs text-[#f3fbfb]/65 mt-1 leading-relaxed">
                 Enter an invite code provided by a friend or homie to join their room.
               </p>
             </div>
           </DialogTrigger>
-          <DialogContent className="max-w-sm bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl">
-            <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
-              <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+          <DialogContent className="max-w-sm bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+            <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
+              <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
                 <KeyRound className="h-5 w-5" /> Join Study Room
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div>
-                <Label className="text-xs font-semibold text-[#F7F5F0]">6-Character Room Code</Label>
+                <Label className="text-xs font-semibold text-[#f3fbfb]">6-Character Room Code</Label>
                 <Input
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="e.g. 8K2M9P"
-                  className="mt-1 font-mono text-center tracking-widest text-base uppercase bg-[#0D4347]/60 border-[#0D4347] text-[#E5B95C]"
+                  className="mt-1 font-mono text-center tracking-widest text-base uppercase bg-[#0e4547]/60 border-[#0e4547] text-[#5fcfcb]"
                   maxLength={10}
                 />
               </div>
               <Button
                 onClick={() => joinMutation.mutate()}
                 disabled={joinMutation.isPending || !joinCode.trim()}
-                className="w-full bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-lg"
+                className="w-full bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 shadow-lg"
               >
                 Join Room
               </Button>
@@ -280,27 +280,27 @@ export function StudyTogetherView({
       {/* Active User Study Rooms Grid */}
       {(groupsQuery.data ?? []).length > 0 && (
         <div className="space-y-3">
-          <h3 className="font-display font-semibold text-xs text-[#F4F1EA]/90 uppercase tracking-wider flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#E5B95C]" /> Your Active Rooms ({(groupsQuery.data ?? []).length})
+          <h3 className="font-display font-semibold text-xs text-[#eaf6f6]/90 uppercase tracking-wider flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5 text-[#5fcfcb]" /> Your Active Rooms ({(groupsQuery.data ?? []).length})
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(groupsQuery.data ?? []).map((grp) => (
               <div
                 key={grp.id}
                 onClick={() => setSelectedGroup(grp)}
-                className="cursor-pointer rounded-xl border border-[#0D4347] bg-[#082428]/90 p-4 hover:border-[#E5B95C]/60 transition-all flex items-center justify-between gap-3 shadow-md"
+                className="cursor-pointer rounded-xl border border-[#0e4547] bg-[#072a2b]/90 p-4 hover:border-[#5fcfcb]/60 transition-all flex items-center justify-between gap-3 shadow-md"
               >
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-display font-bold text-sm text-[#F7F5F0] truncate">{grp.name}</h4>
-                  <div className="flex items-center gap-2 mt-1 text-[11px] text-[#F7F5F0]/65">
+                  <h4 className="font-display font-bold text-sm text-[#f3fbfb] truncate">{grp.name}</h4>
+                  <div className="flex items-center gap-2 mt-1 text-[11px] text-[#f3fbfb]/65">
                     <span>Study room</span>
                     <span>•</span>
-                    <span className="font-mono text-[#E5B95C]">Code: {grp.invite_code}</span>
+                    <span className="font-mono text-[#5fcfcb]">Code: {grp.invite_code}</span>
                   </div>
                 </div>
                 <Button
                   size="sm"
-                  className="h-7 px-2.5 text-xs font-semibold text-[#0D4347] border border-[#0D4347]/30 bg-[#F4F1EA] hover:bg-[#E8E2D5] shadow-sm shrink-0"
+                  className="h-7 px-2.5 text-xs font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] shadow-sm shrink-0"
                 >
                   Enter Room
                 </Button>

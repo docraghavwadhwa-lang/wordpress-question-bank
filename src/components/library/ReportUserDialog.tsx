@@ -71,30 +71,30 @@ export function ReportUserDialog({
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl">
-        <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
-          <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+      <DialogContent className="max-w-md bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+        <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
+          <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
             <Flag className="h-5 w-5" /> Report {target?.name}
           </DialogTitle>
-          <DialogDescription className="text-xs text-[#F7F5F0]/60">
+          <DialogDescription className="text-xs text-[#f3fbfb]/60">
             Reports are private. {target?.name} won't know who reported them.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {target?.messageText && (
-            <div className="rounded-xl bg-[#0D4347]/40 border border-[#0D4347] px-3 py-2">
-              <p className="text-[10px] uppercase tracking-wider font-bold text-[#F7F5F0]/50 mb-1">
+            <div className="rounded-xl bg-[#0e4547]/40 border border-[#0e4547] px-3 py-2">
+              <p className="text-[10px] uppercase tracking-wider font-bold text-[#f3fbfb]/50 mb-1">
                 Reported message
               </p>
-              <p className="text-xs text-[#F7F5F0] break-words line-clamp-3">
+              <p className="text-xs text-[#f3fbfb] break-words line-clamp-3">
                 {target.messageText}
               </p>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#F7F5F0]">What's the problem?</p>
+            <p className="text-xs font-semibold text-[#f3fbfb]">What's the problem?</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {USER_REPORT_REASONS.map((r) => (
                 <button
@@ -104,8 +104,8 @@ export function ReportUserDialog({
                   className={cn(
                     "h-9 rounded-lg border px-3 text-left text-xs font-medium transition-colors",
                     reason === r
-                      ? "border-[#E5B95C] bg-[#E5B95C]/15 text-[#E5B95C]"
-                      : "border-[#0D4347] bg-[#0D4347]/40 text-[#F7F5F0]/85 hover:border-[#E5B95C]/50",
+                      ? "border-[#5fcfcb] bg-[#5fcfcb]/15 text-[#5fcfcb]"
+                      : "border-[#0e4547] bg-[#0e4547]/40 text-[#f3fbfb]/85 hover:border-[#5fcfcb]/50",
                   )}
                 >
                   {r}
@@ -120,19 +120,19 @@ export function ReportUserDialog({
             placeholder="Add details (optional)"
             rows={2}
             maxLength={1000}
-            className="text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0] placeholder:text-[#F7F5F0]/40"
+            className="text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb] placeholder:text-[#f3fbfb]/40"
           />
 
           {!isBlocked && (
-            <label className="flex items-center gap-2.5 rounded-xl bg-[#0D4347]/40 border border-[#0D4347] px-3 py-2.5 cursor-pointer">
+            <label className="flex items-center gap-2.5 rounded-xl bg-[#0e4547]/40 border border-[#0e4547] px-3 py-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={alsoBlock}
                 onChange={(e) => setAlsoBlock(e.target.checked)}
-                className="h-4 w-4 accent-[#E5B95C] cursor-pointer"
+                className="h-4 w-4 accent-[#5fcfcb] cursor-pointer"
               />
-              <Ban className="h-3.5 w-3.5 text-[#F7F5F0]/60" />
-              <span className="text-xs text-[#F7F5F0]/85">Also block {target?.name}</span>
+              <Ban className="h-3.5 w-3.5 text-[#f3fbfb]/60" />
+              <span className="text-xs text-[#f3fbfb]/85">Also block {target?.name}</span>
             </label>
           )}
 
@@ -141,7 +141,7 @@ export function ReportUserDialog({
               type="button"
               variant="outline"
               onClick={onClose}
-              className="h-9 flex-1 text-xs font-semibold text-[#F7F5F0] bg-transparent border-[#0D4347] hover:bg-[#0D4347] hover:text-[#F7F5F0]"
+              className="h-9 flex-1 text-xs font-semibold text-[#f3fbfb] bg-transparent border-[#0e4547] hover:bg-[#0e4547] hover:text-[#f3fbfb]"
             >
               Cancel
             </Button>
@@ -149,7 +149,7 @@ export function ReportUserDialog({
               type="button"
               onClick={submit}
               disabled={!reason || submitting}
-              className="h-9 flex-1 text-xs font-bold bg-[#E5B95C] text-[#082428] hover:bg-[#E5B95C]/90"
+              className="h-9 flex-1 text-xs font-bold bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90"
             >
               {submitting ? "Sending..." : "Send report"}
             </Button>

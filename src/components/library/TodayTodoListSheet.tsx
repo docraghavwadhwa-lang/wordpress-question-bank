@@ -141,13 +141,13 @@ export function TodayTodoListSheet({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md bg-[#082428] border border-[#0D4347] text-[#F7F5F0] p-6 shadow-2xl rounded-2xl max-h-[85vh] flex flex-col">
-        <DialogHeader className="text-left pb-3 border-b border-[#0D4347]">
+      <DialogContent className="max-w-md bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl rounded-2xl max-h-[85vh] flex flex-col">
+        <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-[#E5B95C] font-display text-lg flex items-center gap-2">
+            <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
               <ListTodo className="h-5 w-5" /> Today's To Do List
             </DialogTitle>
-            <span className="text-xs text-[#F7F5F0]/70 font-mono">
+            <span className="text-xs text-[#f3fbfb]/70 font-mono">
               {doneToday} / {todayTodos.length} done
             </span>
           </div>
@@ -158,13 +158,13 @@ export function TodayTodoListSheet({
             value={newTodoText}
             onChange={(e) => setNewTodoText(e.target.value)}
             placeholder="Add a task (e.g. Revise General Pathology PYQs)..."
-            className="h-9 text-xs bg-[#0D4347]/60 border-[#0D4347] text-[#F7F5F0] placeholder:text-[#F7F5F0]/40"
+            className="h-9 text-xs bg-[#0e4547]/60 border-[#0e4547] text-[#f3fbfb] placeholder:text-[#f3fbfb]/40"
           />
           <Button
             type="submit"
             size="sm"
             disabled={!newTodoText.trim()}
-            className="h-9 px-3 bg-[#E5B95C] text-[#082428] font-bold hover:bg-[#E5B95C]/90 shadow-sm"
+            className="h-9 px-3 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90 shadow-sm"
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -172,17 +172,17 @@ export function TodayTodoListSheet({
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]">
           {loading && todos.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#F7F5F0]/60">Loading tasks...</div>
+            <div className="py-8 text-center text-xs text-[#f3fbfb]/60">Loading tasks...</div>
           ) : todayTodos.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#F7F5F0]/50 space-y-1">
+            <div className="py-8 text-center text-xs text-[#f3fbfb]/50 space-y-1">
               <p>No tasks planned for today yet.</p>
-              <p className="text-[11px] text-[#F7F5F0]/40">Add your core medical revision items above.</p>
+              <p className="text-[11px] text-[#f3fbfb]/40">Add your core medical revision items above.</p>
             </div>
           ) : (
             todayTodos.map((todo, idx) => (
               <div
                 key={todo.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#0D4347]/40 border border-[#0D4347] p-2.5 text-xs hover:bg-[#0D4347]/60 transition-colors"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#0e4547]/40 border border-[#0e4547] p-2.5 text-xs hover:bg-[#0e4547]/60 transition-colors"
               >
                 <button
                   type="button"
@@ -192,11 +192,11 @@ export function TodayTodoListSheet({
                   {todo.completed ? (
                     <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
                   ) : (
-                    <Circle className="h-4 w-4 text-[#F7F5F0]/40 shrink-0" />
+                    <Circle className="h-4 w-4 text-[#f3fbfb]/40 shrink-0" />
                   )}
                   <span
                     className={`truncate font-medium ${
-                      todo.completed ? "line-through text-[#F7F5F0]/40" : "text-[#F7F5F0]"
+                      todo.completed ? "line-through text-[#f3fbfb]/40" : "text-[#f3fbfb]"
                     }`}
                   >
                     {todo.task}
@@ -208,7 +208,7 @@ export function TodayTodoListSheet({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleMoveTodo(idx, "up")}
-                    className="p-1 text-[#F7F5F0]/40 hover:text-[#E5B95C] disabled:opacity-20"
+                    className="p-1 text-[#f3fbfb]/40 hover:text-[#5fcfcb] disabled:opacity-20"
                     title="Move up"
                   >
                     <ChevronUp className="h-3.5 w-3.5" />
@@ -217,7 +217,7 @@ export function TodayTodoListSheet({
                     type="button"
                     disabled={idx === todayTodos.length - 1}
                     onClick={() => handleMoveTodo(idx, "down")}
-                    className="p-1 text-[#F7F5F0]/40 hover:text-[#E5B95C] disabled:opacity-20"
+                    className="p-1 text-[#f3fbfb]/40 hover:text-[#5fcfcb] disabled:opacity-20"
                     title="Move down"
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -225,7 +225,7 @@ export function TodayTodoListSheet({
                   <button
                     type="button"
                     onClick={() => handleDeleteTodo(todo.id)}
-                    className="p-1 text-[#F7F5F0]/40 hover:text-red-400 ml-1"
+                    className="p-1 text-[#f3fbfb]/40 hover:text-red-400 ml-1"
                     title="Delete task"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -236,17 +236,17 @@ export function TodayTodoListSheet({
           )}
 
           {olderDateGroups.length > 0 && (
-            <div className="pt-3 mt-3 border-t border-[#0D4347] space-y-2.5">
-              <p className="text-[10px] uppercase tracking-wider font-semibold text-[#E5B95C]">
+            <div className="pt-3 mt-3 border-t border-[#0e4547] space-y-2.5">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-[#5fcfcb]">
                 Previous Tasks
               </p>
               {olderDateGroups.map((grp) => (
                 <div key={grp.label} className="space-y-1.5">
-                  <p className="text-[10px] text-[#F7F5F0]/50 font-mono">📅 {grp.label}</p>
+                  <p className="text-[10px] text-[#f3fbfb]/50 font-mono">📅 {grp.label}</p>
                   {grp.items.map((todo) => (
                     <div
                       key={todo.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-[#0D4347]/20 p-2 text-xs text-[#F7F5F0]/70"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-[#0e4547]/20 p-2 text-xs text-[#f3fbfb]/70"
                     >
                       <button
                         type="button"
@@ -256,16 +256,16 @@ export function TodayTodoListSheet({
                         {todo.completed ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
                         ) : (
-                          <Circle className="h-3.5 w-3.5 text-[#F7F5F0]/40 shrink-0" />
+                          <Circle className="h-3.5 w-3.5 text-[#f3fbfb]/40 shrink-0" />
                         )}
-                        <span className={todo.completed ? "line-through text-[#F7F5F0]/40 truncate" : "truncate"}>
+                        <span className={todo.completed ? "line-through text-[#f3fbfb]/40 truncate" : "truncate"}>
                           {todo.task}
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteTodo(todo.id)}
-                        className="text-[#F7F5F0]/30 hover:text-red-400 p-1"
+                        className="text-[#f3fbfb]/30 hover:text-red-400 p-1"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

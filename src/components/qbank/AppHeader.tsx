@@ -216,10 +216,10 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
       {/* Quick Ambience Soundscapes Dialog triggered from Menu */}
       {ambienceModalOpen && (
         <Dialog open onOpenChange={(open) => !open && setAmbienceModalOpen(false)}>
-          <DialogContent className="max-w-md p-6 bg-[#082428] border border-[#0D4347] text-[#F7F5F0] rounded-2xl">
+          <DialogContent className="max-w-md p-6 bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="text-xl font-display text-[#F7F5F0] flex items-center gap-2">
-                <Headphones className="h-5 w-5 text-[#E5B95C]" /> Sanctuary Study Ambience
+              <DialogTitle className="text-xl font-display text-[#f3fbfb] flex items-center gap-2">
+                <Headphones className="h-5 w-5 text-[#5fcfcb]" /> Sanctuary Study Ambience
               </DialogTitle>
             </DialogHeader>
             <div className="pt-2">
