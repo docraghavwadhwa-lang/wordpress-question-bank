@@ -43,7 +43,7 @@ function Privacy() {
         <li>Quiz and test attempts: the questions you answer, your choices, scores, time taken and saved reviews.</li>
         <li>Bookmarks, Mistake Vault entries, streak statistics, daily goals and progress statistics.</li>
         <li>Study sessions, focus timers, to-dos and study-group messages, if you use them.</li>
-        <li>Homies (study friends): friend requests and connections, and the display name and progress information shown to your friends.</li>
+        <li>Friends (study friends): friend requests and connections, and the display name and progress information shown to your friends.</li>
         <li>Questions you ask Elixir AI (your chat history is stored on your device), and questions you report as incorrect.</li>
       </ul>
       <h3>Device and security information</h3>

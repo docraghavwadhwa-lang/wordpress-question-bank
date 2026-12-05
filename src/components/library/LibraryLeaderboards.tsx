@@ -133,7 +133,7 @@ export function LibraryLeaderboards({ currentUserId, currentUserProfile }: Libra
             )}
             onClick={() => setFilter("buddies")}
           >
-            <Users className="h-3 w-3 mr-1" /> Homies
+            <Users className="h-3 w-3 mr-1" /> Friends
           </button>
         </div>
       </div>

@@ -78,7 +78,7 @@ export function StudyTogetherRequestsSection({
       <div className="space-y-2.5">
         {invites.map((inv) => {
           const inviter = inv.inviter_profile;
-          const senderName = inviter?.full_name || inviter?.handle || "A Homie";
+          const senderName = inviter?.full_name || inviter?.handle || "A Friend";
 
           return (
             <div

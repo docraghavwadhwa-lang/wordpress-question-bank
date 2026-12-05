@@ -124,9 +124,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
     enabled: !!currentUserId,
   });
 
-  // Query: Suggested homies from same medical college prioritized by same batch/year
+  // Query: Suggested friends from same medical college prioritized by same batch/year
   const { data: collegeSuggestions = [], isLoading: isLoadingSuggestions } = useQuery({
-    queryKey: ["college_homies_suggestions", currentUserId, currentProfile?.college, currentProfile?.study_year],
+    queryKey: ["college_friends_suggestions", currentUserId, currentProfile?.college, currentProfile?.study_year],
     queryFn: () =>
       currentProfile?.college
         ? fetchSameCollegeStudents(currentUserId, currentProfile.college, currentProfile?.study_year)
@@ -143,27 +143,27 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
     (b) => b.status === "pending" && b.requester_id === currentUserId
   );
 
-  // Mutation: Send homie request
+  // Mutation: Send friend request
   const addBuddyMutation = useMutation({
     mutationFn: (recipientId: string) => sendBuddyRequest(recipientId),
     onSuccess: () => {
-      toast.success("Homie request sent!");
+      toast.success("Friend request sent!");
       void qc.invalidateQueries({ queryKey: ["study_buddies"] });
-      void qc.invalidateQueries({ queryKey: ["college_homies_suggestions"] });
+      void qc.invalidateQueries({ queryKey: ["college_friends_suggestions"] });
       setIsDropdownOpen(false);
       setSearchQuery("");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to send homie request");
+      toast.error(err.message || "Failed to send friend request");
     },
   });
 
-  // Mutation: Accept/Decline homie request
+  // Mutation: Accept/Decline friend request
   const respondMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) =>
       respondBuddyRequest(id, status),
     onSuccess: (_, vars) => {
-      toast.success(vars.status === "accepted" ? "Homie accepted!" : "Request declined");
+      toast.success(vars.status === "accepted" ? "Friend accepted!" : "Request declined");
       void qc.invalidateQueries({ queryKey: ["study_buddies"] });
       void qc.invalidateQueries({ queryKey: ["user_notifications"] });
     },
@@ -172,17 +172,17 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
     },
   });
 
-  // Mutation: Remove homie (Unfriend)
+  // Mutation: Remove friend (Unfriend)
   const removeMutation = useMutation({
     mutationFn: (buddyId: string) => removeBuddy(buddyId),
     onSuccess: () => {
-      toast.success("Homie removed");
+      toast.success("Friend removed");
       setUnfriendTarget(null);
       void qc.invalidateQueries({ queryKey: ["study_buddies"] });
-      void qc.invalidateQueries({ queryKey: ["college_homies_suggestions"] });
+      void qc.invalidateQueries({ queryKey: ["college_friends_suggestions"] });
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to remove homie");
+      toast.error(err.message || "Failed to remove friend");
     },
   });
 
@@ -204,7 +204,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0e4547] pb-3">
         <div>
           <h3 className="font-display font-bold text-xl text-[#5fcfcb] flex items-center gap-2">
-            <Users className="h-5 w-5" /> My Homies
+            <Users className="h-5 w-5" /> My Friends
           </h3>
           <p className="text-xs text-[#f3fbfb]/70">
             Connect with batchmates, hold each other accountable, and track live focus sessions.
@@ -275,7 +275,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                     <div className="shrink-0">
                       {isAlreadyBuddy ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                          <Check className="h-3 w-3" /> Homie ✓
+                          <Check className="h-3 w-3" /> Friend ✓
                         </span>
                       ) : isPending ? (
                         <span className="text-[11px] font-medium text-[#f3fbfb]/60 bg-[#0e4547] px-2 py-0.5 rounded-full">
@@ -288,7 +288,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                           onClick={() => addBuddyMutation.mutate(targetId)}
                           className="h-7 text-xs font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2.5 shadow-sm"
                         >
-                          <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Homie
+                          <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Friend
                         </Button>
                       )}
                     </div>
@@ -300,11 +300,11 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
         )}
       </div>
 
-      {/* Pending Homie Requests (Received) */}
+      {/* Pending Friend Requests (Received) */}
       {pendingReceived.length > 0 && (
         <div className="rounded-2xl border border-[#5fcfcb]/40 bg-[#5fcfcb]/5 p-4 space-y-3">
           <h4 className="font-display font-semibold text-xs text-[#5fcfcb] uppercase tracking-wider flex items-center gap-1.5">
-            <UserPlus className="h-3.5 w-3.5" /> Pending Homie Requests ({pendingReceived.length})
+            <UserPlus className="h-3.5 w-3.5" /> Pending Friend Requests ({pendingReceived.length})
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {pendingReceived.map((req) => (
@@ -358,20 +358,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
         </div>
       )}
 
-      {/* 1. Active Homies Section (Displayed at the top of homies content) */}
+      {/* 1. Active Friends Section (Displayed at the top of friends content) */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <h4 className="font-display font-semibold text-xs text-[#eaf6f6]/90 uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="h-3.5 w-3.5 text-[#5fcfcb]" /> Active Homies ({activeBuddies.length})
+            <UserCheck className="h-3.5 w-3.5 text-[#5fcfcb]" /> Active Friends ({activeBuddies.length})
           </h4>
         </div>
 
         {isLoading ? (
-          <div className="text-center py-10 text-xs text-[#f3fbfb]/60">Loading homies...</div>
+          <div className="text-center py-10 text-xs text-[#f3fbfb]/60">Loading friends...</div>
         ) : activeBuddies.length === 0 ? (
           <div className="text-center py-12 rounded-2xl border border-dashed border-[#0e4547] bg-[#072a2b]/40 p-6 space-y-2">
             <Users className="h-8 w-8 text-[#5fcfcb]/60 mx-auto" />
-            <h5 className="font-display font-semibold text-sm text-[#f3fbfb]">No homies yet</h5>
+            <h5 className="font-display font-semibold text-sm text-[#f3fbfb]">No friends yet</h5>
             <p className="text-xs text-[#f3fbfb]/70 max-w-sm mx-auto">
               Search by handle or college above to connect with fellow NEET-PG aspirants, track each other's focus hours, and send silent cheers.
             </p>
@@ -431,10 +431,10 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                       onClick={() =>
                         setUnfriendTarget({
                           id: buddy.id,
-                          name: u?.full_name || "this homie",
+                          name: u?.full_name || "this friend",
                         })
                       }
-                      title="Unfriend homie"
+                      title="Unfriend"
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1" /> Unfriend
                     </Button>
@@ -504,7 +504,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
         )}
       </div>
 
-      {/* 2. Suggestions Section (Below Active Homies, capped to 5, prioritized by batch) */}
+      {/* 2. Suggestions Section (Below Active Friends, capped to 5, prioritized by batch) */}
       {currentProfile?.college && collegeSuggestions.length > 0 && (
         <div className="rounded-2xl border border-[#0e4547] bg-[#072a2b]/80 p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -542,7 +542,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   onClick={() => addBuddyMutation.mutate(peer.user_id)}
                   className="h-7 text-[11px] font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2 shrink-0 shadow-sm"
                 >
-                  <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Homie
+                  <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Friend
                 </Button>
               </div>
             ))}
@@ -584,7 +584,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               Unfriend {unfriendTarget?.name}?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-[#f3fbfb]/70">
-              Are you sure you want to remove {unfriendTarget?.name} from your Homies? You can always send them a request again later.
+              Are you sure you want to remove {unfriendTarget?.name} from your Friends? You can always send them a request again later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">

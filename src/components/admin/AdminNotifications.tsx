@@ -26,8 +26,8 @@ import { toast } from "sonner";
 import {
   adminSendNotification,
   fetchAdminDispatchedNotifications,
-  getHomieRecommendationIntervalDays,
-  setHomieRecommendationIntervalDays,
+  getFriendRecommendationIntervalDays,
+  setFriendRecommendationIntervalDays,
   fetchUsersExpiringWithinThreeDays,
 } from "@/lib/notifications";
 import { consoleUsers } from "@/lib/admin";
@@ -40,19 +40,19 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const [type, setType] = useState<"announcement" | "direct" | "alert">("announcement");
   const [link, setLink] = useState("");
 
-  // Homie recommendation interval setting (in days, default 2)
+  // Friend recommendation interval setting (in days, default 2)
   const [intervalDays, setIntervalDays] = useState<number>(2);
   const [intervalSaving, setIntervalSaving] = useState(false);
 
   useEffect(() => {
-    void getHomieRecommendationIntervalDays().then((days) => setIntervalDays(days));
+    void getFriendRecommendationIntervalDays().then((days) => setIntervalDays(days));
   }, []);
 
   const handleSaveInterval = async () => {
     setIntervalSaving(true);
     try {
-      await setHomieRecommendationIntervalDays(intervalDays);
-      toast.success(`Homie recommendation notification interval set to every ${intervalDays} days`);
+      await setFriendRecommendationIntervalDays(intervalDays);
+      toast.success(`Friend recommendation notification interval set to every ${intervalDays} days`);
     } catch {
       toast.error("Failed to update notification interval");
     } finally {
@@ -96,7 +96,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const handleApplyBatchmatesPreset = () => {
     setTitle("🎓 Your Batchmates Are Locked In!");
     setMessage(
-      "Students from your college are studying in Elixir Sanctuary right now. Tap to add your Homies and crush your daily goals together 🔥"
+      "Students from your college are studying in Elixir Sanctuary right now. Tap to add your Friends and crush your daily goals together 🔥"
     );
     setType("direct");
     setLink("/library?tab=buddies");
@@ -150,7 +150,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4 text-primary" />
             <h4 className="font-semibold text-sm text-foreground">
-              College Homies Recommendation Frequency
+              College Friends Recommendation Frequency
             </h4>
           </div>
           <p className="text-xs text-muted-foreground">
