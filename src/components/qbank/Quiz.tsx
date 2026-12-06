@@ -7,7 +7,7 @@ import { answerFeedback } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { QuestionBrand } from "./QuestionBrand";
 import { QuestionHtml } from "./QuestionHtml";
-import { readStemVersion, saveStemVersion, splitStemVersions, type StemVersion } from "@/lib/question-versions";
+import { splitStemVersions, type StemVersion } from "@/lib/question-versions";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LETTERS = "ABCDE";
@@ -73,9 +73,9 @@ export function Quiz({
   const [xp, setXp] = useState<number[]>([]);
   const t0 = useRef(Date.now());
   const q = questions[i] as Question;
-  const [stemVersion, setStemVersion] = useState<StemVersion>(readStemVersion);
+  const [stemVersion, setStemVersion] = useState<StemVersion>("vignette");
   const versions = useMemo(() => splitStemVersions(q?.stem), [q?.stem]);
-  const chooseVersion = (v: StemVersion) => { setStemVersion(v); saveStemVersion(v); };
+  const chooseVersion = (v: StemVersion) => setStemVersion(v);
 
   useEffect(() => {
     t0.current = Date.now();
@@ -83,6 +83,7 @@ export function Quiz({
     setChosen(saved?.[q?.id] ?? null);
     setDone(review || (!test && Object.prototype.hasOwnProperty.call(saved ?? {}, q?.id)));
     setTimedOut(false);
+    setStemVersion("vignette");
     if (!isTotalTimer) setLeft(timer);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [i, timer, review]);
@@ -215,7 +216,7 @@ export function Quiz({
   return (
     <div className="relative mx-auto max-w-3xl rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
       <QuestionBrand />
-      <div className="mb-5 flex gap-1.5 overflow-x-auto pb-2" aria-label="Question palette">
+      <div className="qb-palette mb-5 flex gap-1.5 overflow-x-auto pb-2" aria-label="Question palette">
         {questions.map((question, n) => {
           const saved = review ? reviewChoices : choices;
           const attempted = Object.prototype.hasOwnProperty.call(saved ?? {}, question.id);
@@ -253,7 +254,7 @@ export function Quiz({
       {timer > 0 && !review && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
           <div
-            className={cn("h-full rounded-full bg-accent transition-all duration-1000 ease-linear", left <= 10 && "bg-destructive")}
+            className={cn("h-full rounded-full bg-accent transition-all duration-1000 ease-linear")}
             style={{ width: `${Math.max(0, Math.min(100, (100 * left) / (isTotalTimer ? totalTimerSeconds : timer)))}%` }}
           />
         </div>

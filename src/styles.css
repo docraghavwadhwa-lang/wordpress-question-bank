@@ -185,6 +185,12 @@
   .qb-html b, .qb-html strong { font-weight: 650; }
 }
 
+.qb-palette { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--accent) 55%, transparent) transparent; }
+.qb-palette::-webkit-scrollbar { height: 4px; }
+.qb-palette::-webkit-scrollbar-track { background: transparent; }
+.qb-palette::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--accent) 55%, transparent); border-radius: 9999px; }
+.qb-palette::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
