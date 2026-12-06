@@ -13,6 +13,7 @@ import {
   Filter,
   Send,
   HelpCircle,
+  Info,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -287,7 +288,7 @@ export function ElixirAI() {
       } = await supabase.auth.getSession();
 
       if (!session) {
-        throw new Error("Please log in to ask doubts with Elixir AI.");
+        throw new Error("Please log in to ask doubts with Elixir AI (Beta).");
       }
 
       const res = await supabase.functions.invoke("ask-doubt", {
@@ -355,7 +356,7 @@ export function ElixirAI() {
               </div>
               <div>
                 <h1 className="text-base font-bold text-primary leading-none">
-                  Elixir AI
+                  Elixir AI (Beta)
                 </h1>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   Clinical Doubt Workspace
@@ -383,6 +384,14 @@ export function ElixirAI() {
 
       {/* Main Workspace Body */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-4 sm:px-6 space-y-4">
+        {/* Early access note */}
+        <div role="note" className="flex items-start gap-2.5 rounded-2xl border border-[#2aa3a4]/30 bg-[#2aa3a4]/10 px-3.5 py-2.5 shadow-xs">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2aa3a4]" />
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-primary">Early access:</span> Elixir AI (Beta) is under early access as of now, so some answers may be incomplete. Please double-check important points.
+          </p>
+        </div>
+
         {/* Subject Filter Ribbon */}
         <div className="rounded-2xl border border-[#2aa3a4]/30 bg-card/60 p-3 shadow-xs">
           <div className="flex items-center justify-between gap-2 mb-2">
@@ -422,7 +431,7 @@ export function ElixirAI() {
               </div>
               <div className="max-w-md space-y-1.5">
                 <h2 className="text-2xl font-bold text-primary tracking-tight">
-                  How can Elixir AI help you today?
+                  How can Elixir AI (Beta) help you today?
                 </h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Ask clinical concepts, diagnostic criteria, management protocols, or exam doubts.
@@ -485,7 +494,7 @@ export function ElixirAI() {
                             <Sparkles className="h-3.5 w-3.5 text-[#2aa3a4]" />
                           </div>
                           <span className="text-xs font-bold text-primary">
-                            Elixir AI
+                            Elixir AI (Beta)
                           </span>
                         </div>
                         <button
@@ -520,7 +529,7 @@ export function ElixirAI() {
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-primary flex items-center gap-2">
-                      Elixir AI is retrieving clinical literature...
+                      Elixir AI (Beta) is retrieving clinical literature...
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2aa3a4]" />
                     </p>
                     <p className="text-[11px] text-muted-foreground">

@@ -82,6 +82,9 @@ export function ElixirAINotesAdmin() {
 
   useEffect(() => {
     loadStats();
+    const onRefresh = () => void loadStats();
+    window.addEventListener("elixir-admin-refresh", onRefresh);
+    return () => window.removeEventListener("elixir-admin-refresh", onRefresh);
   }, []);
 
   // Handle file selection (PDF or Text)
@@ -210,7 +213,7 @@ export function ElixirAINotesAdmin() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-primary tracking-tight">
-                Elixir AI Knowledge & Chunks
+                Elixir AI (Beta) Knowledge & Chunks
               </h2>
               <p className="text-xs text-muted-foreground">
                 Manage 19 MBBS subjects in `public.chunks` · Full-text search retrieval

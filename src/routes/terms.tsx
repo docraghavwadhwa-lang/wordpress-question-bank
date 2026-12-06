@@ -23,7 +23,7 @@ function Terms() {
 
       <h2>1. Educational use only</h2>
       <p>{MEDICAL_DISCLAIMER}</p>
-      <p>Questions, explanations and Elixir AI answers are study material. They are not a substitute for professional medical judgement and must not be used to diagnose or treat patients. AI-generated answers can contain errors; always verify against standard references.</p>
+      <p>Questions, explanations and Elixir AI (Beta) answers are study material. They are not a substitute for professional medical judgement and must not be used to diagnose or treat patients. AI-generated answers can contain errors; always verify against standard references.</p>
 
       <h2>2. Who can use Elixir</h2>
       <p>You must be 18 or over. Your account is for you alone; you may use it on up to two devices at a time. Sharing your account or sign-in is not allowed.</p>
@@ -36,7 +36,7 @@ function Terms() {
       <ul>
         <li>Do not copy, scrape, resell or redistribute questions, explanations or other Elixir content.</li>
         <li>Do not attempt to bypass access controls, device limits or subscription checks.</li>
-        <li>Do not misuse Elixir AI, Friends or question reports to harass others or post unlawful content.</li>
+        <li>Do not misuse Elixir AI (Beta), Friends or question reports to harass others or post unlawful content.</li>
       </ul>
 
       <h2>5. Content and intellectual property</h2>

@@ -226,6 +226,22 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
   const [target, setTarget] = useState<Target | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      window.dispatchEvent(new Event("elixir-admin-refresh"));
+      await qc.invalidateQueries({ refetchType: "active" });
+      const failed = qc.getQueryCache().findAll({ type: "active" }).some((q) => q.state.status === "error");
+      if (failed) toast.error("Some records couldn't be refreshed. Check your connection and try again.");
+      else toast.success("Records refreshed");
+    } catch {
+      toast.error("Couldn't refresh records. Check your connection and try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: allPlans, enabled: isAdmin });
 
@@ -380,7 +396,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         { key: "plans", label: "Plans & pricing", icon: Crown },
         { key: "features", label: "Feature settings", icon: SlidersHorizontal },
         { key: "coupons", label: "Discount coupons", icon: Ticket },
-        { key: "elixir_ai", label: "Elixir AI notes", icon: Sparkles },
+        { key: "elixir_ai", label: "Elixir AI (Beta) notes", icon: Sparkles },
       ],
     },
     {
@@ -477,11 +493,12 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         </span>
         <button
           type="button"
-          onClick={() => void qc.invalidateQueries()}
-          className="hover:text-[#5fcfcb] transition-colors"
+          onClick={() => void refreshAll()}
+          disabled={refreshing}
+          className="hover:text-[#5fcfcb] transition-colors disabled:opacity-60"
           title="Refresh database records"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
         </button>
       </div>
     </aside>
@@ -537,10 +554,11 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
             <Button
               variant="outline"
               size="sm"
-              onClick={() => void qc.invalidateQueries()}
+              onClick={() => void refreshAll()}
+              disabled={refreshing}
               className="gap-1.5 h-8 text-xs font-medium"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
               Refresh Data
             </Button>
           </div>

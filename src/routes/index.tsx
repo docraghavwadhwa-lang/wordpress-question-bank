@@ -399,7 +399,7 @@ function Index() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#0b3a3c] to-[#072a2b] dark:from-[#2aa3a4]/25 dark:to-[#2aa3a4]/25 text-[#f1fbfd] dark:text-[#2aa3a4] border border-[#2aa3a4]/50 hover:border-[#2aa3a4] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[#2aa3a4] shrink-0" />
-                  <span>Elixir AI</span>
+                  <span>Elixir AI (Beta)</span>
                 </Link>
 
                 {/* Pill 4: Friends Live status pill */}
@@ -480,7 +480,7 @@ function Index() {
                   </span>
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
-                      <span className="block font-display text-lg text-primary">Elixir AI</span>
+                      <span className="block font-display text-lg text-primary">Elixir AI (Beta)</span>
                       <span className="rounded-full bg-[#2aa3a4]/20 px-2 py-0.5 text-[10px] font-bold text-[#0b3a3c] dark:text-[#2aa3a4] border border-[#2aa3a4]/30">
                         Ask Your Doubt
                       </span>

@@ -44,7 +44,7 @@ function Privacy() {
         <li>Bookmarks, Mistake Vault entries, streak statistics, daily goals and progress statistics.</li>
         <li>Study sessions, focus timers, to-dos and study-group messages, if you use them.</li>
         <li>Friends (study friends): friend requests and connections, and the display name and progress information shown to your friends.</li>
-        <li>Questions you ask Elixir AI (your chat history is stored on your device), and questions you report as incorrect.</li>
+        <li>Questions you ask Elixir AI (Beta) (your chat history is stored on your device), and questions you report as incorrect.</li>
       </ul>
       <h3>Device and security information</h3>
       <ul>
@@ -67,7 +67,7 @@ function Privacy() {
         <li>To create and secure your account and keep your progress in sync across your devices.</li>
         <li>To provide Q-banks, reviews, streaks, statistics, Daily Blitz rankings and other study features.</li>
         <li>To give you access to the subjects included in your plan or trial.</li>
-        <li>To answer your Elixir AI questions.</li>
+        <li>To answer your Elixir AI (Beta) questions.</li>
         <li>To respond to support requests and question reports, and to improve our content.</li>
         <li>To prevent account sharing, fraud and misuse, and to meet legal obligations.</li>
       </ul>
@@ -76,7 +76,7 @@ function Privacy() {
       <p>We share personal data only with service providers that help us run Elixir, and only for that purpose:</p>
       <ul>
         <li><strong>Supabase</strong>: database, sign-in and file storage.</li>
-        <li><strong>Google</strong>: Google Sign-In, and the Gemini API, which receives the text of questions you ask Elixir AI to generate an answer.</li>
+        <li><strong>Google</strong>: Google Sign-In, and the Gemini API, which receives the text of questions you ask Elixir AI (Beta) to generate an answer.</li>
         <li><strong>Cashfree Payments</strong>: processing subscription payments made on our website.</li>
         <li>Our website hosting provider, which serves the site and app content.</li>
       </ul>

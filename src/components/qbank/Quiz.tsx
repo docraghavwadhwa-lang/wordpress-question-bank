@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Star, Timer, Flag } from "lucide-react";
 import { ReportQuestionDialog } from "./ReportQuestionDialog";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { answerFeedback } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { QuestionBrand } from "./QuestionBrand";
 import { QuestionHtml } from "./QuestionHtml";
+import { readStemVersion, saveStemVersion, splitStemVersions, type StemVersion } from "@/lib/question-versions";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LETTERS = "ABCDE";
@@ -72,6 +73,9 @@ export function Quiz({
   const [xp, setXp] = useState<number[]>([]);
   const t0 = useRef(Date.now());
   const q = questions[i] as Question;
+  const [stemVersion, setStemVersion] = useState<StemVersion>(readStemVersion);
+  const versions = useMemo(() => splitStemVersions(q?.stem), [q?.stem]);
+  const chooseVersion = (v: StemVersion) => { setStemVersion(v); saveStemVersion(v); };
 
   useEffect(() => {
     t0.current = Date.now();
@@ -230,7 +234,7 @@ export function Quiz({
         </span>
         {timer > 0 && !review && (
           <span className={cn("inline-flex items-center gap-1 font-semibold", left <= 10 && "text-destructive")}>
-            <Timer className="h-4 w-4" /> {isTotalTimer ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `${left}s`}
+            <Timer className="h-4 w-4" /> {isTotalTimer && !isBlitz ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `${left}s`}
           </span>
         )}
         <span className="min-w-0 flex-1 truncate">{crumbs}</span>
@@ -254,7 +258,26 @@ export function Quiz({
           />
         </div>
       )}
-      <QuestionHtml html={q.stem} className="mt-5 text-lg leading-relaxed" />
+      {versions && (
+        <div role="tablist" aria-label="Question version" className="mt-5 inline-flex rounded-full border border-border bg-muted p-1">
+          {([["vignette", "Clinical vignette"], ["oneLiner", "Single liner"]] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={stemVersion === v}
+              onClick={() => chooseVersion(v)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                stemVersion === v ? "bg-card text-primary shadow-sm ring-1 ring-accent/40" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <QuestionHtml html={versions ? (stemVersion === "oneLiner" ? versions.oneLiner : versions.vignette) : q.stem} className={cn(versions ? "mt-4" : "mt-5", "text-lg leading-relaxed")} />
 
       <div className="mt-6 space-y-3">
         {q.options.length ? (

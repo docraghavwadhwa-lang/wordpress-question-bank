@@ -43,7 +43,7 @@ function DeleteAccount() {
         <li>All quiz and test attempts, reviews, bookmarks, Mistake Vault entries, streaks and statistics.</li>
         <li>Study sessions, to-dos, Friends connections and study-group messages.</li>
         <li>Registered devices, payment requests, and active subscription or trial access.</li>
-        <li>Elixir AI chat history is stored only on your device; clear it from the Elixir AI screen or by uninstalling the app.</li>
+        <li>Elixir AI (Beta) chat history is stored only on your device; clear it from the Elixir AI (Beta) screen or by uninstalling the app.</li>
       </ul>
 
       <h2>What we may keep</h2>
