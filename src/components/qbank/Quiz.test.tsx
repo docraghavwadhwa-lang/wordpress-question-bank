@@ -85,15 +85,15 @@ it("jumping to an answered quiz question does not score it again", () => {
 });
 
 describe("blitz mode timer", () => {
-  it("counts down the total 300s session in seconds across questions rather than per-question reset", () => {
+  it("counts down the total 200s session in seconds across questions rather than per-question reset", () => {
     const onFinish = vi.fn();
-    render(<Quiz mode="blitz" timer={300} questions={questions} userId={null} bookmarks={new Set()} onFinish={onFinish} onExit={() => {}} />);
-    expect(screen.getByText("300s")).toBeDefined();
+    render(<Quiz mode="blitz" timer={200} questions={questions} userId={null} bookmarks={new Set()} onFinish={onFinish} onExit={() => {}} />);
+    expect(screen.getByText("200s")).toBeDefined();
     expect(screen.queryByText("5:00")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "A. First" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     // Still displays the session countdown in seconds
-    expect(screen.getByText("300s")).toBeDefined();
+    expect(screen.getByText("200s")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "B. Second" }));
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ score: 1, answered: 2, completed: true }));

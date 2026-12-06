@@ -254,7 +254,7 @@ export function Quiz({
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
           <div
             className={cn("h-full rounded-full bg-accent transition-all duration-1000 ease-linear", left <= 10 && "bg-destructive")}
-            style={{ width: `${(100 * left) / totalTimerSeconds}%` }}
+            style={{ width: `${Math.max(0, Math.min(100, (100 * left) / (isTotalTimer ? totalTimerSeconds : timer)))}%` }}
           />
         </div>
       )}
