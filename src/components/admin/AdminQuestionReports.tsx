@@ -13,6 +13,7 @@ import {
   ExternalLink,
   MessageSquare,
   BookOpen,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
 import {
   fetchAdminQuestionReports,
   updateAdminQuestionReport,
+  deleteAdminQuestionReport,
   type QuestionReport,
   type QuestionReportStatus,
 } from "@/lib/question-reports";
@@ -36,6 +38,16 @@ import { cn } from "@/lib/utils";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { downloadColorCodedExcelReport } from "@/lib/excel-export";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export function AdminQuestionReports() {
   const qc = useQueryClient();
@@ -94,6 +106,29 @@ export function AdminQuestionReports() {
     answer: string | null;
     explanation: string | null;
   } | null>(null);
+
+  const [deletingReport, setDeletingReport] = useState<QuestionReport | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const handleDelete = async () => {
+    if (!deletingReport) return;
+    setDeleteBusy(true);
+    try {
+      const ok = await deleteAdminQuestionReport(deletingReport.id);
+      if (ok) {
+        toast.success(`Report on Question #${deletingReport.question_id} deleted`);
+        if (reviewingReport?.id === deletingReport.id) setReviewingReport(null);
+        setDeletingReport(null);
+        await qc.invalidateQueries({ queryKey: ["admin", "question-reports"] });
+      } else {
+        toast.error("Report could not be deleted. Check that you're signed in as an admin.");
+      }
+    } catch (e: any) {
+      toast.error(e.message || "Failed to delete report");
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   const pendingCount = reports.filter((r) => r.status === "pending").length;
   const resolvedCount = reports.filter((r) => r.status === "resolved").length;
@@ -306,6 +341,16 @@ export function AdminQuestionReports() {
                     <XCircle className="h-3.5 w-3.5" /> Dismiss
                   </Button>
                 )}
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDeletingReport(report)}
+                  aria-label={`Delete report on question ${report.question_id}`}
+                  className="gap-1 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </Button>
               </div>
             </div>
           ))}
@@ -331,12 +376,47 @@ export function AdminQuestionReports() {
           report={reviewingReport}
           onClose={() => setReviewingReport(null)}
           onStatusChange={handleStatusChange}
+          onDelete={() => setDeletingReport(reviewingReport)}
           onEditQuestion={(q) => {
             setReviewingReport(null);
             setEditingQuestion(q);
           }}
         />
       )}
+
+      {/* Delete confirmation */}
+      <AlertDialog
+        open={!!deletingReport}
+        onOpenChange={(o) => {
+          if (!o && !deleteBusy) setDeletingReport(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-destructive" /> Delete this report?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              The report on Question #{deletingReport?.question_id}
+              {deletingReport?.reason ? ` (${deletingReport.reason})` : ""} will be permanently removed.
+              The question itself stays in the Q-bank.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteBusy}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteBusy ? "Deleting..." : "Delete report"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Direct Question Editor Dialog */}
       {editingQuestion && (
@@ -356,11 +436,13 @@ function ReviewReportDialog({
   report,
   onClose,
   onStatusChange,
+  onDelete,
   onEditQuestion,
 }: {
   report: QuestionReport;
   onClose: () => void;
   onStatusChange: (id: string, status: QuestionReportStatus, notes?: string) => Promise<void>;
+  onDelete: () => void;
   onEditQuestion: (q: {
     id: number;
     stem: string;
@@ -542,15 +624,26 @@ function ReviewReportDialog({
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleSaveNotes()}
-                disabled={submitting}
-                className="text-xs"
-              >
-                Save Notes
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSaveNotes()}
+                  disabled={submitting}
+                  className="text-xs"
+                >
+                  Save Notes
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onDelete}
+                  disabled={submitting}
+                  className="gap-1 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete Report
+                </Button>
+              </div>
 
               <div className="flex items-center gap-2">
                 <Button

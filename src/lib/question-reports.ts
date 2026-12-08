@@ -206,3 +206,31 @@ export async function updateAdminQuestionReport(
     return false;
   }
 }
+
+/**
+ * Permanently delete a question report (admin only). The question itself is
+ * left untouched in the Q-bank; only the report entry is removed.
+ */
+export async function deleteAdminQuestionReport(reportId: string): Promise<boolean> {
+  // Local (offline / pending-sync) reports live in localStorage.
+  const savedReports: QuestionReport[] = JSON.parse(
+    localStorage.getItem("elixir_local_question_reports") || "[]"
+  );
+  const localIdx = savedReports.findIndex((r) => r.id === reportId);
+  if (localIdx !== -1) {
+    savedReports.splice(localIdx, 1);
+    localStorage.setItem("elixir_local_question_reports", JSON.stringify(savedReports));
+  }
+
+  const { data, error } = await supabase
+    .from("question_reports" as any)
+    .delete()
+    .eq("id", reportId)
+    .select("id");
+
+  if (error) {
+    if (localIdx !== -1) return true;
+    throw error;
+  }
+  return (Array.isArray(data) && data.length > 0) || localIdx !== -1;
+}
