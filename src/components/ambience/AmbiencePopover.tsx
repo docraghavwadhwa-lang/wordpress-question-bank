@@ -14,7 +14,16 @@ import {
 } from "@/lib/ambient-sound";
 import { cn } from "@/lib/utils";
 
-export function AmbiencePopover({ compact, label }: { compact?: boolean; label?: string }) {
+export function AmbiencePopover({
+  compact,
+  label,
+  floating,
+}: {
+  compact?: boolean;
+  label?: string;
+  /** Small round dark button used for the floating "now playing" control. */
+  floating?: boolean;
+}) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPreset, setCurrentPreset] = useState<SoundscapePreset>("rain");
   const [volume, setVolume] = useState(0.7);
@@ -63,16 +72,27 @@ export function AmbiencePopover({ compact, label }: { compact?: boolean; label?:
           aria-label={isPlaying ? "Ambient Sounds playing" : "Ambient Sounds"}
           title={isPlaying ? "Ambient Sounds playing (tap to adjust)" : "Ambient Sounds"}
           className={cn(
-            label
+            floating
+              ? "relative h-10 w-10 shrink-0 cursor-pointer rounded-full border border-[#0e4547] bg-[#072a2b] text-[#5fcfcb] shadow-lg transition-colors hover:bg-[#0e4547] hover:text-[#5fcfcb]"
+              : label
               ? "relative h-9 shrink-0 cursor-pointer gap-2 rounded-full px-3 shadow-xs transition-colors"
               : "relative h-9 w-9 shrink-0 cursor-pointer shadow-xs transition-colors",
-            isPlaying
+            floating
+              ? null
+              : isPlaying
               ? "bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90 border-[#5fcfcb] shadow-sm animate-pulse"
               : "text-foreground dark:text-foreground border border-input/80 bg-background hover:bg-accent hover:text-accent-foreground"
           )}
         >
           <Headphones
-            className={cn("h-4 w-4", isPlaying ? "text-[#072a2b]" : "text-foreground dark:text-foreground")}
+            className={cn(
+              "h-4 w-4",
+              floating
+                ? "text-[#5fcfcb]"
+                : isPlaying
+                ? "text-[#072a2b]"
+                : "text-foreground dark:text-foreground"
+            )}
           />
           {label && <span className="text-xs font-semibold">{label}</span>}
           {isPlaying && (
