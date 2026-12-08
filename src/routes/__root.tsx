@@ -154,7 +154,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: s => s.location.pathname });
-  const isPublicLegalPath = ["/privacy", "/terms", "/delete-account"].includes(pathname.replace(/\/$/, ""));
+  const isPublicLegalPath = ["/privacy", "/terms", "/delete-account", "/contact", "/refund-policy", "/shipping-policy"].includes(pathname.replace(/\/$/, ""));
   useHardwareVolumeRocker();
   useEffect(() => {
     void registerAppServiceWorker();

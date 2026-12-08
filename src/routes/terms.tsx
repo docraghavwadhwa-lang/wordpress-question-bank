@@ -1,6 +1,6 @@
 import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CONTACT_EMAIL, LegalPage, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, LEGAL_NAME, LegalPage, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -18,8 +18,8 @@ export const Route = createFileRoute("/terms")({
 
 function Terms() {
   return (
-    <LegalPage title="Terms of Use" updated="4 December 2026">
-      <p>These terms apply to Elixir by Nirmaya Care on the web and in the Android app. By creating an account or using Elixir, you agree to them.</p>
+    <LegalPage title="Terms of Use" updated="8 December 2026">
+      <p>These terms apply to Elixir by Nirmaya Care on the web and in the Android app. Elixir is operated by {LEGAL_NAME} ("we", "us"). By creating an account or using Elixir, you agree to them.</p>
 
       <h2>1. Educational use only</h2>
       <p>{MEDICAL_DISCLAIMER}</p>
@@ -30,7 +30,7 @@ function Terms() {
 
       <h2>3. Plans and payments</h2>
       <p>Free access includes a sample of each subject. Pro plans are purchased on our website, elixir.nirmayacare.com, and payments are processed by Cashfree Payments. The price, duration and subjects of each plan are shown on the website before you pay. Once a payment is confirmed, your access unlocks on every device where you sign in with the same account.</p>
-      <p>Plans cannot be purchased inside the Android app. For billing questions or refund requests, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>Plans cannot be purchased inside the Android app. Refunds are covered by our <Link to="/refund-policy">Refund &amp; Cancellation Policy</Link>. For billing questions, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
 
       <h2>4. Acceptable use</h2>
       <ul>
@@ -55,7 +55,7 @@ function Terms() {
       <p>We may update these terms and will change the date above when we do. These terms are governed by the laws of India.</p>
 
       <h2>10. Contact</h2>
-      <p>Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <p>{LEGAL_NAME} · Phone <a href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a> · Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
     </LegalPage>
   );
 }

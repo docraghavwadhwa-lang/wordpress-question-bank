@@ -5,6 +5,10 @@ import { cn } from "@/lib/utils";
 import { WEB_PURCHASE_NOTE } from "@/lib/store-mode";
 
 export const CONTACT_EMAIL = "elixir@nirmayacare.com";
+/** Registered legal name of the business that operates Elixir (must match Cashfree KYC exactly). */
+export const LEGAL_NAME = "RAGHAV TUTION CENTER";
+export const CONTACT_PHONE = "+91 9108630772";
+export const CONTACT_PHONE_HREF = "tel:+919108630772";
 
 export const MEDICAL_DISCLAIMER =
   "Elixir is an educational preparation resource intended strictly for medical students, doctors, and exam aspirants (NEET-PG / FMGE / INI-CET). It does not provide medical diagnosis, clinical treatment advice, or patient management guidance.";
@@ -23,8 +27,20 @@ export function LegalLinks({ className }: { className?: string }) {
     <nav aria-label="Legal" className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-xs", className)}>
       <Link to="/privacy" className="underline-offset-4 hover:underline">Privacy Policy</Link>
       <Link to="/terms" className="underline-offset-4 hover:underline">Terms of Use</Link>
+      <Link to="/refund-policy" className="underline-offset-4 hover:underline">Refunds &amp; Cancellation</Link>
+      <Link to="/shipping-policy" className="underline-offset-4 hover:underline">Shipping &amp; Delivery</Link>
+      <Link to="/contact" className="underline-offset-4 hover:underline">Contact Us</Link>
       <Link to="/delete-account" className="underline-offset-4 hover:underline">Delete account</Link>
     </nav>
+  );
+}
+
+/** One-line business identity: legal name, phone and email. */
+export function BusinessLine({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-xs leading-relaxed", className)}>
+      Elixir is operated by {LEGAL_NAME} · <a className="underline-offset-4 hover:underline" href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a> · <a className="underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+    </p>
   );
 }
 
@@ -48,7 +64,7 @@ export function NativePlansPage() {
   );
 }
 
-/** Public, sign-in-free layout for the Privacy, Terms and Delete account pages. */
+/** Public, sign-in-free layout for the legal, policy and contact pages. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -69,7 +85,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <footer className="mt-14 space-y-4 border-t pt-6 text-muted-foreground">
           <MedicalDisclaimer />
           <LegalLinks />
-          <p className="text-xs">Questions? Email <a className="text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+          <BusinessLine />
         </footer>
       </main>
     </div>
