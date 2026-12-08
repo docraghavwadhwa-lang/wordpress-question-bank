@@ -4,6 +4,8 @@
  * and automatic fallback to Web Audio procedural synthesis.
  */
 
+import { SeamlessLoop } from "./seamless-loop";
+
 export type SoundscapePreset =
   | "rain"
   | "library"
@@ -90,7 +92,7 @@ class AmbientSoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private activeNodes: { stop: () => void }[] = [];
-  private currentAudio: HTMLAudioElement | null = null;
+  private currentLoop: SeamlessLoop | null = null;
   private currentPreset: SoundscapePreset | null = null;
   private volume: number = 0.7;
   private isPlaying: boolean = false;
@@ -183,9 +185,7 @@ class AmbientSoundEngine {
 
   public setVolume(val: number) {
     this.volume = Math.max(0, Math.min(1, val));
-    if (this.currentAudio) {
-      this.currentAudio.volume = this.volume;
-    }
+    this.currentLoop?.setVolume(this.volume);
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
     }
@@ -214,14 +214,9 @@ class AmbientSoundEngine {
   }
 
   public stop() {
-    if (this.currentAudio) {
-      try {
-        this.currentAudio.pause();
-        this.currentAudio.currentTime = 0;
-      } catch {
-        /* ignore */
-      }
-      this.currentAudio = null;
+    if (this.currentLoop) {
+      this.currentLoop.stop();
+      this.currentLoop = null;
     }
 
     this.activeNodes.forEach((node) => {
@@ -248,31 +243,20 @@ class AmbientSoundEngine {
 
     if (audioPath && typeof window !== "undefined" && typeof Audio !== "undefined") {
       try {
-        const audio = new Audio();
-        audio.src = audioPath;
-        audio.loop = true; // Continuous loop
-        audio.volume = this.volume;
-        audio.preload = "auto";
-
-        this.currentAudio = audio;
-
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-          playPromise.catch((err) => {
-            console.warn("Audio element play error, falling back to Web Audio synthesis:", err);
-            if (this.currentAudio === audio) {
-              this.currentAudio = null;
-            }
-            this.playProcedural(preset);
-          });
-        }
-
-        audio.onerror = () => {
-          if (this.currentAudio === audio) {
-            this.currentAudio = null;
-          }
+        // Endless, gap-free loop: the full track plays every time, cross-faded into itself.
+        const loop = new SeamlessLoop(audioPath, this.volume);
+        this.currentLoop = loop;
+        const fallback = () => {
+          if (this.currentLoop !== loop) return;
+          loop.stop();
+          this.currentLoop = null;
           this.playProcedural(preset);
         };
+        loop.onError = fallback;
+        loop.play().catch((err) => {
+          console.warn("Audio element play error, falling back to Web Audio synthesis:", err);
+          fallback();
+        });
         return;
       } catch {
         this.playProcedural(preset);
