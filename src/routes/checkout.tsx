@@ -61,7 +61,7 @@ function CheckoutPage() {
     if (!user || !plan) return; setBusy(true);
     setCouponError("");
     try { setQuote(await quotePlan(plan.id, months, checkoutCoupon(coupon))); setStep("payment"); }
-    catch (e) { const message = e instanceof Error ? e.message : ""; if (/coupon/i.test(message)) setCouponError("The coupon you have applied is invalid"); else toast.error(message || "Couldn't check your offer"); }
+    catch (e) { const message = e instanceof Error ? e.message : ""; if (/coupon/i.test(message)) setCouponError("The coupon you have applied is invalid"); else if (/offer/i.test(message)) setCouponError(message); else toast.error(message || "Couldn't check your offer"); }
     finally { setBusy(false); }
   }
   async function pay() {

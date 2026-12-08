@@ -76,6 +76,8 @@ import {
   type Scored,
 } from "./shared";
 import type { useSales } from "./shared";
+import { PersonalCoupons } from "./PersonalCoupons";
+import { isPersonalFor, usableBy } from "@/lib/sales/personal-coupons";
 
 type SalesCtx = ReturnType<typeof useSales>;
 
@@ -200,6 +202,7 @@ export function LeadPanel({
           <TabsTrigger value="360">Student 360</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           {canWrite(role) && <TabsTrigger value="details">Details</TabsTrigger>}
+          {role === "admin" && <TabsTrigger value="coupon">Coupon</TabsTrigger>}
         </TabsList>
         {canWrite(role) && (
           <TabsContent value="log">
@@ -226,6 +229,12 @@ export function LeadPanel({
         {canWrite(role) && (
           <TabsContent value="details">
             <Details item={item} ctx={ctx} role={role} />
+          </TabsContent>
+        )}
+        {role === "admin" && (
+          <TabsContent value="coupon" className="space-y-4">
+            <PersonalCoupons item={item} ctx={ctx} />
+            <PaymentLinkBuilder item={item} ctx={ctx} vars={vars} />
           </TabsContent>
         )}
       </Tabs>
@@ -624,9 +633,16 @@ export function PaymentLinkBuilder({
         <Select label="Offer" value={coupon} onChange={setCoupon}>
           <option value="">No offer</option>
           {(offers.data ?? [])
-            .filter((o) => o.enabled)
+            .filter(
+              (o) =>
+                o.enabled &&
+                usableBy(o, lead.id) &&
+                (!o.ends_at || Date.parse(o.ends_at) > Date.now()) &&
+                !(o.one_per_student && isPersonalFor(o, lead.id) && (o.purchases ?? 0) > 0),
+            )
             .map((o) => (
               <option key={o.id} value={o.code}>
+                {isPersonalFor(o, lead.id) ? "★ Personal · " : ""}
                 {o.code} · {o.name}
               </option>
             ))}
