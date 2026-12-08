@@ -1,5 +1,5 @@
 // @refresh reset
-import { LegalLinks, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
+import { BusinessLine, LegalLinks, MEDICAL_DISCLAIMER } from "@/components/legal/Legal";
 import { canonical, HOME_DESCRIPTION, HOME_JSON_LD, HOME_TITLE } from "@/lib/seo";
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { TodayTodoListSheet } from "@/components/library/TodayTodoListSheet";
@@ -49,6 +49,7 @@ function Landing() {
       <footer className="mt-16 flex max-w-xl flex-col items-center gap-2 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-brand-foreground/75">
         <p className="text-[11px] leading-snug">{MEDICAL_DISCLAIMER}</p>
         <LegalLinks className="justify-center text-brand-foreground/90" />
+        <BusinessLine className="text-[11px]" />
       </footer>
     </main>
   );

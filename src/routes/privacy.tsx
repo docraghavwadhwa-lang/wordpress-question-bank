@@ -1,8 +1,8 @@
 import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CONTACT_EMAIL, LegalPage } from "@/components/legal/Legal";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, LEGAL_NAME, LegalPage } from "@/components/legal/Legal";
 
-const UPDATED = "4 December 2026";
+const UPDATED = "8 December 2026";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -22,7 +22,7 @@ function Privacy() {
   return (
     <LegalPage title="Privacy Policy" updated={UPDATED}>
       <p>
-        This policy explains how Nirmaya Care ("we", "us") handles personal data in Elixir, our medical exam preparation
+        This policy explains how Nirmaya Care, operated by {LEGAL_NAME} ("we", "us"), handles personal data in Elixir, our medical exam preparation
         service available at elixir.nirmayacare.com and in the Elixir Android app. It applies to everyone who uses Elixir.
       </p>
       <p><strong>In short:</strong> we collect what we need to run your account and track your study progress. We do not sell your data, we do not share it with data brokers, and we do not show third-party advertising.</p>
@@ -110,7 +110,7 @@ function Privacy() {
       <p>If we make material changes, we will update the date at the top of this page and, where appropriate, notify you in the app.</p>
 
       <h2>9. Contact</h2>
-      <p>Nirmaya Care · Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <p>{LEGAL_NAME} (Nirmaya Care) · Phone <a href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a> · Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
     </LegalPage>
   );
 }
