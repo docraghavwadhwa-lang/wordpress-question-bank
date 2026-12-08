@@ -30,14 +30,27 @@ export function usePricingContext() {
   });
 }
 
-export function offerFor(offers: ContextOffer[] | undefined, plan: string, months: number) {
-  return (offers ?? []).find(
+/** The offer that gives this plan the lowest price (a student's personal coupon usually wins). */
+export function offerFor(
+  offers: ContextOffer[] | undefined,
+  plan: string,
+  months: number,
+  listPaise?: number,
+) {
+  const fits = (offers ?? []).filter(
     (o) =>
       (!o.plan_ids?.length || o.plan_ids.includes(plan)) &&
       (!o.months?.length || o.months.includes(months)) &&
       o.discount_type !== "extra_months",
   );
+  if (!listPaise || fits.length < 2) return fits[0];
+  return fits.reduce((best, o) =>
+    offerPrice(o, listPaise) < offerPrice(best, listPaise) ? o : best,
+  );
 }
+
+export const isPersonalOffer = (o: ContextOffer) =>
+  /^(special offer for|your special offer)/i.test(o.name);
 
 /** Price after an offer, matching how checkout calculates it (paise). */
 export function offerPrice(o: ContextOffer, listPaise: number) {
@@ -94,7 +107,7 @@ export function TrialBanner({ ctx }: { ctx: PricingContext }) {
 }
 
 export function OfferBanner({ offers }: { offers: ContextOffer[] }) {
-  const o = offers[0];
+  const o = offers.find(isPersonalOffer) ?? offers[0];
   const ms = useCountdown(o?.ends_at ?? null);
   if (!o) return null;
   return (

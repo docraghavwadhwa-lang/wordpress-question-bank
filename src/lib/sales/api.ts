@@ -277,3 +277,11 @@ export const claimAttribution = (
   utm: Record<string, string> | null,
   ref: string | null,
 ) => rpc<boolean>("sales_claim_attribution", { _source: source, _utm: utm, _ref: ref });
+
+export const deleteOffer = (id: string) =>
+  rpc<void>("sales_delete_offer", { _id: id }).catch((e: unknown) => {
+    const m = e instanceof Error ? e.message : "";
+    if (/could not find the function|sales_delete_offer/i.test(m))
+      throw new Error("Deleting needs the latest database update. Pause the coupon for now.");
+    throw e;
+  });

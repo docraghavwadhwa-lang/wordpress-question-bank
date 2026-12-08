@@ -323,6 +323,86 @@ function Offers({ role }: { role: SalesRole | null }) {
   const ctx = useSales();
   const offers = useQuery({ queryKey: salesKeys.offers, queryFn: fetchOffers });
   const [edit, setEdit] = useState<Partial<Offer> | null>(null);
+  const students = useMemo(
+    () =>
+      (ctx.leads.data ?? []).map((l) => ({
+        id: l.id,
+        label: l.full_name ? `${l.full_name} · ${l.email}` : l.email,
+      })),
+    [ctx.leads.data],
+  );
+  const studentName = (id: string | null) =>
+    students.find((x) => x.id === id)?.label.split(" · ")[0] ?? id ?? "";
+  const all = offers.data ?? [];
+  const publicOffers = all.filter((o) => o.audience !== "student");
+  const personal = all.filter((o) => o.audience === "student");
+  const card = (o: Offer) => {
+    const live =
+      o.enabled &&
+      (!o.starts_at || Date.parse(o.starts_at) <= Date.now()) &&
+      (!o.ends_at || Date.parse(o.ends_at) > Date.now());
+    return (
+      <div key={o.id} className="rounded-xl border p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="font-semibold">{o.name}</p>
+            <p className="font-mono text-xs">
+              {o.code} · {OFFER_KINDS[o.kind]}
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${live ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
+          >
+            {live ? "Live" : o.enabled ? "Scheduled / ended" : "Off"}
+          </span>
+        </div>
+        <p className="mt-2 text-sm">
+          {o.discount_type === "percent"
+            ? `${o.discount_value}% off`
+            : o.discount_type === "amount"
+              ? `${rupee(o.discount_value)} off`
+              : o.discount_type === "target_price"
+                ? `Pay ${rupee(o.discount_value)}`
+                : `+${o.discount_value} months`}{" "}
+          · {o.plan_ids.length ? o.plan_ids.map(planName).join(", ") : "All plans"} ·{" "}
+          {o.months.length ? o.months.map((m) => `${m / 12}y`).join("/") : "any duration"}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {o.audience === "student"
+            ? `Only ${studentName(o.audience_value)}`
+            : `${o.audience}${o.audience_value ? `: ${o.audience_value}` : ""}`}
+          {o.ends_at ? ` · ends ${when(o.ends_at)}` : ""}
+          {o.seat_limit ? ` · ${o.purchases ?? 0}/${o.seat_limit} seats` : ""}
+        </p>
+        <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
+          <div>
+            <p className="font-semibold">{o.reached ?? 0}</p>
+            <p className="text-muted-foreground">reached</p>
+          </div>
+          <div>
+            <p className="font-semibold">{o.attempts ?? 0}</p>
+            <p className="text-muted-foreground">tried</p>
+          </div>
+          <div>
+            <p className="font-semibold">{o.purchases ?? 0}</p>
+            <p className="text-muted-foreground">paid</p>
+          </div>
+          <div>
+            <p className="font-semibold">{rupee(o.revenue_paise ?? 0)}</p>
+            <p className="text-muted-foreground">revenue</p>
+          </div>
+        </div>
+        {o.approved_reason && (
+          <p className="mt-2 text-xs text-amber-800">Below floor, approved: {o.approved_reason}</p>
+        )}
+        {role === "admin" && (
+          <Button size="sm" variant="outline" className="mt-3" onClick={() => setEdit(o)}>
+            Edit
+          </Button>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="space-y-4 py-3">
       {role === "admin" && (
@@ -336,81 +416,24 @@ function Offers({ role }: { role: SalesRole | null }) {
           offer={edit}
           plans={ctx.plans.data ?? []}
           cfg={ctx.cfg}
+          students={students}
           onClose={() => setEdit(null)}
         />
       )}
       <Loading q={offers}>
-        <div className="grid gap-3 md:grid-cols-2">
-          {(offers.data ?? []).map((o) => {
-            const live =
-              o.enabled &&
-              (!o.starts_at || Date.parse(o.starts_at) <= Date.now()) &&
-              (!o.ends_at || Date.parse(o.ends_at) > Date.now());
-            return (
-              <div key={o.id} className="rounded-xl border p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{o.name}</p>
-                    <p className="font-mono text-xs">
-                      {o.code} · {OFFER_KINDS[o.kind]}
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${live ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
-                  >
-                    {live ? "Live" : o.enabled ? "Scheduled / ended" : "Off"}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm">
-                  {o.discount_type === "percent"
-                    ? `${o.discount_value}% off`
-                    : o.discount_type === "amount"
-                      ? `${rupee(o.discount_value)} off`
-                      : o.discount_type === "target_price"
-                        ? `Pay ${rupee(o.discount_value)}`
-                        : `+${o.discount_value} months`}{" "}
-                  · {o.plan_ids.length ? o.plan_ids.map(planName).join(", ") : "All plans"} ·{" "}
-                  {o.months.length ? o.months.map((m) => `${m / 12}y`).join("/") : "any duration"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {o.audience}
-                  {o.audience_value ? `: ${o.audience_value}` : ""}
-                  {o.ends_at ? ` · ends ${when(o.ends_at)}` : ""}
-                  {o.seat_limit ? ` · ${o.purchases ?? 0}/${o.seat_limit} seats` : ""}
-                </p>
-                <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
-                  <div>
-                    <p className="font-semibold">{o.reached ?? 0}</p>
-                    <p className="text-muted-foreground">reached</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{o.attempts ?? 0}</p>
-                    <p className="text-muted-foreground">tried</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{o.purchases ?? 0}</p>
-                    <p className="text-muted-foreground">paid</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{rupee(o.revenue_paise ?? 0)}</p>
-                    <p className="text-muted-foreground">revenue</p>
-                  </div>
-                </div>
-                {o.approved_reason && (
-                  <p className="mt-2 text-xs text-amber-800">
-                    Below floor, approved: {o.approved_reason}
-                  </p>
-                )}
-                {role === "admin" && (
-                  <Button size="sm" variant="outline" className="mt-3" onClick={() => setEdit(o)}>
-                    Edit
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {!(offers.data ?? []).length && <Empty>No offers yet.</Empty>}
+        <div className="grid gap-3 md:grid-cols-2">{publicOffers.map(card)}</div>
+        {!publicOffers.length && <Empty>No offers yet.</Empty>}
+        {personal.length > 0 && (
+          <>
+            <p className="pt-2 text-sm font-semibold">
+              Personal coupons ({personal.length}){" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                · create them from a student's Coupon tab
+              </span>
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">{personal.map(card)}</div>
+          </>
+        )}
       </Loading>
       <p className="text-xs text-muted-foreground">
         Students enter the offer code at checkout. The server checks dates, plan, audience, seats
@@ -425,6 +448,7 @@ function OfferForm({
   offer,
   plans,
   cfg,
+  students,
   onClose,
 }: {
   offer: Partial<Offer>;
@@ -437,9 +461,13 @@ function OfferForm({
     enabled: boolean;
   }[];
   cfg: ReturnType<typeof useSales>["cfg"];
+  students: { id: string; label: string }[];
   onClose: () => void;
 }) {
   const action = useSalesAction();
+  const [studentQuery, setStudentQuery] = useState(
+    () => students.find((x) => x.id === offer.audience_value)?.label ?? offer.audience_value ?? "",
+  );
   const [o, setO] = useState<Partial<Offer>>(offer);
   const [reason, setReason] = useState(offer.approved_reason ?? "");
   const value =
@@ -571,10 +599,33 @@ function OfferForm({
             <option value="trial_window">Trial ending ±48h</option>
             <option value="college">One college</option>
             <option value="year">Study year(s)</option>
-            <option value="student">One student (ID)</option>
+            <option value="student">One student</option>
           </Select>
         </div>
-        {["college", "year", "student"].includes(o.audience ?? "") && (
+        {o.audience === "student" && (
+          <div>
+            <Label className="text-xs">Student (search name or email)</Label>
+            <Input
+              list="sales-offer-students"
+              value={studentQuery}
+              onChange={(e) => {
+                const q = e.target.value;
+                setStudentQuery(q);
+                const hit = students.find((x) => x.label === q || x.id === q);
+                setO({ ...o, audience_value: hit ? hit.id : "" });
+              }}
+            />
+            <datalist id="sales-offer-students">
+              {students.map((x) => (
+                <option key={x.id} value={x.label} />
+              ))}
+            </datalist>
+            {!o.audience_value && studentQuery && (
+              <p className="mt-1 text-[11px] text-destructive">Pick a student from the list</p>
+            )}
+          </div>
+        )}
+        {["college", "year"].includes(o.audience ?? "") && (
           <div>
             <Label className="text-xs">
               {o.audience === "college"
@@ -684,7 +735,13 @@ function OfferForm({
       )}
       <div className="mt-4 flex gap-2">
         <Button
-          disabled={action.busy || !o.name || !o.code || (breaches.length > 0 && !reason.trim())}
+          disabled={
+            action.busy ||
+            !o.name ||
+            !o.code ||
+            (o.audience === "student" && !o.audience_value) ||
+            (breaches.length > 0 && !reason.trim())
+          }
           onClick={() =>
             void action
               .run(() => saveOffer({ ...o, approved_reason: reason }), "Offer saved")
