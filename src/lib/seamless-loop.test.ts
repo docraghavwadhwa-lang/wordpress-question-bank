@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crossfadeFor, crossfadeGains, SeamlessLoop } from "./seamless-loop";
+import { crossfadeFor, crossfadeGains, perceivedGain, SeamlessLoop } from "./seamless-loop";
 
 // Durations of the real files in public/sounds (seconds).
 const TRACKS: Record<string, number> = {
@@ -66,6 +66,38 @@ describe("seamless ambient loop", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("maps the volume slider to an even loudness curve with true silence at 0", () => {
+    expect(perceivedGain(0)).toBe(0);
+    expect(perceivedGain(-1)).toBe(0);
+    expect(perceivedGain(0.05)).toBeCloseTo(0.0025, 5);
+    expect(perceivedGain(0.5)).toBe(0.25);
+    expect(perceivedGain(1)).toBe(1);
+    expect(perceivedGain(2)).toBe(1);
+  });
+
+  it("controls loudness through Web Audio gain nodes (iPhone ignores audio.volume)", () => {
+    FakeAudio.nextDuration = 60;
+    const gains: { gain: { value: number }; connect: () => void; disconnect: () => void }[] = [];
+    const ctx = {
+      destination: {},
+      createGain: () => { const g = { gain: { value: 1 }, connect: () => {}, disconnect: () => {} }; gains.push(g); return g; },
+      createMediaElementSource: () => ({ connect: () => {} }),
+    } as unknown as AudioContext;
+    const loop = new SeamlessLoop("/sounds/rain.mp3", 0.5, ctx);
+    const [a, b] = FakeAudio.all as unknown as (FakeAudio & { muted?: boolean })[];
+    expect(a?.volume).toBe(1);
+    expect(gains[0]?.gain.value).toBe(0.5);
+    expect(gains[1]?.gain.value).toBe(0);
+    loop.setVolume(0);
+    expect(gains[0]?.gain.value).toBe(0);
+    expect(a?.muted).toBe(true);
+    loop.setVolume(0.3);
+    expect(gains[0]?.gain.value).toBe(0.3);
+    expect(a?.muted).toBe(false);
+    expect(b?.muted).toBe(true);
+    loop.stop();
   });
 
   it("uses a cross-fade of at most 3 s and never more than a quarter of the track", () => {
