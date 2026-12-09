@@ -2,6 +2,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { isOffline, networkRead, offlineQuestionIds, offlineQuestionsByIds, OFFLINE_GUIDANCE } from "@/lib/offline-data";
 import quotes from "./quotes.json";
 import type { Question } from "./qbank";
+import { isWellFormedQuestion } from "./question-quality";
+
+/** How many neighbouring questions to try when today's pick was imported badly. */
+const QOTD_WINDOW = 30;
 
 /** Local calendar date as YYYY-MM-DD. */
 export function todayKey(d = new Date()) {
@@ -45,23 +49,35 @@ export async function fetchQuestionOfDay(key: string): Promise<Question & { subj
     if (isOffline()) throw new Error(OFFLINE_GUIDANCE);
     const { count, error } = await networkRead(supabase.from("questions").select("id", { count: "exact", head: true }).eq("subject", subject).eq("is_free", true));
     if (error) throw error;
-    const n = hash(key + "q") % Math.max(1, count ?? 1);
-    const { data, error: e2 } = await networkRead(supabase
-      .from("questions")
-      .select("id, deck_path, stem, options, answer, explanation")
-      .eq("subject", subject)
-      .eq("is_free", true)
-      .order("id")
-      .range(n, n)
-      .single());
-    if (e2) throw e2;
-    return { ...(data as unknown as Question), subject };
+    const total = Math.max(1, count ?? 1);
+    const n = hash(key + "q") % total;
+    const window = Math.min(QOTD_WINDOW, total);
+    const read = async (from: number, to: number) => {
+      const { data, error: e2 } = await networkRead(supabase
+        .from("questions")
+        .select("id, deck_path, stem, options, answer, explanation")
+        .eq("subject", subject)
+        .eq("is_free", true)
+        .order("id")
+        .range(from, to));
+      if (e2) throw e2;
+      return (data ?? []) as unknown as Question[];
+    };
+    // Start at today's pick and walk forward (wrapping) to the first cleanly imported question.
+    const end = n + window - 1;
+    const rows = end < total ? await read(n, end) : [...await read(n, total - 1), ...await read(0, end - total)];
+    const pick = rows.find(isWellFormedQuestion);
+    if (!pick) throw new Error("No question of the day available");
+    return { ...pick, subject };
   } catch (e) {
     const ids = await offlineQuestionIds(subject);
     if (!ids?.length) { if (isOffline()) throw new Error(OFFLINE_GUIDANCE); throw e; }
-    const id = ids[hash(key + "q") % ids.length];
-    const rows = id === undefined ? null : await offlineQuestionsByIds([id]);
-    const question = rows?.[0];
+    const start = hash(key + "q") % ids.length;
+    const window = Math.min(QOTD_WINDOW, ids.length);
+    const tryIds = Array.from({ length: window }, (_, k) => ids[(start + k) % ids.length]).filter((id): id is number => id !== undefined);
+    const rows = await offlineQuestionsByIds(tryIds);
+    const byId = new Map((rows ?? []).map(r => [Number(r.id), r]));
+    const question = tryIds.map(id => byId.get(Number(id))).find(isWellFormedQuestion);
     if (!question) throw new Error(OFFLINE_GUIDANCE);
     return { ...question, subject };
   }

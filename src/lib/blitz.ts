@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isOffline, networkRead, offlineQuestionIds, offlineQuestionsByIds, OFFLINE_GUIDANCE } from "@/lib/offline-data";
 import { hash } from "./daily";
 import type { Question } from "./qbank";
+import { isWellFormedQuestion } from "./question-quality";
 
 export const BLITZ_SIZE = 10;
 export const BLITZ_TIMER = 200;
@@ -16,7 +17,8 @@ export async function fetchBlitz(key: string): Promise<Question[]> {
     const n = Math.max(1, count ?? 1);
     const offsets = new Set<number>();
     for (let k = 0; offsets.size < Math.min(BLITZ_SIZE, n); k++) offsets.add(hash(`${key}blitz${k}`) % n);
-    const rows = await Promise.all(
+    // Each slot reads a few neighbours so a badly imported question is swapped for the next clean one.
+    const batches = await Promise.all(
       [...offsets].map(async (o) => {
         const { data, error: e } = await networkRead(supabase
           .from("questions")
@@ -24,12 +26,17 @@ export async function fetchBlitz(key: string): Promise<Question[]> {
           .not("answer", "is", null)
           .eq("is_free", true)
           .order("id")
-          .range(o, o)
-          .single());
+          .range(o, Math.min(o + 5, n - 1)));
         if (e) throw e;
-        return data as unknown as Question;
+        return (data ?? []) as unknown as Question[];
       }),
     );
+    const seen = new Set<number>();
+    const rows: Question[] = [];
+    for (const batch of batches) {
+      const pick = batch.find(q => isWellFormedQuestion(q) && !seen.has(Number(q.id)));
+      if (pick) { seen.add(Number(pick.id)); rows.push(pick); }
+    }
     return rows;
   } catch (e) {
     const ids = await offlineQuestionIds();
@@ -37,7 +44,7 @@ export async function fetchBlitz(key: string): Promise<Question[]> {
     const offsets = new Set<number>();
     for (let k = 0; offsets.size < Math.min(BLITZ_SIZE, ids.length); k++) offsets.add(hash(`${key}blitz${k}`) % ids.length);
     const selected = [...offsets].flatMap(o => ids[o] === undefined ? [] : [ids[o]]);
-    return await offlineQuestionsByIds(selected) ?? [];
+    return (await offlineQuestionsByIds(selected) ?? []).filter(isWellFormedQuestion);
   }
 }
 
