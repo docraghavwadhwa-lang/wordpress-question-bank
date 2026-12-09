@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/qbank/OfflineBanner";
 import { registerAppServiceWorker } from "@/lib/sw-register";
 import { initNativeAuth } from "@/lib/native-auth";
+import { startAppUsageTracking } from "@/lib/app-usage";
 import { OnboardingGate } from "@/components/qbank/OnboardingGate";
 import { FeatureRouteGate } from "@/components/qbank/FeatureGate";
 import { AppearanceProvider } from "@/components/AppearanceProvider";
@@ -159,6 +160,7 @@ function RootComponent() {
   useEffect(() => {
     void registerAppServiceWorker();
     initNativeAuth();
+    startAppUsageTracking();
     // Android app: hide the native logo screen the moment the real page is ready (no white gap).
     (window as unknown as { Capacitor?: { Plugins?: { SplashScreen?: { hide: (o?: object) => Promise<void> } } } }).Capacitor?.Plugins?.SplashScreen?.hide({ fadeOutDuration: 0 }).catch(() => {});
   }, []);
