@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readQueue, writeOrQueue } from "@/lib/offline";
+import { isWellFormedQuestion } from "@/lib/question-quality";
 import { isNetworkError, offlineDecks, offlineDeckQuestions, offlineQuestionsByIds, OFFLINE_GUIDANCE, isOffline, networkRead } from "@/lib/offline-data";
 
 export type Deck = { path: string; subject: string; depth: number; sort_key: string; question_count: number; is_free?: boolean };
@@ -51,6 +52,10 @@ const COLS = "id, deck_path, stem, options, answer, explanation";
 
 /** Every question in a subject / section / chapter (deck path prefix). */
 export async function fetchDeckQuestions(path: string): Promise<Question[]> {
+  return (await loadDeckQuestions(path)).filter(isWellFormedQuestion);
+}
+
+async function loadDeckQuestions(path: string): Promise<Question[]> {
   const local = isOffline() ? await offlineDeckQuestions(path).catch(() => null) : null;
   if (local?.length) return local;
   try {
