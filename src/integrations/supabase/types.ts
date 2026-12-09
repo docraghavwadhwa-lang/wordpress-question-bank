@@ -87,6 +87,34 @@ export type Database = {
         }
         Relationships: []
       }
+      app_usage_daily: {
+        Row: {
+          day: string
+          first_seen: string
+          last_seen: string
+          platform: string
+          seconds: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          first_seen?: string
+          last_seen?: string
+          platform: string
+          seconds?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          first_seen?: string
+          last_seen?: string
+          platform?: string
+          seconds?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       attempts: {
         Row: {
           archived: boolean
@@ -2146,6 +2174,20 @@ export type Database = {
         }
         Returns: string
       }
+      admin_app_usage: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          days: number
+          email: string
+          first_seen: string
+          full_name: string
+          last_seen: string
+          phone: string
+          platform: string
+          seconds: number
+          user_id: string
+        }[]
+      }
       admin_bank_content: {
         Args: { _offset?: number; _search?: string; _subject: string }
         Returns: {
@@ -2724,6 +2766,10 @@ export type Database = {
           _too_expensive: number
           _year: string
         }
+        Returns: undefined
+      }
+      track_app_usage: {
+        Args: { _platform: string; _seconds: number }
         Returns: undefined
       }
       track_purchase_stage: {
