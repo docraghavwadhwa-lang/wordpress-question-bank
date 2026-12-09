@@ -31,9 +31,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { downloadColorCodedExcelReport } from "@/lib/excel-export";
 import { cn } from "@/lib/utils";
+import { AppUsageDialog } from "./AppUsageDialog";
 
 export function TrafficAnalytics() {
   const [daysRange, setDaysRange] = useState<7 | 14 | 30>(14);
+  const [usageOpen, setUsageOpen] = useState(false);
 
   // Fetch recent purchase journey events (traffic touchpoints)
   const journeyQuery = useQuery({
@@ -182,6 +184,7 @@ export function TrafficAnalytics() {
 
   return (
     <section className="space-y-6">
+      <AppUsageDialog open={usageOpen} onOpenChange={setUsageOpen} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -193,7 +196,7 @@ export function TrafficAnalytics() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-lg border bg-card p-1 shadow-xs">
             {([7, 14, 30] as const).map((r) => (
               <Button
@@ -207,6 +210,10 @@ export function TrafficAnalytics() {
               </Button>
             ))}
           </div>
+          <Button onClick={() => setUsageOpen(true)} className="gap-2 font-medium">
+            <Users className="h-4 w-4" />
+            Who used the app
+          </Button>
           <Button
             onClick={handleExportExcel}
             variant="outline"
