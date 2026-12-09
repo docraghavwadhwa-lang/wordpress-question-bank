@@ -40,7 +40,7 @@ export function StudentSearch({ role }: { role: SalesRole | null }) {
   const [q, setQ] = useState("");
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState<Scored | null>(null);
-  const results = useMemo(() => matchStudents(ctx.scored, q), [ctx.scored, q]);
+  const results = useMemo(() => matchStudents(ctx.allScored, q), [ctx.allScored, q]);
   const showList = focused && q.trim().length > 0;
 
   return (

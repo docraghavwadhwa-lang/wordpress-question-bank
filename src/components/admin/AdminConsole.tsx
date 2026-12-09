@@ -100,6 +100,8 @@ import { SalesOffers } from "./sales/SalesOffers";
 import { SalesScripts } from "./sales/SalesScripts";
 import { SalesSettings } from "./sales/SalesSettings";
 import { StudentSearch } from "./sales/StudentSearch";
+import { SalesFilterBar } from "./sales/SalesFilters";
+import { FavoritesPanel } from "./sales/Favorites";
 import { AdminQuestionHealth } from "./AdminQuestionHealth";
 
 export const SALES_TABS = ["sales_today", "sales_desk", "sales_leads", "sales_board", "sales_trials", "sales_recovery", "sales_scripts", "sales_reports", "sales_offers", "sales_settings"] as const;
@@ -569,6 +571,8 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
 
         {/* Student search on every Sales desk page */}
         {(SALES_TABS as readonly string[]).includes(tab) && <StudentSearch role={salesRole} />}
+        {(SALES_TABS as readonly string[]).includes(tab) && !["sales_scripts", "sales_settings"].includes(tab) && <SalesFilterBar />}
+        {["sales_desk", "sales_leads", "sales_board"].includes(tab) && <FavoritesPanel role={salesRole} />}
 
         {/* Dynamic Section Content */}
         {tab === "sales_today" && <SalesToday role={salesRole} onOpenDesk={() => setTab(salesRole === "viewer" ? "sales_leads" : "sales_desk")} />}
