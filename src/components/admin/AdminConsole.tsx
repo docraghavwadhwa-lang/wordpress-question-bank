@@ -89,7 +89,7 @@ import { AdminQuestionReports } from "./AdminQuestionReports";
 import { AdminUserReports } from "./AdminUserReports";
 import { StudentProgressTracker } from "./StudentProgressTracker";
 import { TrafficAnalytics } from "./TrafficAnalytics";
-import { PhoneCall, LayoutDashboard, KanbanSquare, Hourglass, CreditCard, MessageSquareQuote, BarChart3, BadgePercent, Settings2, ListChecks } from "lucide-react";
+import { PhoneCall, LayoutDashboard, KanbanSquare, Hourglass, CreditCard, MessageSquareQuote, BarChart3, BadgePercent, Settings2, ListChecks, ScanSearch } from "lucide-react";
 import type { SalesRole } from "@/lib/sales/types";
 import { SalesToday } from "./sales/SalesToday";
 import { SalesLeads } from "./sales/SalesLeads";
@@ -99,6 +99,8 @@ import { SalesReports } from "./sales/SalesReports";
 import { SalesOffers } from "./sales/SalesOffers";
 import { SalesScripts } from "./sales/SalesScripts";
 import { SalesSettings } from "./sales/SalesSettings";
+import { StudentSearch } from "./sales/StudentSearch";
+import { AdminQuestionHealth } from "./AdminQuestionHealth";
 
 export const SALES_TABS = ["sales_today", "sales_desk", "sales_leads", "sales_board", "sales_trials", "sales_recovery", "sales_scripts", "sales_reports", "sales_offers", "sales_settings"] as const;
 
@@ -387,6 +389,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
       title: "Content & Curriculum",
       items: [
         { key: "content", label: "Q-bank content", icon: BookOpen },
+        { key: "question_health", label: "Question health", icon: ScanSearch },
         {
           key: "reports",
           label: "Question reports",
@@ -564,6 +567,9 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
           </div>
         </div>
 
+        {/* Student search on every Sales desk page */}
+        {(SALES_TABS as readonly string[]).includes(tab) && <StudentSearch role={salesRole} />}
+
         {/* Dynamic Section Content */}
         {tab === "sales_today" && <SalesToday role={salesRole} onOpenDesk={() => setTab(salesRole === "viewer" ? "sales_leads" : "sales_desk")} />}
         {tab === "sales_desk" && <SalesDesk role={salesRole} />}
@@ -606,6 +612,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         {tab === "plans" && <Plans />}
         {tab === "features" && <Features />}
         {tab === "content" && <Content />}
+        {tab === "question_health" && <AdminQuestionHealth />}
         {tab === "reports" && <AdminQuestionReports />}
         {tab === "user_reports" && <AdminUserReports />}
         {tab === "coupons" && <Coupons />}

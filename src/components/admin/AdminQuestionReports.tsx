@@ -681,7 +681,7 @@ function ReviewReportDialog({
   );
 }
 
-function QuestionEditorModal({
+export function QuestionEditorModal({
   question,
   onClose,
 }: {

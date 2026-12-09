@@ -22,6 +22,17 @@ export function crossfadeGains(p: number): { out: number; in: number } {
   return { out: Math.cos((t * Math.PI) / 2), in: Math.sin((t * Math.PI) / 2) };
 }
 
+/**
+ * Slider position (0–1) → loudness. Ears hear volume logarithmically, so a straight
+ * line makes the bottom half of the slider sound almost as loud as the top. A squared
+ * curve spreads loudness evenly along the slider, and 0 is true silence.
+ */
+export function perceivedGain(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  const t = Math.min(1, v);
+  return t * t;
+}
+
 export class SeamlessLoop {
   private a: HTMLAudioElement;
   private b: HTMLAudioElement;
@@ -32,9 +43,15 @@ export class SeamlessLoop {
   private timer: ReturnType<typeof setInterval> | null = null;
   private volume: number;
   private stopped = false;
+  /** Per-player gain stages when Web Audio routing is available (needed on iPhone). */
+  private gains = new Map<HTMLAudioElement, GainNode>();
   onError: (() => void) | null = null;
 
-  constructor(src: string, volume: number) {
+  /**
+   * `ctx` routes both players through Web Audio gain nodes. iOS (Safari and the app's
+   * WebView) ignores `audio.volume` entirely, so without this the slider did nothing.
+   */
+  constructor(src: string, volume: number, ctx?: AudioContext | null) {
     this.volume = volume;
     const make = () => {
       const a = new Audio();
@@ -42,7 +59,6 @@ export class SeamlessLoop {
       a.src = src;
       // Safety net: if a cross-fade is ever missed, the track still repeats on its own.
       a.loop = true;
-      a.volume = volume;
       a.onerror = () => {
         if (!this.stopped) this.onError?.();
       };
@@ -50,7 +66,33 @@ export class SeamlessLoop {
     };
     this.a = make();
     this.b = make();
-    this.b.volume = 0;
+    if (ctx) {
+      try {
+        for (const el of [this.a, this.b]) {
+          const gain = ctx.createGain();
+          ctx.createMediaElementSource(el).connect(gain);
+          gain.connect(ctx.destination);
+          el.volume = 1;
+          this.gains.set(el, gain);
+        }
+      } catch {
+        this.gains.clear();
+      }
+    }
+    this.level(this.a, volume);
+    this.level(this.b, 0);
+  }
+
+  /** Set one player's loudness through its gain node, or the element when unrouted. */
+  private level(el: HTMLAudioElement, v: number) {
+    const x = Math.max(0, Math.min(1, v));
+    const gain = this.gains.get(el);
+    if (gain) {
+      gain.gain.value = x;
+      el.muted = x === 0;
+    } else {
+      el.volume = x;
+    }
   }
 
   private get cur() {
@@ -69,7 +111,7 @@ export class SeamlessLoop {
 
   setVolume(v: number) {
     this.volume = v;
-    if (!this.fading) this.cur.volume = v;
+    if (!this.fading) this.level(this.cur, v);
   }
 
   stop() {
@@ -86,6 +128,9 @@ export class SeamlessLoop {
         /* ignore */
       }
     }
+    for (const gain of this.gains.values()) {
+      try { gain.disconnect(); } catch { /* ignore */ }
+    }
   }
 
   private tick() {
@@ -96,12 +141,12 @@ export class SeamlessLoop {
     if (this.fading) {
       const p = (performance.now() - this.fadeStartedAt) / (this.fadeLength * 1000);
       const g = crossfadeGains(p);
-      cur.volume = this.volume * g.out;
-      next.volume = this.volume * g.in;
+      this.level(cur, this.volume * g.out);
+      this.level(next, this.volume * g.in);
       if (p >= 1) {
         cur.pause();
         cur.currentTime = 0;
-        next.volume = this.volume;
+        this.level(next, this.volume);
         this.active = 1 - this.active;
         this.fading = false;
       }
@@ -115,7 +160,7 @@ export class SeamlessLoop {
     if (remaining <= fade + 0.4) {
       this.fadeLength = Math.max(0.2, Math.min(fade, remaining - 0.05));
       next.currentTime = 0;
-      next.volume = 0;
+      this.level(next, 0);
       const p = next.play();
       p?.catch(() => {
         /* the active player keeps looping on its own */
