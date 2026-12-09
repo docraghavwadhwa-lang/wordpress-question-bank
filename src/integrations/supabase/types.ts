@@ -2209,6 +2209,23 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_question_check: { Args: { _q: Json }; Returns: undefined }
+      admin_question_scan: {
+        Args: { _after?: number; _limit?: number }
+        Returns: {
+          answer: string
+          deck_path: string
+          explanation: string
+          id: number
+          options: Json
+          stem: string
+          subject: string
+        }[]
+      }
+      admin_recover_questions: {
+        Args: { _first: Json; _id: number; _recovered: Json }
+        Returns: number[]
+      }
       admin_review_trial: {
         Args: { _approve?: boolean; _days?: number; _request: string }
         Returns: undefined
@@ -2262,6 +2279,15 @@ export type Database = {
       admin_save_question: {
         Args: {
           _answer: string
+          _explanation: string
+          _id: number
+          _options: Json
+          _stem: string
+        }
+        Returns: undefined
+      }
+      admin_save_question_text: {
+        Args: {
           _explanation: string
           _id: number
           _options: Json
