@@ -21,6 +21,7 @@ import {
 import { buildSalesPack, buildWorkbook, downloadWorkbook, packFilename } from "@/lib/sales/export";
 import { computeReport } from "@/lib/sales/reports";
 import { LeadDrawer } from "./LeadDrawer";
+import { FavoriteStar } from "./FavoriteStar";
 import {
   Loading,
   Select,
@@ -277,7 +278,7 @@ export function SalesLeads({ role }: { role: SalesRole | null }) {
                       <TierBadge p={s.p} />
                     </td>
                     <td className="p-2">
-                      <p className="font-medium">{s.lead.full_name || s.lead.email}</p>
+                      <p className="flex items-center gap-1 font-medium">{s.lead.full_name || s.lead.email}<FavoriteStar studentId={s.lead.id} className="h-6 w-6" /></p>
                       <p className="text-xs text-muted-foreground">
                         {yearShort(s.lead.study_year)} · {s.lead.college ?? "—"}
                       </p>

@@ -76,6 +76,7 @@ import {
   type Scored,
 } from "./shared";
 import type { useSales } from "./shared";
+import { FavoriteStar } from "./FavoriteStar";
 import { PersonalCoupons } from "./PersonalCoupons";
 import { isPersonalFor, usableBy } from "@/lib/sales/personal-coupons";
 
@@ -164,6 +165,7 @@ export function LeadPanel({
       <Header className="space-y-1 text-left">
         <div className="flex flex-wrap items-center gap-2">
           <Title className="text-xl font-semibold">{lead.full_name || lead.email}</Title>
+          <FavoriteStar studentId={lead.id} />
           <TierBadge p={p} long />
           {p.flags.activationRisk && (
             <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">

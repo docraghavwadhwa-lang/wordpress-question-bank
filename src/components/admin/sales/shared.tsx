@@ -16,6 +16,8 @@ import { DEFAULT_CONFIG } from "@/lib/sales/config";
 import { useSalesBase } from "@/lib/sales/api";
 import { telLink, whatsappLink } from "@/lib/sales/templates";
 import { useAuth } from "@/hooks/use-auth";
+import { matchesGlobalFilters, useGlobalFilters } from "@/lib/sales/global-filters";
+import { useFavorites } from "@/lib/sales/favorites";
 
 export interface Scored {
   lead: Lead;
@@ -26,7 +28,9 @@ export interface Scored {
 export function useSales() {
   const base = useSalesBase();
   const cfg: SalesConfig = base.config.data ?? DEFAULT_CONFIG;
-  const scored = useMemo<Scored[]>(() => {
+  const filters = useGlobalFilters();
+  const favorites = useFavorites();
+  const allScored = useMemo<Scored[]>(() => {
     const now = Date.now();
     return (base.leads.data ?? [])
       .map((lead) => {
@@ -35,7 +39,12 @@ export function useSales() {
       })
       .sort((a, b) => sortLeads(a, b, now));
   }, [base.leads.data, cfg]);
-  return { ...base, cfg, scored };
+  // Every Sales page works from `scored`, so the shared filters apply everywhere at once.
+  const scored = useMemo(() => {
+    const now = Date.now();
+    return allScored.filter((s) => matchesGlobalFilters(s.lead, filters, favorites.ids, now));
+  }, [allScored, filters, favorites.ids]);
+  return { ...base, cfg, scored, allScored, filters, favorites };
 }
 
 export function useTeamName(team: TeamMember[] | undefined) {

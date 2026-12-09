@@ -7,6 +7,7 @@ import { QUEUES, LOST_REASONS, BUCKETS, type QueueKey } from "@/lib/sales/config
 import { trialState, yearShort } from "@/lib/sales/scoring";
 import { moveBucket, saveTask } from "@/lib/sales/api";
 import { LeadPanel, LeadDrawer } from "./LeadDrawer";
+import { FavoriteStar } from "./FavoriteStar";
 import {
   Empty,
   Loading,
@@ -365,7 +366,10 @@ export function SalesBoard({ role }: { role: SalesRole | null }) {
                         <span className="truncate font-semibold">
                           {s.lead.full_name || s.lead.email}
                         </span>
-                        <TierBadge p={s.p} />
+                        <span className="flex shrink-0 items-center">
+                          <FavoriteStar studentId={s.lead.id} className="h-6 w-6" />
+                          <TierBadge p={s.p} />
+                        </span>
                       </div>
                       <p className="mt-0.5 truncate text-muted-foreground">
                         {yearShort(s.lead.study_year)} · {s.lead.college ?? "—"}
