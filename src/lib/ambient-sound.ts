@@ -4,7 +4,7 @@
  * and automatic fallback to Web Audio procedural synthesis.
  */
 
-import { SeamlessLoop } from "./seamless-loop";
+import { perceivedGain, SeamlessLoop } from "./seamless-loop";
 
 export type SoundscapePreset =
   | "rain"
@@ -185,9 +185,9 @@ class AmbientSoundEngine {
 
   public setVolume(val: number) {
     this.volume = Math.max(0, Math.min(1, val));
-    this.currentLoop?.setVolume(this.volume);
+    this.currentLoop?.setVolume(perceivedGain(this.volume));
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+      this.masterGain.gain.setTargetAtTime(perceivedGain(this.volume), this.ctx.currentTime, 0.05);
     }
     this.notify();
   }
@@ -244,7 +244,9 @@ class AmbientSoundEngine {
     if (audioPath && typeof window !== "undefined" && typeof Audio !== "undefined") {
       try {
         // Endless, gap-free loop: the full track plays every time, cross-faded into itself.
-        const loop = new SeamlessLoop(audioPath, this.volume);
+        let ctx: AudioContext | null = null;
+        try { ctx = this.getAudioContext(); } catch { ctx = null; }
+        const loop = new SeamlessLoop(audioPath, perceivedGain(this.volume), ctx);
         this.currentLoop = loop;
         const fallback = () => {
           if (this.currentLoop !== loop) return;
@@ -275,7 +277,7 @@ class AmbientSoundEngine {
         this.masterGain = ctx.createGain();
         this.masterGain.connect(ctx.destination);
       }
-      this.masterGain.gain.setValueAtTime(this.volume, ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(perceivedGain(this.volume), ctx.currentTime);
 
       if (preset === "rain") {
         this.setupRain(ctx, this.masterGain);
