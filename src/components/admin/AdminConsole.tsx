@@ -1,5 +1,7 @@
 import { useState, useDeferredValue, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAdminSeen, unreadSince } from "@/lib/admin-seen";
+import { adminReleaseDevice } from "@/lib/device-access";
 import {
   Search,
   RefreshCw,
@@ -304,19 +306,20 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
     enabled: isAdmin,
   });
 
+  const journeysSeen = useAdminSeen("journeys");
   const recentJourneys = useQuery({
-    queryKey: ["admin", "badge_journeys"],
+    queryKey: ["admin", "badge_journeys", journeysSeen.seenAt],
     queryFn: async () => {
-      const dayAgo = new Date(Date.now() - 86400000).toISOString();
+      const since = unreadSince(journeysSeen.seenAt);
       const { count } = await supabase
         .from("purchase_journey")
         .select("id", { count: "exact", head: true })
-        .gte("created_at", dayAgo)
+        .gt("created_at", since)
         .in("stage", ["payment_page", "payment_opened", "verification_pending", "payment_failed"]);
       return count ?? 0;
     },
     refetchInterval: 30000,
-    enabled: isAdmin,
+    enabled: isAdmin && journeysSeen.ready,
   });
 
   function allocate(
@@ -586,7 +589,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         {tab === "sales_offers" && <SalesOffers role={salesRole} />}
         {tab === "sales_settings" && <SalesSettings role={salesRole} />}
         {!isAdmin ? null : <>
-        {tab === "journeys" && <Students journeys onDetail={setDetail} onAllocate={allocate} />}
+        {tab === "journeys" && <Students journeys onDetail={setDetail} onAllocate={allocate} newCount={recentJourneys.data ?? 0} seenAt={journeysSeen.seenAt} onMarkRead={() => journeysSeen.markRead.mutate(undefined, { onSuccess: () => toast.success("Marked as read"), onError: () => toast.error("Couldn't mark as read. Please try again.") })} markingRead={journeysSeen.markRead.isPending} />}
         {tab === "analytics" && <TrafficAnalytics />}
         {tab === "students" && <Students onDetail={setDetail} onAllocate={allocate} />}
         {tab === "progress_tracker" && (
@@ -650,11 +653,20 @@ function Students({
   journeys = false,
   onDetail,
   onAllocate,
+  newCount = 0,
+  seenAt = null,
+  onMarkRead,
+  markingRead = false,
 }: {
   journeys?: boolean;
   onDetail: (id: string) => void;
   onAllocate: (id: string, name: string) => void;
+  newCount?: number;
+  seenAt?: string | null;
+  onMarkRead?: () => void;
+  markingRead?: boolean;
 }) {
+  const since = Date.parse(unreadSince(seenAt));
   const [search, setSearch] = useState("");
   const term = useDeferredValue(search);
   const [offset, setOffset] = useState(0);
@@ -772,15 +784,28 @@ function Students({
           )}
         </div>
 
-        <Button
-          onClick={handleExport}
-          variant="outline"
-          disabled={!students.length}
-          className="gap-2 bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary font-medium shrink-0"
-        >
-          <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-          Export Excel (.xlsx)
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {journeys && onMarkRead && (
+            <Button
+              onClick={onMarkRead}
+              variant="outline"
+              disabled={markingRead || newCount === 0}
+              className="gap-2 border-primary/20 text-primary font-medium"
+            >
+              <Check className="h-4 w-4" />
+              {newCount > 0 ? `Mark ${newCount} as read` : "All caught up"}
+            </Button>
+          )}
+          <Button
+            onClick={handleExport}
+            variant="outline"
+            disabled={!students.length}
+            className="gap-2 bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary font-medium shrink-0"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+            Export Excel (.xlsx)
+          </Button>
+        </div>
       </div>
 
       <div className="flex max-w-xl items-center gap-2 rounded-lg border bg-card px-3 py-1 shadow-xs">
@@ -860,7 +885,14 @@ function Students({
                     {journeys ? (
                       <>
                         <td className="px-4">
-                          <p className="font-medium">{stageLabel(s.latest_stage)}</p>
+                          <p className="font-medium">
+                            {stageLabel(s.latest_stage)}
+                            {newCount > 0 && s.stage_at && Date.parse(s.stage_at) > since && (
+                              <span className="ml-2 inline-flex items-center rounded-full bg-rose-500/15 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-400">
+                                New
+                              </span>
+                            )}
+                          </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {s.stage_at ? new Date(s.stage_at).toLocaleString("en-IN") : "—"} ·{" "}
                             {s.platform}
@@ -974,6 +1006,7 @@ function StudentDetail({
   onAllocate: (id: string, name: string) => void;
 }) {
   const row = useQuery({ queryKey: ["admin", "detail", id], queryFn: () => studentDetail(id) });
+  const [releasing, setReleasing] = useState<string | null>(null);
   const a = useAdminAction();
   const qc = useQueryClient();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -1072,12 +1105,46 @@ function StudentDetail({
                   {idx + 1}. {p.plan_id} · {money(p.total_paise)} · {p.status} · {dateLabel(p.created_at)}
                 </p>
               ))}
-              <h3 className="font-semibold text-primary">Active devices</h3>
-              {row.data.devices.map((d, i) => (
-                <p key={i} className="text-sm">
-                  {i + 1}. {d.device_name} · {new Date(d.updated_at).toLocaleString()}
-                </p>
-              ))}
+              <h3 className="font-semibold text-primary">
+                Active devices <span className="text-xs font-normal text-muted-foreground">({row.data.devices.length} of 2)</span>
+              </h3>
+              {row.data.devices.length ? (
+                row.data.devices.map((d, i) => (
+                  <div key={d.session_id ?? i} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <p>
+                      {i + 1}. {d.device_name}
+                      <span className="block text-xs text-muted-foreground">
+                        Last used {new Date(d.updated_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                        {d.created_at ? ` · Signed in ${new Date(d.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}` : ""}
+                      </span>
+                    </p>
+                    {d.session_id && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        disabled={releasing === d.session_id}
+                        onClick={() => {
+                          if (!d.session_id || !window.confirm(`Sign ${d.device_name} out? The student will need to sign in again on it.`)) return;
+                          const session = d.session_id;
+                          setReleasing(session);
+                          adminReleaseDevice(id, session)
+                            .then(() => {
+                              toast.success("Device signed out");
+                              return qc.invalidateQueries({ queryKey: ["admin", "detail", id] });
+                            })
+                            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Couldn't sign the device out"))
+                            .finally(() => setReleasing(null));
+                        }}
+                      >
+                        Sign out device
+                      </Button>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No devices signed in</p>
+              )}
               <h3 className="font-semibold text-primary">Purchase timeline</h3>
               <div className="divide-y">
                 {row.data.journey.length ? (
