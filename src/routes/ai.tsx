@@ -4,6 +4,7 @@ import { ElixirAI } from "@/components/qbank/ElixirAI";
 export const Route = createFileRoute("/ai")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, follow" },
       { title: "Elixir AI (Beta) — Clinical Doubt Workspace" },
       {
         name: "description",

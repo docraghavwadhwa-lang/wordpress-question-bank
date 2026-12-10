@@ -1,6 +1,6 @@
-import { useState, useDeferredValue, useEffect } from "react";
+import { useState, useDeferredValue, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAdminSeen, unreadSince } from "@/lib/admin-seen";
+import { useAdminSeen, useUnreadCounts, unreadSince, isSeenKey, SEEN_KEYS, type SeenKey } from "@/lib/admin-seen";
 import { adminReleaseDevice } from "@/lib/device-access";
 import {
   Search,
@@ -251,76 +251,19 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
 
   const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: allPlans, enabled: isAdmin });
 
-  // Real-time badge notification queries
-  const pendingPayments = useQuery({
-    queryKey: ["admin", "badge_payments"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("payment_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending");
-      return count ?? 0;
-    },
-    refetchInterval: 30000,
-    enabled: isAdmin,
-  });
-
-  const openReports = useQuery({
-    queryKey: ["admin", "badge_reports"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("question_reports")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "open");
-      return count ?? 0;
-    },
-    refetchInterval: 30000,
-    enabled: isAdmin,
-  });
-
-  const openUserReports = useQuery({
-    queryKey: ["admin", "badge_user_reports"],
-    queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { count, error } = await (supabase as any)
-        .from("user_reports")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending");
-      if (error) return 0;
-      return count ?? 0;
-    },
-    refetchInterval: 30000,
-    enabled: isAdmin,
-  });
-
-  const pendingTrials = useQuery({
-    queryKey: ["admin", "badge_trials"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("trial_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending");
-      return count ?? 0;
-    },
-    refetchInterval: 30000,
-    enabled: isAdmin,
-  });
-
-  const journeysSeen = useAdminSeen("journeys");
-  const recentJourneys = useQuery({
-    queryKey: ["admin", "badge_journeys", journeysSeen.seenAt],
-    queryFn: async () => {
-      const since = unreadSince(journeysSeen.seenAt);
-      const { count } = await supabase
-        .from("purchase_journey")
-        .select("id", { count: "exact", head: true })
-        .gt("created_at", since)
-        .in("stage", ["payment_page", "payment_opened", "verification_pending", "payment_failed"]);
-      return count ?? 0;
-    },
-    refetchInterval: 30000,
-    enabled: isAdmin && journeysSeen.ready,
-  });
+  // Update badges: new activity on each page since the admin last pressed "Mark as read" there.
+  const seen = useAdminSeen(true);
+  const seenKeys = useMemo(() => SEEN_KEYS.filter((k) => allowed(k)), [salesRole]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unread = useUnreadCounts(seen.seen, seen.ready, seenKeys);
+  const badge = (key: SeenKey) => unread.data?.[key];
+  const markRead = (key: SeenKey) =>
+    seen.markRead.mutate(key, {
+      onSuccess: () => toast.success("Marked as read"),
+      onError: () => toast.error("Couldn't mark as read. Please try again."),
+    });
+  const readBar = (key: SeenKey) => (
+    <MarkReadBar count={badge(key) ?? 0} onMarkRead={() => markRead(key)} busy={seen.markRead.isPending && seen.markRead.variables === key} />
+  );
 
   function allocate(
     user: string,
@@ -358,35 +301,35 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
           key: "journeys",
           label: "Purchase progress",
           icon: Route,
-          badgeCount: recentJourneys.data,
+          badgeCount: badge("journeys"),
         },
         { key: "analytics", label: "Traffic & Analytics", icon: Activity },
         {
           key: "trials",
           label: "Trials",
           icon: Crown,
-          badgeCount: pendingTrials.data,
+          badgeCount: badge("trials"),
         },
         {
           key: "payments",
           label: "Payment requests",
           icon: Check,
-          badgeCount: pendingPayments.data,
+          badgeCount: badge("payments"),
         },
-        { key: "access", label: "Subscriptions", icon: Crown },
+        { key: "access", label: "Subscriptions", icon: Crown, badgeCount: badge("access") },
       ],
     },
     {
       title: "Students & Learning",
       items: [
-        { key: "students", label: "Student directory", icon: Users },
+        { key: "students", label: "Student directory", icon: Users, badgeCount: badge("students") },
         { key: "progress_tracker", label: "Student Progress Tracker", icon: GraduationCap },
         { key: "notifications", label: "Notifications & Alerts", icon: Bell },
         {
           key: "user_reports",
           label: "Chat reports",
           icon: ShieldAlert,
-          badgeCount: openUserReports.data,
+          badgeCount: badge("user_reports"),
         },
       ],
     },
@@ -399,7 +342,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
           key: "reports",
           label: "Question reports",
           icon: AlertTriangle,
-          badgeCount: openReports.data,
+          badgeCount: badge("reports"),
         },
         { key: "plans", label: "Plans & pricing", icon: Crown },
         { key: "features", label: "Feature settings", icon: SlidersHorizontal },
@@ -409,10 +352,14 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
     },
     {
       title: "System",
-      items: [{ key: "audit", label: "Change history", icon: History }],
+      items: [{ key: "audit", label: "Change history", icon: History, badgeCount: badge("audit") }],
     },
   ];
-  const menuGroups = isAdmin ? allGroups : [salesGroup];
+  // Every page with an update feed shows its unread count in the menu.
+  const menuGroups = (isAdmin ? allGroups : [salesGroup]).map((g) => ({
+    ...g,
+    items: g.items.map((i) => (isSeenKey(i.key) ? { ...i, badgeCount: badge(i.key) } : i)),
+  }));
 
   const currentItemLabel =
     menuGroups.flatMap((g) => g.items).find((i) => i.key === tab)?.label || "Administration";
@@ -588,16 +535,17 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         {tab === "sales_reports" && <SalesReports role={salesRole} />}
         {tab === "sales_offers" && <SalesOffers role={salesRole} />}
         {tab === "sales_settings" && <SalesSettings role={salesRole} />}
+        {isSeenKey(tab) && tab !== "journeys" && readBar(tab)}
         {!isAdmin ? null : <>
-        {tab === "journeys" && <Students journeys onDetail={setDetail} onAllocate={allocate} newCount={recentJourneys.data ?? 0} seenAt={journeysSeen.seenAt} onMarkRead={() => journeysSeen.markRead.mutate(undefined, { onSuccess: () => toast.success("Marked as read"), onError: () => toast.error("Couldn't mark as read. Please try again.") })} markingRead={journeysSeen.markRead.isPending} />}
+        {tab === "journeys" && <Students journeys onDetail={setDetail} onAllocate={allocate} newCount={badge("journeys") ?? 0} seenAt={seen.seen.journeys ?? null} onMarkRead={() => markRead("journeys")} markingRead={seen.markRead.isPending && seen.markRead.variables === "journeys"} />}
         {tab === "analytics" && <TrafficAnalytics />}
-        {tab === "students" && <Students onDetail={setDetail} onAllocate={allocate} />}
+        {tab === "students" && <><Students onDetail={setDetail} onAllocate={allocate} /></>}
         {tab === "progress_tracker" && (
           <StudentProgressTracker onDetail={setDetail} onAllocate={allocate} />
         )}
         {tab === "notifications" && <AdminNotifications onDetail={setDetail} />}
-        {tab === "trials" && <Trials onDetail={setDetail} />}
-        {tab === "payments" && <Payments onAllocate={allocate} onDetail={setDetail} />}
+        {tab === "trials" && <><Trials onDetail={setDetail} /></>}
+        {tab === "payments" && <><Payments onAllocate={allocate} onDetail={setDetail} /></>}
         {tab === "access" && (
           <Access
             onEdit={(s) =>
@@ -620,11 +568,11 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         {tab === "features" && <Features />}
         {tab === "content" && <Content />}
         {tab === "question_health" && <AdminQuestionHealth />}
-        {tab === "reports" && <AdminQuestionReports />}
-        {tab === "user_reports" && <AdminUserReports />}
+        {tab === "reports" && <><AdminQuestionReports /></>}
+        {tab === "user_reports" && <><AdminUserReports /></>}
         {tab === "coupons" && <Coupons />}
         {tab === "elixir_ai" && <ElixirAINotesAdmin />}
-        {tab === "audit" && <Audit />}
+        {tab === "audit" && <><Audit /></>}
         </>}
       </main>
 
@@ -2504,5 +2452,27 @@ function Audit() {
         </Button>
       </div>
     </section>
+  );
+}
+
+/** "N new since you last checked" strip with a Mark as read button, shown at the top of admin pages. */
+function MarkReadBar({ count, onMarkRead, busy }: { count: number; onMarkRead: () => void; busy: boolean }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+      <span className="flex items-center gap-2 text-muted-foreground">
+        {count > 0 ? (
+          <>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{count}</span>
+            {count === 1 ? "1 new update since you last checked" : `${count} new updates since you last checked`}
+          </>
+        ) : (
+          "No new updates"
+        )}
+      </span>
+      <Button size="sm" variant="outline" className="h-8" disabled={busy || count === 0} onClick={onMarkRead}>
+        <Check className="h-3.5 w-3.5" />
+        {count > 0 ? "Mark as read" : "All caught up"}
+      </Button>
+    </div>
   );
 }

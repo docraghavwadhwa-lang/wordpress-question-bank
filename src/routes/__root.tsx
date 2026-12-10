@@ -25,6 +25,8 @@ import { LibraryTimerProvider } from "@/contexts/LibraryTimerContext";
 import { FloatingMiniTimer } from "@/components/library/FloatingMiniTimer";
 import { FocusTimerOverlay } from "@/components/library/FocusTimerOverlay";
 import { useHardwareVolumeRocker } from "@/lib/volume-rocker";
+import { isPublicSeoPath } from "@/lib/public-paths";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -32,12 +34,23 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* React 19 moves these into <head>: keep missing pages out of search results. */}
+      <title>Page not found | Elixir</title>
+      <meta name="robots" content="noindex, follow" />
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          The page you're looking for doesn't exist or has been moved. These might help:
         </p>
+        <nav aria-label="Helpful links" className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-primary">
+          <Link to="/neet-pg-question-bank" className="underline-offset-4 hover:underline">NEET PG question bank</Link>
+          <Link to="/subjects" className="underline-offset-4 hover:underline">Subjects</Link>
+          <Link to="/guide" className="underline-offset-4 hover:underline">How to use Elixir</Link>
+          <Link to="/faq" className="underline-offset-4 hover:underline">FAQ</Link>
+          <Link to="/blog" className="underline-offset-4 hover:underline">Blog</Link>
+          <Link to="/contact" className="underline-offset-4 hover:underline">Contact</Link>
+        </nav>
         <div className="mt-6">
           <Link
             to="/"
@@ -111,7 +124,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:locale", content: "en_IN" },
       { property: "og:type", content: "website" },
       { property: "og:image", content: SOCIAL_IMAGE },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Elixir: NEET PG, INI-CET and FMGE question bank" },
       { name: "twitter:image", content: SOCIAL_IMAGE },
     ],
     links: [
@@ -119,6 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/favicon.png?v=elixir4", type: "image/png", sizes: "64x64" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=elixir" },
       { rel: "manifest", href: "/manifest.json" },
@@ -135,7 +152,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en-IN" className="dark">
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -156,6 +173,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: s => s.location.pathname });
   const isPublicLegalPath = ["/privacy", "/terms", "/delete-account", "/contact", "/refund-policy", "/shipping-policy"].includes(pathname.replace(/\/$/, ""));
+  // Public information pages (guides, exam and subject pages, blog) hold no paid content, so they render straight away
+  // for visitors and search engines instead of waiting behind the sign-in, device and onboarding checks.
+  const notFound = useRouterState({ select: s => s.matches.some(m => m.status === "notFound" || (m as { _notFound?: boolean })._notFound === true) });
+  const isPublicInfoPath = isPublicSeoPath(pathname) || notFound;
   useHardwareVolumeRocker();
   useEffect(() => {
     void registerAppServiceWorker();
@@ -173,7 +194,8 @@ function RootComponent() {
           <AttributionCapture />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           {/* Legal pages must always open without sign-in, onboarding or device checks (Google Play requirement). */}
-          {isPublicLegalPath ? <Outlet /> : <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>}
+          {isPublicLegalPath ? <Outlet /> : isPublicInfoPath ? <FeatureRouteGate><Outlet /></FeatureRouteGate> : <DeviceGate><OnboardingGate><FeatureRouteGate><Outlet /></FeatureRouteGate></OnboardingGate></DeviceGate>}
+          <AnalyticsConsent />
           <FloatingMiniTimer />
           <FocusTimerOverlay />
           <Toaster />

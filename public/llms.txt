@@ -1,0 +1,68 @@
+# Elixir by Nirmaya Care
+
+> Elixir is a medical MCQ question bank for NEET PG, INI-CET, FMGE and MBBS students in India: 16,000+ questions across all 19 MBBS subjects, each with a detailed explanation, on the web (https://elixir.nirmayacare.com) and in an Android app that works offline.
+
+Key facts:
+- Covers all 19 MBBS subjects, organised chapter by chapter.
+- Quiz mode (answer after each question) and timed Test mode; Mistake Vault, bookmarks, Daily Blitz, Question of the Day, streaks and subject-wise accuracy.
+- Free chapter samples in every subject after Google sign-in; 14-day full-access trial on request; paid Pro plans (Reagent, Catalyst, Panacea) for 1, 2 or 3 years, bought on the website via Cashfree.
+- Operated by RAGHAV TUTION CENTER. Contact: elixir@nirmayacare.com, +91 9108630772.
+
+## Exam pages
+- [NEET PG question bank](https://elixir.nirmayacare.com/neet-pg-question-bank): Practise 16,000+ NEET PG MCQs across all 19 subjects with detailed explanations, timed tests, image-based questions and an offline Android app. Start free.
+- [INI-CET question bank](https://elixir.nirmayacare.com/inicet-question-bank): Prepare for INI-CET with 16,000+ clinical MCQs and explanations across 19 subjects. Timed tests, image-based questions, revision tools and an offline app.
+- [FMGE question bank](https://elixir.nirmayacare.com/fmge-question-bank): Clear FMGE with 16,000+ MCQs across all 19 subjects, detailed explanations, timed tests and an Android app that works offline. Start with free questions.
+
+## Subjects
+- [Anatomy MCQs](https://elixir.nirmayacare.com/subjects/anatomy): 1075 questions, 11 chapters
+- [Physiology MCQs](https://elixir.nirmayacare.com/subjects/physiology): 859 questions, 9 chapters
+- [Biochemistry MCQs](https://elixir.nirmayacare.com/subjects/biochemistry): 649 questions, 7 chapters
+- [Pathology MCQs](https://elixir.nirmayacare.com/subjects/pathology): 1226 questions, 15 chapters
+- [Pharmacology MCQs](https://elixir.nirmayacare.com/subjects/pharmacology): 1236 questions, 12 chapters
+- [Microbiology MCQs](https://elixir.nirmayacare.com/subjects/microbiology): 903 questions, 6 chapters
+- [Forensic Medicine & Toxicology MCQs](https://elixir.nirmayacare.com/subjects/forensic-medicine): 621 questions, 6 chapters
+- [Community Medicine (PSM) MCQs](https://elixir.nirmayacare.com/subjects/community-medicine): 1202 questions, 19 chapters
+- [Ophthalmology MCQs](https://elixir.nirmayacare.com/subjects/ophthalmology): 654 questions, 15 chapters
+- [Otorhinolaryngology (ENT) MCQs](https://elixir.nirmayacare.com/subjects/ent): 656 questions, 4 chapters
+- [General Medicine MCQs](https://elixir.nirmayacare.com/subjects/medicine): 1611 questions, 11 chapters
+- [General Surgery MCQs](https://elixir.nirmayacare.com/subjects/surgery): 1511 questions, 10 chapters
+- [Obstetrics & Gynaecology (OBG) MCQs](https://elixir.nirmayacare.com/subjects/obstetrics-gynaecology): 1114 questions, 2 chapters
+- [Paediatrics MCQs](https://elixir.nirmayacare.com/subjects/paediatrics): 1092 questions, 17 chapters
+- [Orthopaedics MCQs](https://elixir.nirmayacare.com/subjects/orthopaedics): 320 questions, 10 chapters
+- [Dermatology MCQs](https://elixir.nirmayacare.com/subjects/dermatology): 340 questions, 10 chapters
+- [Psychiatry MCQs](https://elixir.nirmayacare.com/subjects/psychiatry): 381 questions, 10 chapters
+- [Anaesthesiology MCQs](https://elixir.nirmayacare.com/subjects/anaesthesia): 297 questions, 14 chapters
+- [Radiology MCQs](https://elixir.nirmayacare.com/subjects/radiology): 340 questions, 10 chapters
+
+## Guides and help
+- [How to use Elixir](https://elixir.nirmayacare.com/guide)
+- [FAQ](https://elixir.nirmayacare.com/faq)
+- [Plans and pricing](https://elixir.nirmayacare.com/plans)
+- [Android app](https://elixir.nirmayacare.com/app)
+- [About](https://elixir.nirmayacare.com/about)
+- [Daily MCQ target calculator](https://elixir.nirmayacare.com/tools/daily-mcq-target)
+
+## Blog
+- [How to use a NEET PG question bank without wasting questions](https://elixir.nirmayacare.com/blog/how-to-use-a-question-bank-for-neet-pg): A practical method for using a NEET PG question bank: when to do chapter MCQs, how to read explanations, and how to turn mistakes into marks.
+- [How many MCQs a day should you solve for NEET PG?](https://elixir.nirmayacare.com/blog/daily-mcq-target-for-neet-pg): Work out a realistic daily MCQ target from the questions you have left, the days until your exam and how many revision rounds you want.
+- [How to practise image-based questions for NEET PG & INI-CET](https://elixir.nirmayacare.com/blog/image-based-questions-neet-pg-inicet): Clinical photographs, X-rays, specimens and instruments appear across subjects. How to practise image-based MCQs so you recognise them on exam day.
+- [FMGE preparation: a simple subject-by-subject plan](https://elixir.nirmayacare.com/blog/fmge-preparation-strategy): How to plan FMGE preparation across all 19 subjects with daily MCQ practice, a mistake log and offline study.
+
+## Policies
+- [Privacy Policy](https://elixir.nirmayacare.com/privacy)
+- [Terms of Use](https://elixir.nirmayacare.com/terms)
+- [Refund & Cancellation](https://elixir.nirmayacare.com/refund-policy)
+- [Contact](https://elixir.nirmayacare.com/contact)
+
+## Frequently asked questions
+- What is Elixir? Elixir by Nirmaya Care is a medical MCQ question bank for NEET PG, INI-CET, FMGE and MBBS students, with 16,000+ questions across 19 subjects and a detailed explanation for every question.
+- Which exams is Elixir for? NEET PG, INI-CET and FMGE, and for MBBS students revising subjects during their course. All of them test the same 19 MBBS subjects.
+- Is Elixir free? You can sign in with Google and practise a share of the chapter banks in every subject for free. Full access to a subject comes with an Elixir Pro plan, and you can request a 14-day full-access trial.
+- What do the Pro plans include? Reagent, Catalyst and Panacea plans unlock different groups of subjects for 1, 2 or 3 years. Panacea covers all 19 subjects. See the Plans page for current prices.
+- How do I pay? Plans are bought on the website through Cashfree. Confirmed payments activate your plan automatically. Plans cannot be bought inside the Android app.
+- Can I get a refund? Plans are a one-time purchase for a digital service, so refunds are given only for failed or duplicate charges, requested within 7 days. See the Refund & Cancellation policy for details.
+- Is there an app? Yes. Elixir has an Android app where you can download questions and practise offline. On iPhone you can add the website to your Home Screen.
+- On how many devices can I use one account? Two devices at a time. Signing in again on the same phone or browser reuses its slot, and you can sign out a device to free its slot.
+- What is the difference between Quiz mode and Test mode? Quiz mode shows the answer and explanation after each question. Test mode hides them until you submit, with an optional timer for the whole test.
+- What if I find a mistake in a question? Tap Report Question while studying. The Elixir team reviews every report and corrects the question.
+- Who runs Elixir? Elixir by Nirmaya Care is operated by RAGHAV TUTION CENTER. You can reach the team at elixir@nirmayacare.com.

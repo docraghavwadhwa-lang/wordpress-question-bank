@@ -1,16 +1,39 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# Elixir by Nirmaya Care — https://elixir.nirmayacare.com
+# Public pages are open to all search engines and AI assistants. Signed-in and transactional pages are not for search results.
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /stats
+Disallow: /library
+Disallow: /friends
+Disallow: /homies
+Disallow: /checkout
+Disallow: /auth
+Disallow: /ai
+Disallow: /api/
+
+# AI assistants and answer engines are welcome on public pages.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /stats
+Disallow: /library
+Disallow: /friends
+Disallow: /homies
+Disallow: /checkout
+Disallow: /auth
+Disallow: /ai
+Disallow: /api/
 
 Sitemap: https://elixir.nirmayacare.com/sitemap.xml

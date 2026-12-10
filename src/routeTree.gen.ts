@@ -11,13 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FmgeQuestionBankRouteImport } from './routes/fmge-question-bank'
 import { Route as GuideRouteImport } from './routes/guide'
+import { Route as InicetQuestionBankRouteImport } from './routes/inicet-question-bank'
+import { Route as NeetPgQuestionBankRouteImport } from './routes/neet-pg-question-bank'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
@@ -29,6 +34,11 @@ import { Route as AuthenticatedHomiesRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as SubjectsIndexRouteImport } from './routes/subjects.index'
+import { Route as SubjectsSlugRouteImport } from './routes/subjects.$slug'
+import { Route as ToolsDailyMcqTargetRouteImport } from './routes/tools.daily-mcq-target'
 import { Route as ApiPublicCashfreeWebhookRouteImport } from './routes/api/public/cashfree-webhook'
 import { Route as ApiPublicPushQotdRouteImport } from './routes/api/public/push-qotd'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
@@ -40,6 +50,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiRoute = AiRouteImport.update({
@@ -72,9 +87,29 @@ const DeleteAccountRoute = DeleteAccountRouteImport.update({
   path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FmgeQuestionBankRoute = FmgeQuestionBankRouteImport.update({
+  id: '/fmge-question-bank',
+  path: '/fmge-question-bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuideRoute = GuideRouteImport.update({
   id: '/guide',
   path: '/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InicetQuestionBankRoute = InicetQuestionBankRouteImport.update({
+  id: '/inicet-question-bank',
+  path: '/inicet-question-bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NeetPgQuestionBankRoute = NeetPgQuestionBankRouteImport.update({
+  id: '/neet-pg-question-bank',
+  path: '/neet-pg-question-bank',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlansRoute = PlansRouteImport.update({
@@ -132,6 +167,31 @@ const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubjectsIndexRoute = SubjectsIndexRouteImport.update({
+  id: '/subjects/',
+  path: '/subjects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubjectsSlugRoute = SubjectsSlugRouteImport.update({
+  id: '/subjects/$slug',
+  path: '/subjects/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsDailyMcqTargetRoute = ToolsDailyMcqTargetRouteImport.update({
+  id: '/tools/daily-mcq-target',
+  path: '/tools/daily-mcq-target',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCashfreeWebhookRoute =
   ApiPublicCashfreeWebhookRouteImport.update({
     id: '/api/public/cashfree-webhook',
@@ -152,13 +212,18 @@ const ApiPublicRazorpayWebhookRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/ai': typeof AiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/faq': typeof FaqRoute
+  '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
+  '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -170,19 +235,29 @@ export interface FileRoutesByFullPath {
   '/library': typeof AuthenticatedLibraryRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/subjects/$slug': typeof SubjectsSlugRoute
+  '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
+  '/blog/': typeof BlogIndexRoute
+  '/subjects/': typeof SubjectsIndexRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/ai': typeof AiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/faq': typeof FaqRoute
+  '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
+  '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -194,6 +269,11 @@ export interface FileRoutesByTo {
   '/library': typeof AuthenticatedLibraryRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/subjects/$slug': typeof SubjectsSlugRoute
+  '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
+  '/blog': typeof BlogIndexRoute
+  '/subjects': typeof SubjectsIndexRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -202,13 +282,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/ai': typeof AiRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/faq': typeof FaqRoute
+  '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
+  '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -220,6 +305,11 @@ export interface FileRoutesById {
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/subjects/$slug': typeof SubjectsSlugRoute
+  '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
+  '/blog/': typeof BlogIndexRoute
+  '/subjects/': typeof SubjectsIndexRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -228,13 +318,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/ai'
     | '/app'
     | '/auth'
     | '/checkout'
     | '/contact'
     | '/delete-account'
+    | '/faq'
+    | '/fmge-question-bank'
     | '/guide'
+    | '/inicet-question-bank'
+    | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
     | '/refund-policy'
@@ -246,19 +341,29 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/stats'
+    | '/blog/$slug'
+    | '/subjects/$slug'
+    | '/tools/daily-mcq-target'
+    | '/blog/'
+    | '/subjects/'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/ai'
     | '/app'
     | '/auth'
     | '/checkout'
     | '/contact'
     | '/delete-account'
+    | '/faq'
+    | '/fmge-question-bank'
     | '/guide'
+    | '/inicet-question-bank'
+    | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
     | '/refund-policy'
@@ -270,6 +375,11 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/stats'
+    | '/blog/$slug'
+    | '/subjects/$slug'
+    | '/tools/daily-mcq-target'
+    | '/blog'
+    | '/subjects'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
@@ -277,13 +387,18 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/ai'
     | '/app'
     | '/auth'
     | '/checkout'
     | '/contact'
     | '/delete-account'
+    | '/faq'
+    | '/fmge-question-bank'
     | '/guide'
+    | '/inicet-question-bank'
+    | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
     | '/refund-policy'
@@ -295,6 +410,11 @@ export interface FileRouteTypes {
     | '/_authenticated/library'
     | '/_authenticated/profile'
     | '/_authenticated/stats'
+    | '/blog/$slug'
+    | '/subjects/$slug'
+    | '/tools/daily-mcq-target'
+    | '/blog/'
+    | '/subjects/'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
@@ -303,18 +423,28 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AiRoute: typeof AiRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
+  FaqRoute: typeof FaqRoute
+  FmgeQuestionBankRoute: typeof FmgeQuestionBankRoute
   GuideRoute: typeof GuideRoute
+  InicetQuestionBankRoute: typeof InicetQuestionBankRoute
+  NeetPgQuestionBankRoute: typeof NeetPgQuestionBankRoute
   PlansRoute: typeof PlansRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
   ShippingPolicyRoute: typeof ShippingPolicyRoute
   TermsRoute: typeof TermsRoute
+  BlogSlugRoute: typeof BlogSlugRoute
+  SubjectsSlugRoute: typeof SubjectsSlugRoute
+  ToolsDailyMcqTargetRoute: typeof ToolsDailyMcqTargetRoute
+  BlogIndexRoute: typeof BlogIndexRoute
+  SubjectsIndexRoute: typeof SubjectsIndexRoute
   ApiPublicCashfreeWebhookRoute: typeof ApiPublicCashfreeWebhookRoute
   ApiPublicPushQotdRoute: typeof ApiPublicPushQotdRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
@@ -334,6 +464,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai': {
@@ -378,11 +515,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fmge-question-bank': {
+      id: '/fmge-question-bank'
+      path: '/fmge-question-bank'
+      fullPath: '/fmge-question-bank'
+      preLoaderRoute: typeof FmgeQuestionBankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guide': {
       id: '/guide'
       path: '/guide'
       fullPath: '/guide'
       preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inicet-question-bank': {
+      id: '/inicet-question-bank'
+      path: '/inicet-question-bank'
+      fullPath: '/inicet-question-bank'
+      preLoaderRoute: typeof InicetQuestionBankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/neet-pg-question-bank': {
+      id: '/neet-pg-question-bank'
+      path: '/neet-pg-question-bank'
+      fullPath: '/neet-pg-question-bank'
+      preLoaderRoute: typeof NeetPgQuestionBankRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plans': {
@@ -462,6 +627,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStatsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subjects/': {
+      id: '/subjects/'
+      path: '/subjects'
+      fullPath: '/subjects/'
+      preLoaderRoute: typeof SubjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subjects/$slug': {
+      id: '/subjects/$slug'
+      path: '/subjects/$slug'
+      fullPath: '/subjects/$slug'
+      preLoaderRoute: typeof SubjectsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/daily-mcq-target': {
+      id: '/tools/daily-mcq-target'
+      path: '/tools/daily-mcq-target'
+      fullPath: '/tools/daily-mcq-target'
+      preLoaderRoute: typeof ToolsDailyMcqTargetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cashfree-webhook': {
       id: '/api/public/cashfree-webhook'
       path: '/api/public/cashfree-webhook'
@@ -510,18 +710,28 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AiRoute: AiRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   DeleteAccountRoute: DeleteAccountRoute,
+  FaqRoute: FaqRoute,
+  FmgeQuestionBankRoute: FmgeQuestionBankRoute,
   GuideRoute: GuideRoute,
+  InicetQuestionBankRoute: InicetQuestionBankRoute,
+  NeetPgQuestionBankRoute: NeetPgQuestionBankRoute,
   PlansRoute: PlansRoute,
   PrivacyRoute: PrivacyRoute,
   RefundPolicyRoute: RefundPolicyRoute,
   ShippingPolicyRoute: ShippingPolicyRoute,
   TermsRoute: TermsRoute,
+  BlogSlugRoute: BlogSlugRoute,
+  SubjectsSlugRoute: SubjectsSlugRoute,
+  ToolsDailyMcqTargetRoute: ToolsDailyMcqTargetRoute,
+  BlogIndexRoute: BlogIndexRoute,
+  SubjectsIndexRoute: SubjectsIndexRoute,
   ApiPublicCashfreeWebhookRoute: ApiPublicCashfreeWebhookRoute,
   ApiPublicPushQotdRoute: ApiPublicPushQotdRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,

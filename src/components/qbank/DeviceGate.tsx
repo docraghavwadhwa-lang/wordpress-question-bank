@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Smartphone, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { deviceApprovalKey, registerDevice, type DeviceResult } from "@/lib/device-access";
@@ -10,6 +11,7 @@ import { refreshOfflineLicense } from "@/lib/offline-data";
 
 export function DeviceGate({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth();
+  const pathname = useLocation({ select: (l) => l.pathname });
   const qc = useQueryClient();
   const [allowed, setAllowed] = useState<string | null>(null);
   const [result, setResult] = useState<DeviceResult | null>(null);
@@ -57,7 +59,8 @@ export function DeviceGate({ children }: { children: ReactNode }) {
     window.addEventListener("online", onOnline); document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; clearInterval(interval); window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVisible); };
   }, [user?.id]);
-  if (!ready) return <OpeningScreen />;
+  // The home page draws its signed-out landing under the opening screen so search engines get real content.
+  if (!ready) return pathname === "/" ? children : <OpeningScreen />;
   if (!user || allowed === user.id) return children;
   if (!result && !error) return <OpeningScreen />;
   return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">

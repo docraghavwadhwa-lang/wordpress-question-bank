@@ -1,4 +1,4 @@
-import { canonical } from "@/lib/seo";
+import { breadcrumbs, seoHead, LOGO_IMAGE, SITE_URL } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -11,13 +11,49 @@ import { useAuth } from "@/hooks/use-auth";
 import { trackPurchase } from "@/lib/admin";
 import { subjectLabel } from "@/lib/subjects";
 import { OfferBanner, PriceSurvey, ReferralCard, SocialProof, TrialBanner, YearPicker, offerFor, offerPrice, recommendationFor, usePricingContext } from "@/components/sales/PlansExtras";
-import { fetchPlans, fetchPlanSubjects, money, DEFAULT_COUPON, planPrice, planOriginalPrice, planMonths, type PlanMonths } from "@/lib/subscriptions";
+import { fetchPlans, fetchPlanSubjects, money, DEFAULT_COUPON, planPrice, planOriginalPrice, planMonths, planName, type PlanMonths } from "@/lib/subscriptions";
 
-export const Route = createFileRoute("/plans")({ head: () => ({ meta: [{ title: "Elixir Pro Plans | NEET PG & FMGE Question Bank Pricing" }, { name: "description", content: "Compare Elixir Pro plans for NEET PG, INI-CET and FMGE preparation: foundation, clinical or complete access to 16,000+ medical MCQs across 19 subjects." }, { property: "og:title", content: "Elixir Pro plans" }, { property: "og:description", content: "Foundation, clinical and complete question-bank subscriptions." }, { property: "og:type", content: "website" }, ...canonical("/plans").meta] , links: canonical("/plans").links }), component: PlansPage });
+type PlanRow = Awaited<ReturnType<typeof fetchPlans>>[number];
+
+/** Plans are read during server rendering so prices are in the page and its Product data; failures fall back to loading in the browser. */
+async function loadPlans(): Promise<PlanRow[] | null> {
+  try {
+    return await Promise.race([fetchPlans(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))]);
+  } catch {
+    return null;
+  }
+}
+
+function plansJsonLd(plans: PlanRow[] | null) {
+  const live = (plans ?? []).filter((p) => p.enabled && planPrice(p, 12) > 0);
+  return [
+    breadcrumbs([{ name: "Plans", path: "/plans" }]),
+    ...live.map((p) => ({
+      "@type": "Product",
+      name: planName(p.id),
+      description: p.description || "Elixir Pro question-bank subscription",
+      brand: { "@type": "Brand", name: "Elixir" },
+      image: LOGO_IMAGE,
+      offers: ([12, 24, 36] as PlanMonths[])
+        .filter((m) => planPrice(p, m) > 0)
+        .map((m) => ({ "@type": "Offer", name: `${m / 12} year${m > 12 ? "s" : ""}`, price: String(planPrice(p, m)), priceCurrency: "INR", availability: "https://schema.org/InStock", url: `${SITE_URL}/plans`, seller: { "@id": `${SITE_URL}/#org` } })),
+    })),
+  ];
+}
+
+export const Route = createFileRoute("/plans")({
+  loader: () => loadPlans(),
+  head: ({ loaderData }) => {
+    const h = seoHead({ title: "Elixir Pro Plans | NEET PG & FMGE Question Bank Pricing", description: "Compare Elixir Pro plans for NEET PG, INI-CET and FMGE preparation: foundation, clinical or complete access to 16,000+ medical MCQs across 19 subjects.", path: "/plans", jsonLd: plansJsonLd(loaderData ?? null) });
+    return h;
+  },
+  component: PlansPage,
+});
 function PlansPage() {
   const { user } = useAuth();
   useEffect(() => { if (user) void trackPurchase("plans_viewed").catch(() => {}); }, [user?.id]);
-  const plans = useQuery({ queryKey: ["plans"], queryFn: fetchPlans });
+  const initialPlans = Route.useLoaderData();
+  const plans = useQuery({ queryKey: ["plans"], queryFn: fetchPlans, ...(initialPlans ? { initialData: initialPlans } : {}) });
   const coverage = useQuery({ queryKey: ["plan-subjects"], queryFn: fetchPlanSubjects });
   const [months, setMonths] = useState<PlanMonths>(12);
   const ctx = usePricingContext().data ?? null;

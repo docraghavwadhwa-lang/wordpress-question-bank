@@ -36,6 +36,7 @@ import { GoogleSignInButton } from "@/components/qbank/GoogleSignInButton";
 import { fetchAccess, fetchPlanSubjects, lockedSubjects } from "@/lib/subscriptions";
 import { Feature, useFeatures } from "@/components/qbank/FeatureGate";
 import { OpeningScreen } from "@/components/qbank/OpeningScreen";
+import { ExploreLinks } from "@/components/seo/PublicPage";
 import { TrialCountdown } from "@/components/qbank/TrialRequest";
 import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 
@@ -48,6 +49,7 @@ function Landing() {
       <GoogleSignInButton className="mt-[118px] rounded-full px-8 shadow-lg" />
       <footer className="mt-16 flex max-w-xl flex-col items-center gap-2 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-brand-foreground/75">
         <p className="text-[11px] leading-snug">{MEDICAL_DISCLAIMER}</p>
+        <ExploreLinks className="justify-center text-brand-foreground/90" />
         <LegalLinks className="justify-center text-brand-foreground/90" />
         <BusinessLine className="text-[11px]" />
       </footer>
@@ -266,7 +268,8 @@ function Index() {
     finally { setLoading(false); }
   }
   
-  if (!ready) return <OpeningScreen />;
+  // Until sign-in state is known, the opening screen covers the signed-out landing; the landing is what search engines read.
+  if (!ready) return <><Landing /><OpeningScreen /></>;
   if (isApp && user && decks.isPending) return <OpeningScreen />;
   if (!user) return <Landing />;
 

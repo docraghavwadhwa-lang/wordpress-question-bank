@@ -6,6 +6,7 @@ import { completionKey } from "@/lib/onboarding";
 const mocks = vi.hoisted(() => ({ single: vi.fn(), user: { id: "new-student" } }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user, ready: true }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ single: mocks.single }) }) }) } }));
+vi.mock("@tanstack/react-router", () => ({ useLocation: () => "/library" }));
 vi.mock("./OnboardingWizard", () => ({ OnboardingWizard: ({ onComplete }: { onComplete: () => void }) => <button onClick={onComplete}>Complete setup</button> }));
 import { OnboardingGate } from "./OnboardingGate";
 

@@ -1,4 +1,4 @@
-import { canonical } from "@/lib/seo";
+import { breadcrumbs, seoHead, LOGO_IMAGE, SITE_URL } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { Download, Smartphone } from "lucide-react";
@@ -10,18 +10,26 @@ import homeScreen from "@/assets/elixir-home-screen.asset.json";
 export const APK_URL = "https://github.com/docraghavwadhwa-lang/wordpress-question-bank/releases/download/android-latest/Elixir.apk";
 
 export const Route = createFileRoute("/app")({
-  head: () => ({
-    meta: [
-      { title: "Get the Android app | Elixir" },
-      { name: "description", content: "Download the Elixir by Nirmaya Care Android app and practise medical MCQs even without internet." },
-      { property: "og:title", content: "Get the Elixir app — Android download" },
-      { property: "og:description", content: "Download the Elixir by Nirmaya Care Android app. iOS app coming soon." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      ...canonical("/app").meta,
-    ],
-    links: canonical("/app").links,
-  }),
+  head: () =>
+    seoHead({
+      title: "Get the Elixir Android App | Medical MCQs Offline",
+      description: "Download the Elixir by Nirmaya Care Android app and practise NEET PG, INI-CET and FMGE MCQs even without internet. Add Elixir to your iPhone Home Screen.",
+      path: "/app",
+      jsonLd: [
+        breadcrumbs([{ name: "Get the app", path: "/app" }]),
+        {
+          "@type": "MobileApplication",
+          name: "Elixir",
+          operatingSystem: "Android",
+          applicationCategory: "EducationalApplication",
+          url: `${SITE_URL}/app`,
+          downloadUrl: APK_URL,
+          image: LOGO_IMAGE,
+          publisher: { "@id": `${SITE_URL}/#org` },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        },
+      ],
+    }),
   component: GetApp,
 });
 
