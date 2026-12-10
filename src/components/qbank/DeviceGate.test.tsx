@@ -7,6 +7,7 @@ vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ cancelQueries
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "student" }, access_token: `header.${btoa(JSON.stringify({ sub: "student", session_id: "session" }))}.signature` } } }), signOut: mocks.signOut } } }));
 vi.mock("@/lib/device-access", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/device-access")>(), registerDevice: mocks.register }));
 vi.mock("@/lib/offline-data", () => ({ refreshOfflineLicense: mocks.license }));
+vi.mock("@tanstack/react-router", () => ({ useLocation: () => "/library" }));
 import { DeviceGate } from "./DeviceGate";
 
 afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); vi.clearAllMocks(); });
