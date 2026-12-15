@@ -26,6 +26,7 @@
 - Signed-in-only pages live under src/routes/_authenticated/; the home page shows a sign-in landing when signed out.
 - Daily Blitz picks its questions deterministically from the date (same set for everyone) and ranks via the `qb_blitz_rank` security-definer RPC, which returns only the caller's own row — so ranks work without exposing other users' results.
 - An in-progress practice quiz is saved to localStorage (question ids + progress) so leaving the quiz pauses it; storing ids rather than full questions keeps it under storage limits.
+- Solution highlights and sticky notes live in owner-only question_notes (one row per user/question, highlights stored as plain-text offsets of the explanation), cached per user in localStorage and synced through the offline queue; the Review header always shows the notes panel.
 - Completed practice reviews use owner-scoped quiz_reviews plus a per-user local cache and the offline write queue; preserve stable bank keys and chosen answers so the latest completion can be reviewed across devices or offline.
 - Group bookmarks by the root of deck_path and pass only that group's question IDs to both reading and practice modes; keep bookmark caches per user to avoid leaking saved selections between accounts.
 - Daily Question-of-the-Day push is sent by pg_cron at 02:30 UTC to /api/public/push-qotd; push_log makes it once-per-day so the public route needs no secret.

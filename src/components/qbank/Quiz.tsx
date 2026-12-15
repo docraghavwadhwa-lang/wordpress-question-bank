@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Star, Timer, Flag } from "lucide-react";
+import { Bookmark, Star, Timer, Flag, StickyNote } from "lucide-react";
 import { ReportQuestionDialog } from "./ReportQuestionDialog";
 import { Button } from "@/components/ui/button";
 import { formatAverage, recordAttempt, setBookmark, type Question } from "@/lib/qbank";
@@ -7,6 +7,8 @@ import { answerFeedback } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { QuestionBrand } from "./QuestionBrand";
 import { QuestionHtml } from "./QuestionHtml";
+import { HighlightableSolution, NotesSheet, StickyNotes, useNoteActions, useQuestionMarks, type NoteDraft } from "./SolutionNotes";
+import { emptyMarks } from "@/lib/question-notes";
 import { splitStemVersions, type StemVersion } from "@/lib/question-versions";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -76,6 +78,12 @@ export function Quiz({
   const [stemVersion, setStemVersion] = useState<StemVersion>("vignette");
   const versions = useMemo(() => splitStemVersions(q?.stem), [q?.stem]);
   const chooseVersion = (v: StemVersion) => setStemVersion(v);
+  const questionIds = useMemo(() => questions.map(question => question.id), [questions]);
+  const { marks: studyMarks, update: updateMarks } = useQuestionMarks(userId, questionIds);
+  const noteActions = useNoteActions(updateMarks);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
+  const noteTotal = Object.values(studyMarks).reduce((n, m) => n + m.notes.length, 0);
 
   useEffect(() => {
     t0.current = Date.now();
@@ -239,6 +247,18 @@ export function Quiz({
           </span>
         )}
         <span className="min-w-0 flex-1 truncate">{crumbs}</span>
+        {userId && (review || noteTotal > 0) && (
+          <button
+            type="button"
+            onClick={() => setNotesOpen(true)}
+            title="Sticky notes"
+            aria-label={`Sticky notes (${noteTotal})`}
+            className="relative rounded-full p-2 text-accent hover:bg-muted"
+          >
+            <StickyNote className="h-5 w-5" />
+            {noteTotal > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-accent-foreground tabular-nums">{noteTotal > 99 ? "99+" : noteTotal}</span>}
+          </button>
+        )}
         {userId && bookmarksEnabled && (
           <button
             type="button"
@@ -319,11 +339,29 @@ export function Quiz({
           {!q.answer && (
             <p className="rounded-lg bg-muted px-4 py-2 text-sm">No answer key is set for this question. Read the explanation.</p>
           )}
-          {q.explanation && (
+          {q.explanation && (userId ? (
+            <HighlightableSolution
+              html={q.explanation}
+              highlights={studyMarks[String(q.id)]?.highlights ?? []}
+              onChange={highlights => updateMarks(q.id, m => ({ ...m, highlights }))}
+              onNote={quote => setNoteDraft({ text: "", color: "teal", ...(quote ? { quote } : {}) })}
+              className="rounded-xl bg-secondary p-4 text-sm leading-relaxed sm:p-5"
+            />
+          ) : (
             <QuestionHtml html={q.explanation} className="rounded-xl bg-secondary p-4 text-sm leading-relaxed sm:p-5" />
+          ))}
+          {userId && (
+            <StickyNotes
+              marks={studyMarks[String(q.id)] ?? emptyMarks()}
+              draft={noteDraft}
+              setDraft={setNoteDraft}
+              onSave={draft => { noteActions.save(q.id, draft); setNoteDraft(null); }}
+              onDelete={note => noteActions.remove(q.id, note)}
+            />
           )}
         </div>
       )}
+      {userId && <NotesSheet open={notesOpen} onOpenChange={setNotesOpen} questions={questions} marks={studyMarks} current={i} onJump={setI} />}
 
       
       {/* Report Question Action */}

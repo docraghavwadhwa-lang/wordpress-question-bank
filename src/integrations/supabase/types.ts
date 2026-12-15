@@ -809,6 +809,31 @@ export type Database = {
         }
         Relationships: []
       }
+      question_notes: {
+        Row: {
+          highlights: Json
+          notes: Json
+          question_id: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          highlights?: Json
+          notes?: Json
+          question_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          highlights?: Json
+          notes?: Json
+          question_id?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       quiz_reviews: {
         Row: {
           answered: number
