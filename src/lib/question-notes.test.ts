@@ -50,3 +50,19 @@ describe("saved marks", () => {
     expect(mergeMarks({ 1: old }, { 1: fresh })[1]).toBe(fresh);
   });
 });
+
+describe("groupNotesByChapter", () => {
+  const note = (id: string, updated_at: string) => ({ id, text: id, color: "teal" as const, created_at: updated_at, updated_at });
+  it("groups a subject's notes by chapter and topic, newest first", async () => {
+    const { groupNotesByChapter } = await import("./question-notes");
+    const out = groupNotesByChapter([
+      { questionId: 1, deckPath: "Anatomy > 01. General Embryology > Gametogenesis", note: note("a", "2026-01-01") },
+      { questionId: 2, deckPath: "Anatomy > 01. General Embryology > Gametogenesis", note: note("b", "2026-02-01") },
+      { questionId: 3, deckPath: "Anatomy > 02. Histology > Epithelium", note: note("c", "2026-01-05") },
+      { questionId: 4, deckPath: "Physiology > Nerve > Action potential", note: note("d", "2026-01-05") },
+    ], "Anatomy");
+    expect(out.map(c => [c.chapter, c.count])).toEqual([["01. General Embryology", 2], ["02. Histology", 1]]);
+    expect(out[0]!.topics[0]!.topic).toBe("Gametogenesis");
+    expect(out[0]!.topics[0]!.notes.map(n => n.note.id)).toEqual(["b", "a"]);
+  });
+});

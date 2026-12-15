@@ -169,7 +169,7 @@ function timeLabel(iso: string) {
   return Number.isFinite(d.getTime()) ? d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 }
 
-function NoteCard({ note, onEdit, onDelete, compact = false }: { note: Note; onEdit?: () => void; onDelete?: () => void; compact?: boolean }) {
+export function NoteCard({ note, onEdit, onDelete, compact = false }: { note: Note; onEdit?: () => void; onDelete?: () => void; compact?: boolean }) {
   return (
     <article className={cn("qb-note relative rounded-lg border p-3 shadow-sm", `qb-note-${note.color}`, (onEdit || onDelete) && "pr-[4.5rem]")}>
       {note.quote && <p className={cn("mb-2 border-l-2 border-current/40 pl-2 text-xs italic text-muted-foreground", compact ? "line-clamp-2" : "line-clamp-3")}>“{note.quote}”</p>}

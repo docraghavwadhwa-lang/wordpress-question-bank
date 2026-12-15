@@ -175,3 +175,66 @@ export async function saveMarks(userId: string, questionId: number, marks: Quest
   writeCachedMarks(userId, { [String(questionId)]: row });
   await writeOrQueue({ kind: "upsert_note", row: { user_id: userId, question_id: questionId, highlights: row.highlights, notes: row.notes, updated_at: row.updated_at } });
 }
+
+/** One sticky note with where its question sits in the deck tree (subject › chapter › topic). */
+export type NoteEntry = { questionId: number; deckPath: string; note: StickyNote };
+export type NoteTopic = { topic: string; path: string; notes: NoteEntry[] };
+export type NoteChapter = { chapter: string; path: string; count: number; topics: NoteTopic[] };
+
+/** Groups notes by chapter (deck level 2) and topic (deck level 3), newest note first inside a topic. */
+export function groupNotesByChapter(entries: NoteEntry[], subject: string): NoteChapter[] {
+  const chapters = new Map<string, NoteChapter>();
+  for (const entry of entries) {
+    const parts = entry.deckPath.split(" > ");
+    if (parts[0] !== subject) continue;
+    const chapterPath = parts.slice(0, 2).join(" > ");
+    const topicPath = parts.length > 2 ? parts.slice(0, 3).join(" > ") : chapterPath;
+    let chapter = chapters.get(chapterPath);
+    if (!chapter) { chapter = { chapter: parts[1] ?? subject, path: chapterPath, count: 0, topics: [] }; chapters.set(chapterPath, chapter); }
+    let topic = chapter.topics.find(t => t.path === topicPath);
+    if (!topic) { topic = { topic: parts.length > 2 ? parts[2]! : chapter.chapter, path: topicPath, notes: [] }; chapter.topics.push(topic); }
+    topic.notes.push(entry);
+    chapter.count++;
+  }
+  for (const chapter of chapters.values()) for (const topic of chapter.topics) topic.notes.sort((a, b) => b.note.updated_at.localeCompare(a.note.updated_at));
+  return [...chapters.values()];
+}
+
+function deckCacheKey(userId: string) { return `qb_note_decks:${userId}`; }
+function readDeckCache(userId: string): Record<string, string> {
+  try { const raw = JSON.parse(localStorage.getItem(deckCacheKey(userId)) ?? "{}"); return raw && typeof raw === "object" ? raw as Record<string, string> : {}; } catch { return {}; }
+}
+
+/** Every sticky note the student has written, with its question's deck path (device copy when offline). */
+export async function fetchAllNotes(userId: string): Promise<NoteEntry[]> {
+  let marks = readCachedMarks(userId);
+  const decks = readDeckCache(userId);
+  const online = typeof navigator === "undefined" || navigator.onLine;
+  if (online) {
+    try {
+      const remote: MarksMap = {};
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("question_notes").select("question_id,highlights,notes,updated_at")
+          .eq("user_id", userId).order("question_id").range(from, from + 999);
+        if (error) throw error;
+        for (const row of data ?? []) remote[String(row.question_id)] = cleanMarks(row);
+        if (!data || data.length < 1000) break;
+      }
+      marks = mergeMarks(marks, remote);
+      writeCachedMarks(userId, marks);
+      const { data, error } = await supabase.rpc("qb_my_note_decks");
+      if (error) throw error;
+      for (const row of data ?? []) decks[String(row.question_id)] = row.deck_path;
+      try { localStorage.setItem(deckCacheKey(userId), JSON.stringify(decks)); } catch { /* storage full: still shown this time */ }
+    } catch (error) {
+      if (!isNetworkError(error) && (error as { code?: string })?.code !== "42P01" && (error as { code?: string })?.code !== "PGRST202" && (error as { code?: string })?.code !== "PGRST205") throw error;
+    }
+  }
+  const out: NoteEntry[] = [];
+  for (const [id, row] of Object.entries(marks)) {
+    const deckPath = decks[id];
+    if (!deckPath) continue;
+    for (const note of row.notes) out.push({ questionId: Number(id), deckPath, note });
+  }
+  return out;
+}

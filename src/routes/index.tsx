@@ -9,7 +9,7 @@ import { fetchProfile } from "@/lib/profile";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { BookOpenCheck, Bookmark, CircleAlert, History, Clock, Flame, PlayCircle, Sparkles } from "lucide-react";
+import { BookOpenCheck, Bookmark, CircleAlert, History, Clock, Flame, PlayCircle, Sparkles, StickyNote } from "lucide-react";
 import { openElixirAI } from "@/components/qbank/ElixirAI";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import { QuestionOfTheDay, QuoteOfTheDay } from "@/components/qbank/Daily";
 import { PushToggle } from "@/components/qbank/PushToggle";
 import { OfflineDownload } from "@/components/qbank/OfflineDownload";
 import { Bookmarks } from "@/components/qbank/Bookmarks";
+import { StickyNotesBrowser } from "@/components/qbank/StickyNotesBrowser";
 import { fetchQuizReviews, availableReviews, REVIEW_WINDOW_MS, saveQuizReview, type QuizReview } from "@/lib/quiz-reviews";
 import { toast } from "sonner";
 import { isNativeApp } from "@/lib/native-auth";
@@ -110,7 +111,7 @@ function Index() {
   const [completedReview, setCompletedReview] = useState<QuizReview | null>(null);
   const [savedTimer, setSavedTimer] = useState(0);
   const [paused, setPaused] = useState<SavedSession | null>(null);
-  const [studyTool, setStudyTool] = useState<"bookmarks" | "mistakes" | null>(null);
+  const [studyTool, setStudyTool] = useState<"bookmarks" | "mistakes" | "notes" | null>(null);
   const [now, setNow] = useState(() => new Date());
   const day = todayKey(now);
   const qbanks = useLocation().hash === "qbanks";
@@ -148,7 +149,7 @@ function Index() {
     setSavedTimer(Number(localStorage.getItem("qb_timer") ?? 0) || 0);
     setPaused(loadSession());
     const tool = new URLSearchParams(window.location.search).get("tool");
-    if (tool === "bookmarks" || tool === "mistakes") setStudyTool(tool);
+    if (tool === "bookmarks" || tool === "mistakes" || tool === "notes") setStudyTool(tool);
     if (tool === "blitz") document.getElementById("daily-blitz")?.scrollIntoView();
     const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
@@ -504,6 +505,11 @@ function Index() {
                   <span className="min-w-0"><span className="block font-display text-lg text-primary">Mistake vault</span><span className="block text-xs font-normal text-muted-foreground">{marked.data?.mistakes.length ?? 0} to revisit</span></span>
                 </Button>
                 {features.enabled("mistake_vault") && studyTool === "mistakes" && <div className="col-span-full -mt-1"><Bookmarks kind={studyTool} marked={marked.data?.[studyTool]} loading={marked.isLoading} error={!!marked.error} onPick={p => { setMessage(undefined); setPick(p); }} /></div>}
+              </Feature><Feature name="qbanks"><Button variant="study" className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left" data-active={studyTool === "notes"} onClick={() => setStudyTool(v => v === "notes" ? null : "notes")} aria-expanded={studyTool === "notes"}>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-accent"><StickyNote /></span>
+                  <span className="min-w-0"><span className="block font-display text-lg text-primary">Sticky notes</span><span className="block text-xs font-normal text-muted-foreground">Your notes by subject and chapter</span></span>
+                </Button>
+                {studyTool === "notes" && user && <div className="col-span-full -mt-1"><StickyNotesBrowser userId={user.id} decks={decks.data ?? []} /></div>}
               </Feature></div>
               </div>
               </div>
