@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AiRouteImport } from './routes/ai'
+import { Route as AlsRouteImport } from './routes/als'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
@@ -60,6 +61,11 @@ const AboutRoute = AboutRouteImport.update({
 const AiRoute = AiRouteImport.update({
   id: '/ai',
   path: '/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlsRoute = AlsRouteImport.update({
+  id: '/als',
+  path: '/als',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -214,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/ai': typeof AiRoute
+  '/als': typeof AlsRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/ai': typeof AiRoute
+  '/als': typeof AlsRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/ai': typeof AiRoute
+  '/als': typeof AlsRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/ai'
+    | '/als'
     | '/app'
     | '/auth'
     | '/checkout'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/ai'
+    | '/als'
     | '/app'
     | '/auth'
     | '/checkout'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/ai'
+    | '/als'
     | '/app'
     | '/auth'
     | '/checkout'
@@ -425,6 +437,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AiRoute: typeof AiRoute
+  AlsRoute: typeof AlsRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
@@ -478,6 +491,13 @@ declare module '@tanstack/react-router' {
       path: '/ai'
       fullPath: '/ai'
       preLoaderRoute: typeof AiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/als': {
+      id: '/als'
+      path: '/als'
+      fullPath: '/als'
+      preLoaderRoute: typeof AlsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -712,6 +732,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AiRoute: AiRoute,
+  AlsRoute: AlsRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
