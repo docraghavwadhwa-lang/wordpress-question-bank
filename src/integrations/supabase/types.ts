@@ -2512,6 +2512,13 @@ export type Database = {
           updated_at: string
         }[]
       }
+      qb_my_note_decks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deck_path: string
+          question_id: number
+        }[]
+      }
       qb_blitz_rank: {
         Args: { _day: string }
         Returns: {

@@ -79,7 +79,7 @@ function LockBadge() {
   return <span title="Locked — 10% free, unlock the rest with a Pro plan" className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent"><Lock className="h-3 w-3" />Pro</span>;
 }
 
-function Tile({ label, icon, active, locked, onClick }: { label: string; icon?: React.ReactNode; active?: boolean; locked?: boolean; onClick: () => void }) {
+export function Tile({ label, icon, active, locked, meta, onClick }: { label: string; icon?: React.ReactNode; active?: boolean; locked?: boolean; meta?: string; onClick: () => void }) {
   return (
     <Button variant="study"
       type="button"
@@ -92,7 +92,7 @@ function Tile({ label, icon, active, locked, onClick }: { label: string; icon?: 
       <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground", active && "bg-primary text-primary-foreground")}>
         {icon}
       </span>
-      <span className="min-w-0 flex-1 break-words font-display text-lg leading-snug tracking-tight">{label}</span>
+      <span className="min-w-0 flex-1 break-words font-display text-lg leading-snug tracking-tight">{label}{meta && <span className="block font-sans text-xs font-normal tracking-normal text-muted-foreground">{meta}</span>}</span>
       <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", active && "rotate-90")} />
     </Button>
   );
