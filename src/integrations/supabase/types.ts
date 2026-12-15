@@ -2139,6 +2139,162 @@ export type Database = {
         }
         Relationships: []
       }
+      test_attempts: {
+        Row: {
+          answers: Json
+          correct: number
+          id: string
+          score: number
+          skipped: number
+          started_at: string
+          submitted_at: string | null
+          test_id: string
+          time_taken_seconds: number | null
+          user_id: string
+          wrong: number
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: Json
+          correct?: number
+          id?: string
+          score?: number
+          skipped?: number
+          started_at?: string
+          submitted_at?: string | null
+          test_id: string
+          time_taken_seconds?: number | null
+          user_id?: string
+          wrong?: number
+        }
+        Update: {
+          answers?: Json
+          correct?: number
+          id?: string
+          score?: number
+          skipped?: number
+          started_at?: string
+          submitted_at?: string | null
+          test_id?: string
+          time_taken_seconds?: number | null
+          user_id?: string
+          wrong?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_attempts_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_items: {
+        Row: {
+          position: number
+          question_id: string
+          test_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          position: number
+          question_id: string
+          test_id: string
+        }
+        Update: {
+          position?: number
+          question_id?: string
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_items_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "test_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_items_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_questions: {
+        Row: {
+          answer: string | null
+          explanation: string | null
+          explanation_images: string[]
+          id: string
+          options: Json
+          question_images: string[]
+          stem: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          explanation?: string | null
+          explanation_images?: string[]
+          id: string
+          options?: Json
+          question_images?: string[]
+          stem: string
+        }
+        Update: {
+          answer?: string | null
+          explanation?: string | null
+          explanation_images?: string[]
+          id?: string
+          options?: Json
+          question_images?: string[]
+          stem?: string
+        }
+        Relationships: []
+      }
+      tests: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          id: string
+          is_free: boolean
+          num_questions: number
+          series: string
+          session: string
+          sort_order: number
+          title: string
+          total_marks: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_minutes: number
+          id: string
+          is_free?: boolean
+          num_questions: number
+          series: string
+          session: string
+          sort_order?: number
+          title: string
+          total_marks: number
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          is_free?: boolean
+          num_questions?: number
+          series?: string
+          session?: string
+          sort_order?: number
+          title?: string
+          total_marks?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2458,6 +2614,8 @@ export type Database = {
           user_id: string
         }[]
       }
+      can_open_test: { Args: { _test_id: string }; Returns: boolean }
+      has_paid_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

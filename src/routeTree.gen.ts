@@ -40,6 +40,8 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as SubjectsIndexRouteImport } from './routes/subjects.index'
 import { Route as SubjectsSlugRouteImport } from './routes/subjects.$slug'
 import { Route as ToolsDailyMcqTargetRouteImport } from './routes/tools.daily-mcq-target'
+import { Route as AuthenticatedTestsIndexRouteImport } from './routes/_authenticated/tests.index'
+import { Route as AuthenticatedTestsTestIdRouteImport } from './routes/_authenticated/tests.$testId'
 import { Route as ApiPublicCashfreeWebhookRouteImport } from './routes/api/public/cashfree-webhook'
 import { Route as ApiPublicPushQotdRouteImport } from './routes/api/public/push-qotd'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
@@ -198,6 +200,17 @@ const ToolsDailyMcqTargetRoute = ToolsDailyMcqTargetRouteImport.update({
   path: '/tools/daily-mcq-target',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedTestsIndexRoute = AuthenticatedTestsIndexRouteImport.update({
+  id: '/tests/',
+  path: '/tests/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTestsTestIdRoute =
+  AuthenticatedTestsTestIdRouteImport.update({
+    id: '/tests/$testId',
+    path: '/tests/$testId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicCashfreeWebhookRoute =
   ApiPublicCashfreeWebhookRouteImport.update({
     id: '/api/public/cashfree-webhook',
@@ -247,9 +260,11 @@ export interface FileRoutesByFullPath {
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog/': typeof BlogIndexRoute
   '/subjects/': typeof SubjectsIndexRoute
+  '/tests/$testId': typeof AuthenticatedTestsTestIdRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/tests/': typeof AuthenticatedTestsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -282,9 +297,11 @@ export interface FileRoutesByTo {
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog': typeof BlogIndexRoute
   '/subjects': typeof SubjectsIndexRoute
+  '/tests/$testId': typeof AuthenticatedTestsTestIdRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/tests': typeof AuthenticatedTestsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -319,9 +336,11 @@ export interface FileRoutesById {
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog/': typeof BlogIndexRoute
   '/subjects/': typeof SubjectsIndexRoute
+  '/_authenticated/tests/$testId': typeof AuthenticatedTestsTestIdRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/_authenticated/tests/': typeof AuthenticatedTestsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -356,9 +375,11 @@ export interface FileRouteTypes {
     | '/tools/daily-mcq-target'
     | '/blog/'
     | '/subjects/'
+    | '/tests/$testId'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
+    | '/tests/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -391,9 +412,11 @@ export interface FileRouteTypes {
     | '/tools/daily-mcq-target'
     | '/blog'
     | '/subjects'
+    | '/tests/$testId'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
+    | '/tests'
   id:
     | '__root__'
     | '/'
@@ -427,9 +450,11 @@ export interface FileRouteTypes {
     | '/tools/daily-mcq-target'
     | '/blog/'
     | '/subjects/'
+    | '/_authenticated/tests/$testId'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
+    | '/_authenticated/tests/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -682,6 +707,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsDailyMcqTargetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/tests/': {
+      id: '/_authenticated/tests/'
+      path: '/tests'
+      fullPath: '/tests/'
+      preLoaderRoute: typeof AuthenticatedTestsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tests/$testId': {
+      id: '/_authenticated/tests/$testId'
+      path: '/tests/$testId'
+      fullPath: '/tests/$testId'
+      preLoaderRoute: typeof AuthenticatedTestsTestIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cashfree-webhook': {
       id: '/api/public/cashfree-webhook'
       path: '/api/public/cashfree-webhook'
@@ -713,6 +752,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
+  AuthenticatedTestsTestIdRoute: typeof AuthenticatedTestsTestIdRoute
+  AuthenticatedTestsIndexRoute: typeof AuthenticatedTestsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -722,6 +763,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
+  AuthenticatedTestsTestIdRoute: AuthenticatedTestsTestIdRoute,
+  AuthenticatedTestsIndexRoute: AuthenticatedTestsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

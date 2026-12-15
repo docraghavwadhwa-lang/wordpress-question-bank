@@ -1,0 +1,113 @@
+import { supabase } from "@/integrations/supabase/client";
+
+/** Marking scheme used for every test: +4 for a correct answer, −1 for a wrong one, 0 when skipped. */
+export const MARKS_CORRECT = 4;
+export const MARKS_WRONG = -1;
+
+export const SERIES = [
+  { key: "Test Series", label: "Grand Tests" },
+  { key: "Test Series Mini", label: "Mini Tests" },
+  { key: "Test Series subject", label: "Subject Tests" },
+] as const;
+
+export type TestRow = {
+  id: string; title: string; series: string; session: string; sort_order: number;
+  num_questions: number; total_marks: number; duration_minutes: number; is_free: boolean;
+};
+export type TestOption = { label: string; text: string; correct: boolean };
+export type TestQuestion = {
+  position: number; id: string; stem: string; options: TestOption[]; answer: string | null;
+  explanation: string | null; question_images: string[]; explanation_images: string[];
+};
+export type TestAttempt = {
+  id: string; test_id: string; answers: Record<string, string>; correct: number; wrong: number;
+  skipped: number; score: number; time_taken_seconds: number | null; started_at: string; submitted_at: string | null;
+};
+
+const IMAGE_BUCKET = "test-images";
+export function testImageUrl(file: string) {
+  const { data } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(file);
+  return data.publicUrl;
+}
+
+export async function fetchTests(): Promise<TestRow[]> {
+  const { data, error } = await supabase.from("tests").select("*").order("sort_order");
+  if (error) throw error;
+  return (data ?? []) as TestRow[];
+}
+
+export async function fetchTest(id: string): Promise<TestRow | null> {
+  const { data, error } = await supabase.from("tests").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data as TestRow | null;
+}
+
+export async function fetchHasPaidAccess(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("has_paid_access");
+  if (error) throw error;
+  return !!data;
+}
+
+/** Questions of a test in order. Returns [] when the test is locked for this user. */
+export async function fetchTestQuestions(testId: string): Promise<TestQuestion[]> {
+  const { data, error } = await supabase
+    .from("test_items")
+    .select("position, test_questions(id, stem, options, answer, explanation, question_images, explanation_images)")
+    .eq("test_id", testId)
+    .order("position");
+  if (error) throw error;
+  return (data ?? []).flatMap((row) => {
+    const q = row.test_questions as unknown as Omit<TestQuestion, "position"> | null;
+    return q ? [{ ...q, position: row.position, options: (q.options ?? []) as TestOption[] }] : [];
+  });
+}
+
+export async function fetchMyAttempts(): Promise<TestAttempt[]> {
+  const { data, error } = await supabase
+    .from("test_attempts")
+    .select("*")
+    .not("submitted_at", "is", null)
+    .order("submitted_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as unknown as TestAttempt[];
+}
+
+export function scoreAnswers(questions: TestQuestion[], answers: Record<string, string>) {
+  let correct = 0, wrong = 0, skipped = 0;
+  for (const q of questions) {
+    const picked = answers[String(q.position)];
+    if (!picked) { skipped++; continue; }
+    const right = q.options.find((o) => o.correct)?.label;
+    // Questions with no marked answer in the source count as correct for any choice.
+    if (!right || picked === right) correct++; else wrong++;
+  }
+  return { correct, wrong, skipped, score: correct * MARKS_CORRECT + wrong * MARKS_WRONG };
+}
+
+export async function saveAttempt(input: {
+  test_id: string; answers: Record<string, string>; correct: number; wrong: number; skipped: number;
+  score: number; time_taken_seconds: number; started_at: string;
+}) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Please sign in again");
+  const { data, error } = await supabase
+    .from("test_attempts")
+    .insert({ ...input, user_id: user.id, submitted_at: new Date().toISOString() })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as unknown as TestAttempt;
+}
+
+export function formatClock(totalSeconds: number) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const mm = String(m).padStart(2, "0"), ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export function formatDuration(minutes: number) {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}

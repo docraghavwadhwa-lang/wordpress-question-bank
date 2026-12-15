@@ -1,10 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, House, NotebookPen, Users } from "lucide-react";
+import { BarChart3, ClipboardList, House, NotebookPen } from "lucide-react";
 import { useFeatures } from "./FeatureGate";
 import { cn } from "@/lib/utils";
 import type { FeatureKey } from "@/lib/features";
 
-/** Persistent navigation bar across the app: Home | Q-Banks | Friends | Progress */
+/** Persistent navigation bar across the app: Home | Q-Banks | Tests | Progress */
 export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
   const features = useFeatures();
   const { pathname, hash } = useLocation();
@@ -36,11 +36,11 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
       feat: "qbanks" as FeatureKey,
     },
     {
-      label: "Friends",
-      icon: Users,
-      to: "/friends",
+      label: "Tests",
+      icon: ClipboardList,
+      to: "/tests",
       hash: "",
-      active: pathname.startsWith("/friends") || pathname.startsWith("/library"),
+      active: pathname.startsWith("/tests"),
       feat: null,
     },
     {
@@ -69,9 +69,9 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
             key={t.label}
             to={t.to}
             hash={t.hash}
-            preload={t.to === "/stats" || t.to === "/friends" ? "render" : "intent"}
+            preload={t.to === "/stats" || t.to === "/tests" ? "render" : "intent"}
             onClick={() => {
-              if (t.label !== "Progress" && t.label !== "Friends") onHome?.();
+              if (t.label !== "Progress" && t.label !== "Tests") onHome?.();
               window.scrollTo({ top: 0 });
             }}
             className={cn(
