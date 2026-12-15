@@ -99,3 +99,17 @@ describe("blitz mode timer", () => {
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ score: 1, answered: 2, completed: true }));
   });
 });
+
+describe("solution notes", () => {
+  it("shows sticky notes under the solution and the notes panel in review", async () => {
+    localStorage.setItem("qb_notes:u1", JSON.stringify({ 1: { highlights: [{ start: 0, end: 3, color: "yellow" }], notes: [{ id: "n1", text: "Remember GLUT2", color: "amber", created_at: "2026-12-01T00:00:00.000Z", updated_at: "2026-12-01T00:00:00.000Z" }], updated_at: "2026-12-01T00:00:00.000Z" } }));
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    render(<Quiz questions={questions} timer={0} userId="u1" bookmarks={new Set()} bookmarksEnabled={false} mode="review" reviewChoices={{ 1: "A", 2: "B" }} onExit={() => {}} />);
+    expect(await screen.findAllByText("Remember GLUT2")).toHaveLength(1);
+    expect(document.querySelector("mark.qb-hl-yellow")?.textContent).toBe("Sol");
+    fireEvent.click(screen.getByRole("button", { name: "Sticky notes (1)" }));
+    expect(await screen.findByText("1 note in this Q-bank")).toBeTruthy();
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    localStorage.clear();
+  });
+});

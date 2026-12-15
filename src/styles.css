@@ -238,3 +238,28 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 .qb-viewer-wrap { flex-direction: column; align-items: center; }
 .qb-image-wrap::after, .qb-viewer-wrap::after { content: "ELIXIR"; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: center; gap: 6px; padding-left: 26px; background: #fff url("/elixir-watermark.png") calc(50% - 30px) center / 20px 20px no-repeat; color: #178C8E; font: 700 13px/1 "Hanken Grotesk", sans-serif; letter-spacing: 0.22em; pointer-events: none; z-index: 1; }
 .qb-image-zoom { z-index: 2; }
+
+/* Solution highlights and sticky notes */
+.qb-highlightable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.qb-hl { color: inherit; border-radius: 0.2em; padding: 0.05em 0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; }
+.qb-hl-yellow { background: rgba(250, 204, 21, 0.45); }
+.qb-hl-pink { background: rgba(244, 114, 182, 0.38); }
+.qb-hl-green { background: rgba(74, 222, 128, 0.38); }
+.qb-hl-blue { background: rgba(96, 165, 250, 0.38); }
+.dark .qb-hl-yellow { background: rgba(250, 204, 21, 0.34); }
+.dark .qb-hl-pink { background: rgba(244, 114, 182, 0.32); }
+.dark .qb-hl-green { background: rgba(74, 222, 128, 0.28); }
+.dark .qb-hl-blue { background: rgba(96, 165, 250, 0.32); }
+.qb-swatch-yellow { background: #facc15; }
+.qb-swatch-pink { background: #f472b6; }
+.qb-swatch-green { background: #4ade80; }
+.qb-swatch-blue { background: #60a5fa; }
+.qb-hl-toolbar { animation: qb-hl-pop 140ms ease-out; }
+@keyframes qb-hl-pop { from { opacity: 0; transform: translateY(4px) scale(0.96); } to { opacity: 1; transform: none; } }
+.qb-note-teal { --note: var(--accent); }
+.qb-note-amber { --note: #f59e0b; }
+.qb-note-rose { --note: #f43f5e; }
+.qb-note-sky { --note: #38bdf8; }
+.qb-note { background: color-mix(in oklab, var(--note) 12%, var(--card)); border-color: color-mix(in oklab, var(--note) 35%, var(--border)); border-left: 3px solid var(--note); }
+.qb-note-dot { background: var(--note); }
+@media (prefers-reduced-motion: reduce) { .qb-hl-toolbar { animation: none; } }
