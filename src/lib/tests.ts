@@ -42,6 +42,13 @@ export async function fetchTest(id: string): Promise<TestRow | null> {
   return data as TestRow | null;
 }
 
+/** Tests are in preview: only admins and the owner account can open them. */
+export async function fetchTestsUnlocked(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("tests_unlocked_for_me");
+  if (error) throw error;
+  return !!data;
+}
+
 export async function fetchHasPaidAccess(): Promise<boolean> {
   const { data, error } = await supabase.rpc("has_paid_access");
   if (error) throw error;

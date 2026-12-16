@@ -5,17 +5,15 @@ import { ArrowLeft, Bookmark, CheckCircle2, ChevronLeft, ChevronRight, Clock, Gr
 import { toast } from "sonner";
 import { AppHeader } from "@/components/qbank/AppHeader";
 import { QuestionHtml } from "@/components/qbank/QuestionHtml";
-import { WebOnlyPurchaseNotice } from "@/components/legal/Legal";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { isNativeApp } from "@/lib/native-auth";
 import { cn } from "@/lib/utils";
 import {
-  fetchHasPaidAccess, fetchTest, fetchTestQuestions, formatClock, formatDuration, MARKS_CORRECT, MARKS_WRONG,
+  fetchTestsUnlocked, fetchTest, fetchTestQuestions, formatClock, formatDuration, MARKS_CORRECT, MARKS_WRONG,
   saveAttempt, scoreAnswers, testImageUrl, type TestAttempt, type TestQuestion, type TestRow,
 } from "@/lib/tests";
 
@@ -36,8 +34,8 @@ function saveProgress(id: string, p: Progress | null) {
 function TestPage() {
   const { testId } = Route.useParams();
   const test = useQuery({ queryKey: ["test", testId], queryFn: () => fetchTest(testId) });
-  const paid = useQuery({ queryKey: ["tests_paid_access"], queryFn: fetchHasPaidAccess });
-  const unlocked = !!test.data && (test.data.is_free || !!paid.data);
+  const access = useQuery({ queryKey: ["tests_unlocked"], queryFn: fetchTestsUnlocked });
+  const unlocked = !!test.data && !!access.data;
   const questions = useQuery({
     queryKey: ["test_questions", testId],
     queryFn: () => fetchTestQuestions(testId),
@@ -47,14 +45,12 @@ function TestPage() {
   const [mode, setMode] = useState<"intro" | "running" | "result">("intro");
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<TestAttempt | null>(null);
-  const [native, setNative] = useState(false);
   useEffect(() => {
-    setNative(isNativeApp());
     const saved = loadProgress(testId);
     if (saved) setProgress(saved);
   }, [testId]);
 
-  if (test.isLoading || paid.isLoading) return <Shell><p className="py-16 text-center text-sm text-muted-foreground">Loading test…</p></Shell>;
+  if (test.isLoading || access.isLoading) return <Shell><p className="py-16 text-center text-sm text-muted-foreground">Loading test…</p></Shell>;
   if (!test.data) return <Shell><p className="py-16 text-center text-sm text-muted-foreground">This test doesn't exist.</p></Shell>;
 
   if (!unlocked) {
@@ -63,8 +59,8 @@ function TestPage() {
         <div className="mx-auto max-w-md space-y-4 rounded-2xl border bg-card p-6 text-center">
           <Lock className="mx-auto h-8 w-8 text-primary" />
           <h1 className="text-xl font-bold">{test.data.title}</h1>
-          <p className="text-sm text-muted-foreground">This test is part of Elixir Pro. The first test in every set is free to try.</p>
-          {native ? <WebOnlyPurchaseNotice className="text-left" /> : <Button asChild className="w-full"><Link to="/plans">Go Pro</Link></Button>}
+          <p className="text-sm text-muted-foreground">Tests are coming soon. This test will open for everyone shortly.</p>
+          <Button asChild variant="outline" className="w-full"><Link to="/tests">Back to tests</Link></Button>
         </div>
       </Shell>
     );

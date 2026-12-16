@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/qbank/AppHeader";
 import { BottomNav } from "@/components/qbank/BottomNav";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { fetchHasPaidAccess, fetchMyAttempts, fetchTests, formatDuration, SERIES, type TestAttempt } from "@/lib/tests";
+import { fetchTestsUnlocked, fetchMyAttempts, fetchTests, formatDuration, SERIES, type TestAttempt } from "@/lib/tests";
 
 export const Route = createFileRoute("/_authenticated/tests/")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/tests/")({
 
 function TestsPage() {
   const tests = useQuery({ queryKey: ["tests"], queryFn: fetchTests, staleTime: 10 * 60_000 });
-  const paid = useQuery({ queryKey: ["tests_paid_access"], queryFn: fetchHasPaidAccess });
+  const access = useQuery({ queryKey: ["tests_unlocked"], queryFn: fetchTestsUnlocked });
   const attempts = useQuery({ queryKey: ["test_attempts"], queryFn: fetchMyAttempts });
   const [series, setSeries] = useState<string>(SERIES[0].key);
   const [session, setSession] = useState<string>("all");
@@ -47,7 +47,7 @@ function TestsPage() {
     return [...g.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [visible]);
 
-  const hasPaid = paid.data ?? false;
+  const unlocked = access.data ?? false;
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -58,9 +58,16 @@ function TestsPage() {
             <ClipboardList className="h-6 w-6" /> Tests
           </h1>
           <p className="text-sm text-muted-foreground">
-            Timed mock tests with +4 / −1 marking. The first test in every set is free.
+            Timed mock tests with +4 / −1 marking.
           </p>
         </div>
+
+        {!access.isLoading && !unlocked && (
+          <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <p><span className="font-semibold">Tests are coming soon.</span> You can browse the test list now; tests will open for everyone shortly.</p>
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
           {SERIES.map((s) => (
@@ -99,7 +106,7 @@ function TestsPage() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Session {sess}</h2>
             <ul className="space-y-2">
               {list.map((t) => {
-                const locked = !t.is_free && !hasPaid;
+                const locked = !unlocked;
                 const last = best.get(t.id);
                 return (
                   <li key={t.id}>
@@ -108,9 +115,6 @@ function TestsPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <p className="truncate font-semibold">{t.title}</p>
-                          {t.is_free && !hasPaid && (
-                            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Free</span>
-                          )}
                         </div>
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                           <span>{t.num_questions} Qs</span>

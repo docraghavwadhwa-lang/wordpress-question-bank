@@ -2615,6 +2615,7 @@ export type Database = {
         }[]
       }
       can_open_test: { Args: { _test_id: string }; Returns: boolean }
+      tests_unlocked_for_me: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_paid_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
