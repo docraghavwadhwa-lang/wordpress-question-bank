@@ -357,6 +357,7 @@ export function Quiz({
               setDraft={setNoteDraft}
               onSave={draft => { noteActions.save(q.id, draft); setNoteDraft(null); }}
               onDelete={note => noteActions.remove(q.id, note)}
+              explanation={q.explanation}
             />
           )}
         </div>

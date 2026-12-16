@@ -10,11 +10,14 @@ export type NoteColor = (typeof NOTE_COLORS)[number];
 
 /** Character offsets into the solution's plain text, so marks survive re-renders. */
 export type Highlight = { start: number; end: number; color: HighlightColor };
-export type StickyNote = { id: string; text: string; color: NoteColor; quote?: string; created_at: string; updated_at: string };
+/** `html` holds a copy of the whole explanation when the student saved all of it to a note. */
+export type StickyNote = { id: string; text: string; color: NoteColor; quote?: string; html?: string; created_at: string; updated_at: string };
 export type QuestionMarks = { highlights: Highlight[]; notes: StickyNote[]; updated_at: string };
 export type MarksMap = Record<string, QuestionMarks>;
 
 export const NOTE_MAX_LENGTH = 1000;
+/** Longest explanation a note can copy (the longest in the bank is under 7,000 characters). */
+export const NOTE_HTML_MAX_LENGTH = 12000;
 const EMPTY: QuestionMarks = { highlights: [], notes: [], updated_at: new Date(0).toISOString() };
 export function emptyMarks(): QuestionMarks { return { ...EMPTY, highlights: [], notes: [] }; }
 
@@ -116,7 +119,7 @@ export function cleanMarks(raw: unknown): QuestionMarks {
     .sort((a, b) => a.start - b.start).slice(0, 200);
   const notes = (Array.isArray(r.notes) ? r.notes : [])
     .filter((n): n is StickyNote => !!n && typeof n.id === "string" && typeof n.text === "string")
-    .map(n => ({ id: n.id, text: n.text.slice(0, NOTE_MAX_LENGTH), color: isColor(NOTE_COLORS, n.color) ? n.color : "teal" as NoteColor, ...(typeof n.quote === "string" && n.quote ? { quote: n.quote.slice(0, 300) } : {}), created_at: String(n.created_at ?? new Date().toISOString()), updated_at: String(n.updated_at ?? n.created_at ?? new Date().toISOString()) }))
+    .map(n => ({ id: n.id, text: n.text.slice(0, NOTE_MAX_LENGTH), color: isColor(NOTE_COLORS, n.color) ? n.color : "teal" as NoteColor, ...(typeof n.quote === "string" && n.quote ? { quote: n.quote.slice(0, 300) } : {}), ...(typeof n.html === "string" && n.html ? { html: n.html.slice(0, NOTE_HTML_MAX_LENGTH) } : {}), created_at: String(n.created_at ?? new Date().toISOString()), updated_at: String(n.updated_at ?? n.created_at ?? new Date().toISOString()) }))
     .slice(0, 30);
   const updated_at = typeof r.updated_at === "string" && Number.isFinite(Date.parse(r.updated_at)) ? r.updated_at : EMPTY.updated_at;
   return { highlights, notes, updated_at };

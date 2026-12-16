@@ -95,8 +95,11 @@ function ProfilePage() {
   }
   const file = useRef<HTMLInputElement>(null);
 
+  // Fill the form once when the profile loads; later background refreshes must not wipe edits in progress.
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (profile.data) {
+    if (profile.data && loadedFor.current !== profile.data.id) {
+      loadedFor.current = profile.data.id;
       setForm(profile.data);
       setGoalHoursInput(
         profile.data.daily_focus_goal_minutes
@@ -110,11 +113,37 @@ function ProfilePage() {
   const googlePhoto = (user?.user_metadata?.["avatar_url"] || user?.user_metadata?.["picture"]) as string | undefined;
   const set = (k: keyof Profile, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
 
+  const [photoSaving, setPhotoSaving] = useState(false);
+  /** Saves a new photo straight away, so it shows everywhere without pressing Save. */
+  async function savePhoto(next: string | null) {
+    if (!user) return;
+    const before = form.avatar_url ?? null;
+    set("avatar_url", next);
+    setPhotoSaving(true);
+    try {
+      await updateProfile(user.id, { avatar_url: next });
+      qc.setQueryData<Profile | null>(["profile", user.id], (old) => (old ? { ...old, avatar_url: next } : old));
+      await qc.invalidateQueries({ queryKey: ["home_profile", user.id] });
+      toast.success(next ? "Profile photo updated" : "Profile photo removed");
+    } catch (err) {
+      set("avatar_url", before);
+      toast.error((err as Error).message || "Couldn't save your photo. Please try again.");
+    } finally {
+      setPhotoSaving(false);
+    }
+  }
+
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
+    const input = e.target;
+    const f = input.files?.[0];
+    input.value = ""; // picking the same file again still fires a change
     if (!f) return;
-    if (!f.type.startsWith("image/")) { toast.error("Please choose an image file."); return; }
-    set("avatar_url", await photoToDataUrl(f));
+    if (f.type && !f.type.startsWith("image/")) { toast.error("Please choose an image file."); return; }
+    try {
+      await savePhoto(await photoToDataUrl(f));
+    } catch (err) {
+      toast.error((err as Error).message || "Couldn't read this photo.");
+    }
   }
 
   async function save() {
@@ -131,7 +160,6 @@ function ProfilePage() {
       const patch: Partial<Profile> = {
         full_name: form.full_name?.trim().slice(0, 100) || null,
         phone: form.phone?.trim().slice(0, 20) || null,
-        avatar_url: form.avatar_url ?? null,
         handle: form.handle ? form.handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30) : null,
         dream_specialisation: form.dream_specialisation?.trim().slice(0, 80) || null,
         todays_mood: form.todays_mood?.trim().slice(0, 50) || null,
@@ -167,11 +195,11 @@ function ProfilePage() {
               <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => file.current?.click()}>Upload photo</Button>
+              <Button variant="outline" size="sm" disabled={photoSaving} onClick={() => file.current?.click()}>{photoSaving ? "Saving photo…" : "Upload photo"}</Button>
               {googlePhoto && form.avatar_url !== googlePhoto && (
-                <Button variant="outline" size="sm" onClick={() => set("avatar_url", googlePhoto)}>Use Google photo</Button>
+                <Button variant="outline" size="sm" disabled={photoSaving} onClick={() => void savePhoto(googlePhoto)}>Use Google photo</Button>
               )}
-              {form.avatar_url && <Button variant="ghost" size="sm" onClick={() => set("avatar_url", null)}>Remove</Button>}
+              {form.avatar_url && <Button variant="ghost" size="sm" disabled={photoSaving} onClick={() => void savePhoto(null)}>Remove</Button>}
             </div>
           </div>
 

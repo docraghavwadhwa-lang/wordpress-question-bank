@@ -118,3 +118,11 @@ export function formatDuration(minutes: number) {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** Saves the post-exam rating (1–5) and optional comment; one per attempt. */
+export async function saveTestFeedback(input: { attempt_id: string; test_id: string; rating: number; comment: string | null }) {
+  // test_feedback is newer than the generated database types.
+  const { error } = await (supabase as unknown as { from: (t: string) => { insert: (r: object) => Promise<{ error: { code?: string; message: string } | null }> } })
+    .from("test_feedback").insert(input);
+  if (error && error.code !== "23505") throw new Error(error.message); // 23505: already sent for this attempt
+}

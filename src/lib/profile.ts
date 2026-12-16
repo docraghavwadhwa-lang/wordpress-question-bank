@@ -36,8 +36,10 @@ export async function fetchProfile(userId: string): Promise<Profile> {
 }
 
 export async function updateProfile(userId: string, patch: Partial<Profile>) {
-  const { error } = await db.from("profiles").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", userId);
+  const { data, error } = await db.from("profiles").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", userId).select("id");
   if (error) throw error;
+  // An update blocked by row security changes nothing and returns no row; say so instead of pretending it saved.
+  if (!data || data.length === 0) throw new Error("Couldn't save your profile on this device. Please sign out and sign in again.");
 }
 
 export type DayRow = { day: string; questions: number; correct: number; seconds: number };
@@ -63,6 +65,7 @@ export async function resetProgress(subject: string | null) {
 /** Shrinks a picked photo to a 256px square JPEG data URL. */
 export function photoToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    const fail = () => reject(new Error("Couldn't read this photo. Please choose a JPG or PNG image."));
     const img = new Image();
     img.onload = () => {
       const s = 256;
@@ -73,9 +76,10 @@ export function photoToDataUrl(file: File): Promise<string> {
       const m = Math.min(img.width, img.height);
       ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
       URL.revokeObjectURL(img.src);
+      if (!img.width || !img.height) { fail(); return; }
       resolve(c.toDataURL("image/jpeg", 0.85));
     };
-    img.onerror = reject;
+    img.onerror = () => { URL.revokeObjectURL(img.src); fail(); };
     img.src = URL.createObjectURL(file);
   });
 }

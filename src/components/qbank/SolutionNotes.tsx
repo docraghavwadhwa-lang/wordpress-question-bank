@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eraser, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
+import { BookCopy, ChevronDown, Eraser, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { QuestionHtml } from "./QuestionHtml";
 import {
-  HIGHLIGHT_COLORS, NOTE_COLORS, NOTE_MAX_LENGTH, addHighlight, emptyMarks, fetchMarks, mergeMarks, newNoteId, overlapsHighlight,
+  HIGHLIGHT_COLORS, NOTE_COLORS, NOTE_HTML_MAX_LENGTH, NOTE_MAX_LENGTH, addHighlight, emptyMarks, fetchMarks, mergeMarks, newNoteId, overlapsHighlight,
   rangeOffsets, readCachedMarks, removeHighlight, saveMarks, textSlice,
   type Highlight, type HighlightColor, type MarksMap, type NoteColor, type QuestionMarks, type StickyNote as Note,
 } from "@/lib/question-notes";
@@ -170,10 +170,21 @@ function timeLabel(iso: string) {
 }
 
 export function NoteCard({ note, onEdit, onDelete, compact = false }: { note: Note; onEdit?: () => void; onDelete?: () => void; compact?: boolean }) {
+  const [open, setOpen] = useState(!compact);
   return (
-    <article className={cn("qb-note relative rounded-lg border p-3 shadow-sm", `qb-note-${note.color}`, (onEdit || onDelete) && "pr-[4.5rem]")}>
+    <article className={cn("qb-note relative rounded-lg border p-3 shadow-sm", `qb-note-${note.color}`, note.html && "sm:col-span-2", (onEdit || onDelete) && "pr-[4.5rem]")}>
       {note.quote && <p className={cn("mb-2 border-l-2 border-current/40 pl-2 text-xs italic text-muted-foreground", compact ? "line-clamp-2" : "line-clamp-3")}>“{note.quote}”</p>}
-      <p className={cn("whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground", compact && "line-clamp-4")}>{note.text}</p>
+      {note.html && (
+        <div className="mb-2">
+          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+            <BookCopy className="h-3.5 w-3.5" /> Full explanation
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          </button>
+          {open && <QuestionHtml html={note.html} className="mt-2 max-h-[28rem] overflow-y-auto rounded-md bg-background/60 p-3 text-sm leading-relaxed" />}
+        </div>
+      )}
+      {note.text && <p className={cn("whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground", compact && "line-clamp-4")}>{note.text}</p>}
       <p className="mt-2 text-[11px] text-muted-foreground">{timeLabel(note.updated_at)}</p>
       {(onEdit || onDelete) && (
         <div className="absolute right-1.5 top-1.5 flex">
@@ -185,29 +196,42 @@ export function NoteCard({ note, onEdit, onDelete, compact = false }: { note: No
   );
 }
 
-export type NoteDraft = { id?: string; text: string; color: NoteColor; quote?: string };
+export type NoteDraft = { id?: string; text: string; color: NoteColor; quote?: string; html?: string };
 
 /** Sticky notes pinned under one question's solution, with the add/edit dialog. */
-export function StickyNotes({ marks, draft, setDraft, onSave, onDelete }: {
+export function StickyNotes({ marks, draft, setDraft, onSave, onDelete, explanation }: {
   marks: QuestionMarks; draft: NoteDraft | null; setDraft: (d: NoteDraft | null) => void;
   onSave: (d: NoteDraft) => void; onDelete: (note: Note) => void;
+  /** The question's explanation HTML, offered as a whole-explanation note. */
+  explanation?: string | null;
 }) {
   const notes = marks.notes;
+  const hasFull = notes.some(n => !!n.html);
+  const canCopy = !!explanation && explanation.length <= NOTE_HTML_MAX_LENGTH && !hasFull;
   return (
     <section aria-label="Sticky notes" className="rounded-xl border border-dashed border-border p-3 sm:p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-sans text-sm font-semibold text-primary">
           <StickyNote className="h-4 w-4 text-accent" /> Sticky notes{notes.length > 0 && <span className="text-muted-foreground">({notes.length})</span>}
         </h3>
-        <Button type="button" size="sm" variant="outline" className="h-8 gap-1" onClick={() => setDraft({ text: "", color: "teal" })} disabled={notes.length >= 30}>
-          <Plus className="h-3.5 w-3.5" /> Add note
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {explanation && (
+            <Button type="button" size="sm" variant="outline" className="h-8 gap-1" disabled={!canCopy || notes.length >= 30}
+              title={hasFull ? "The whole explanation is already in your notes" : "Copy the whole explanation into a sticky note"}
+              onClick={() => setDraft({ text: "", color: "amber", html: explanation })}>
+              <BookCopy className="h-3.5 w-3.5" /> {hasFull ? "Explanation saved" : "Save whole explanation"}
+            </Button>
+          )}
+          <Button type="button" size="sm" variant="outline" className="h-8 gap-1" onClick={() => setDraft({ text: "", color: "teal" })} disabled={notes.length >= 30}>
+            <Plus className="h-3.5 w-3.5" /> Add note
+          </Button>
+        </div>
       </div>
       {notes.length === 0 ? (
         <p className="mt-2 text-xs text-muted-foreground">Select any text in the solution to highlight it or pin it to a note.</p>
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {notes.map(note => <NoteCard key={note.id} note={note} onEdit={() => setDraft({ id: note.id, text: note.text, color: note.color, ...(note.quote ? { quote: note.quote } : {}) })} onDelete={() => onDelete(note)} />)}
+          {notes.map(note => <NoteCard key={note.id} note={note} onEdit={() => setDraft({ id: note.id, text: note.text, color: note.color, ...(note.quote ? { quote: note.quote } : {}), ...(note.html ? { html: note.html } : {}) })} onDelete={() => onDelete(note)} />)}
         </div>
       )}
       <NoteEditor draft={draft} setDraft={setDraft} onSave={onSave} />
@@ -217,14 +241,22 @@ export function StickyNotes({ marks, draft, setDraft, onSave, onDelete }: {
 
 function NoteEditor({ draft, setDraft, onSave }: { draft: NoteDraft | null; setDraft: (d: NoteDraft | null) => void; onSave: (d: NoteDraft) => void }) {
   const text = draft?.text ?? "";
+  const full = !!draft?.html;
+  const canSave = full || !!text.trim();
   return (
     <Dialog open={!!draft} onOpenChange={open => { if (!open) setDraft(null); }}>
       <DialogContent className="max-w-md">
-        <DialogTitle className="font-display text-2xl text-primary">{draft?.id ? "Edit sticky note" : "Add sticky note"}</DialogTitle>
+        <DialogTitle className="font-display text-2xl text-primary">{draft?.id ? "Edit sticky note" : full ? "Save whole explanation" : "Add sticky note"}</DialogTitle>
         <DialogDescription>Only you can see your notes. They're saved to your account.</DialogDescription>
         {draft?.quote && <p className="line-clamp-3 border-l-2 border-accent pl-3 text-sm italic text-muted-foreground">“{draft.quote}”</p>}
-        <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (draft && text.trim()) onSave({ ...draft, text: text.trim() }); }}>
-          <Textarea autoFocus rows={5} maxLength={NOTE_MAX_LENGTH} value={text} placeholder="Write your note…" aria-label="Note"
+        {full && draft?.html && (
+          <div className="rounded-lg border bg-secondary/60 p-3">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary"><BookCopy className="h-3.5 w-3.5" /> The whole explanation is saved in this note</p>
+            <QuestionHtml html={draft.html} className="max-h-40 overflow-y-auto text-xs leading-relaxed text-muted-foreground" />
+          </div>
+        )}
+        <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (draft && canSave) onSave({ ...draft, text: text.trim() }); }}>
+          <Textarea autoFocus rows={full ? 3 : 5} maxLength={NOTE_MAX_LENGTH} value={text} placeholder={full ? "Add your own note (optional)…" : "Write your note…"} aria-label="Note"
             onChange={event => draft && setDraft({ ...draft, text: event.target.value })} className={cn("qb-note resize-none border", draft && `qb-note-${draft.color}`)} />
           <div className="flex items-center justify-between gap-3">
             <div className="flex gap-2" role="radiogroup" aria-label="Note colour">
@@ -238,7 +270,7 @@ function NoteEditor({ draft, setDraft, onSave }: { draft: NoteDraft | null; setD
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-            <Button type="submit" disabled={!text.trim()}>Save note</Button>
+            <Button type="submit" disabled={!canSave}>Save note</Button>
           </div>
         </form>
       </DialogContent>
@@ -295,7 +327,7 @@ export function useNoteActions(update: (questionId: number, change: (m: Question
   const save = (questionId: number, d: NoteDraft) => update(questionId, m => {
     const now = new Date().toISOString();
     if (d.id) return { ...m, notes: m.notes.map(n => n.id === d.id ? { ...n, text: d.text, color: d.color, updated_at: now } : n) };
-    return { ...m, notes: [...m.notes, { id: newNoteId(), text: d.text, color: d.color, ...(d.quote ? { quote: d.quote.slice(0, 300) } : {}), created_at: now, updated_at: now }] };
+    return { ...m, notes: [...m.notes, { id: newNoteId(), text: d.text, color: d.color, ...(d.quote ? { quote: d.quote.slice(0, 300) } : {}), ...(d.html ? { html: d.html.slice(0, NOTE_HTML_MAX_LENGTH) } : {}), created_at: now, updated_at: now }] };
   });
   const remove = (questionId: number, note: Note) => {
     update(questionId, m => ({ ...m, notes: m.notes.filter(n => n.id !== note.id) }));
