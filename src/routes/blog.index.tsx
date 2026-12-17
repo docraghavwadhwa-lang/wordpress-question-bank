@@ -20,6 +20,11 @@ export const Route = createFileRoute("/blog/")({
 function Blog() {
   return (
     <PublicPage crumbs={[{ name: "Blog", to: "/blog" }]} eyebrow="Study tips" title="The Elixir blog" intro={<p>Practical, exam-tested ways to study smarter with MCQs.</p>}>
+      <section aria-labelledby="neurology-notes" className="mb-8 rounded-lg border p-4">
+        <h2 id="neurology-notes" className="text-2xl text-primary">Neurology revision notes</h2>
+        <h3 className="mt-3 font-medium"><Link to="/myasthenia-gravis" className="text-primary hover:underline underline-offset-4">Myasthenia gravis: high-yield notes and MCQs</Link></h3>
+        <p className="mt-1 text-sm text-muted-foreground">Revise fatigable weakness, antibodies, diagnosis, management and myasthenic crisis, then test yourself with six original questions.</p>
+      </section>
       <div className="space-y-6">
         {POSTS.map((p) => (
           <article key={p.slug} className="border-b pb-6">
