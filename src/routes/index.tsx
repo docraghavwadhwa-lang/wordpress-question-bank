@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import { isNativeApp } from "@/lib/native-auth";
 import { offlineErrorMessage } from "@/lib/offline-data";
 import { GoogleSignInButton } from "@/components/qbank/GoogleSignInButton";
-import { fetchAccess, fetchPlanSubjects, lockedSubjects } from "@/lib/subscriptions";
+import { fetchAccess, fetchPlanSubjects, lockedSubjects, subscriptionActive } from "@/lib/subscriptions";
 import { Feature, useFeatures } from "@/components/qbank/FeatureGate";
 import { OpeningScreen } from "@/components/qbank/OpeningScreen";
 import { ExploreLinks } from "@/components/seo/PublicPage";
@@ -298,6 +298,7 @@ function Index() {
   const recent = features.enabled("reviews") ? availableReviews([...(completedReview ? [completedReview] : []), ...(reviews.data ?? [])], user.id, Math.max(now.getTime(), Date.now()) + 300000) : [];
   const locked = access.data?.admin ? new Set<string>() : lockedSubjects(access.data?.subscriptions ?? [], planSubjects.data ?? [], (decks.data ?? []).filter(d => d.depth === 1).map(d => d.subject));
   for (const subject of access.data?.offlineSubjects ?? []) locked.delete(subject);
+  const pyqUnlocked = !!access.data?.admin || (access.data?.subscriptions ?? []).some(s => subscriptionActive(s)) || (access.data?.offlineSubjects ?? []).length > 0;
   return (
     <div className="min-h-screen">
       <AppHeader onHome={goHome} />
@@ -356,7 +357,7 @@ function Index() {
             </div>
             {decks.isLoading && <p className="text-muted-foreground">Loading subjects…</p>}
             {decks.error && <p className="text-destructive">{offlineErrorMessage(decks.error, "Couldn't load subjects. Please refresh.")}</p>}
-            {decks.data && <SubjectGrid imagesEnabled={features.enabled("image_questions")} bookmarksEnabled={features.enabled("bookmarks")} mistakesEnabled={features.enabled("mistake_vault")} decks={decks.data} marked={marked.data} locked={locked} onPick={(p) => { setMessage(undefined); setPick(p); }} />}
+            {decks.data && <SubjectGrid imagesEnabled={features.enabled("image_questions")} bookmarksEnabled={features.enabled("bookmarks")} mistakesEnabled={features.enabled("mistake_vault")} decks={decks.data} marked={marked.data} locked={locked} pyqUnlocked={pyqUnlocked} onPick={(p) => { setMessage(undefined); setPick(p); }} />}
           </>
         ) : (
           <>

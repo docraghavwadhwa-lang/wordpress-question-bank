@@ -17,7 +17,7 @@ import { TrialRequestButton } from "./TrialRequest";
 export type Pick = { title: string; subtitle?: string; path?: string; total?: number; ids?: number[]; kind?: "bookmarks" | "mistakes"; imagesOnly?: boolean };
 type MarkedSets = { bookmarks: Marked[]; mistakes: Marked[] };
 
-export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = true, bookmarksEnabled = true, mistakesEnabled = true }: { decks: Deck[]; marked?: MarkedSets | undefined; locked?: Set<string> | undefined; onPick: (p: Pick) => void; imagesEnabled?: boolean; bookmarksEnabled?: boolean; mistakesEnabled?: boolean }) {
+export function SubjectGrid({ decks, marked, locked, pyqUnlocked = false, onPick, imagesEnabled = true, bookmarksEnabled = true, mistakesEnabled = true }: { decks: Deck[]; marked?: MarkedSets | undefined; locked?: Set<string> | undefined; pyqUnlocked?: boolean; onPick: (p: Pick) => void; imagesEnabled?: boolean; bookmarksEnabled?: boolean; mistakesEnabled?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const [proOpen, setProOpen] = useState(false);
   const toPlans = () => setProOpen(true);
@@ -52,7 +52,7 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
         </Button>;
       })}</div></> : <p className="text-sm text-muted-foreground">No subjects, topics or subtopics match “{q}”.</p>
     ) : (
-    open === PYQ ? <PyqPanel subjects={subjects} marked={marked ? { bookmarks: bookmarksEnabled ? marked.bookmarks : [], mistakes: mistakesEnabled ? marked.mistakes : [] } : undefined} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} /> :
+    open === PYQ ? <PyqPanel subjects={subjects} marked={marked ? { bookmarks: bookmarksEnabled ? marked.bookmarks : [], mistakes: mistakesEnabled ? marked.mistakes : [] } : undefined} unlocked={pyqUnlocked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} /> :
     open === IMAGES && imagesEnabled ? <ImagePanel subjects={subjects} decks={decks} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} /> :
     (() => { const s = subjects.find((x) => x.path === open); return s
       ? <SubjectPanel subject={s} decks={decks} marked={marked ? { bookmarks: bookmarksEnabled ? marked.bookmarks : [], mistakes: mistakesEnabled ? marked.mistakes : [] } : undefined} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} />
@@ -228,7 +228,7 @@ function ImagePanel({ subjects, decks, locked, onPick, onLocked, onBack }: { sub
 const FreeTag = () => <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">Free</span>;
 
 /** Subject → previous year papers, laid out like the subject Q-bank list (sections by exam, numbered papers). */
-function PyqPanel({ subjects, marked, locked, onPick, onLocked, onBack }: { subjects: Deck[]; marked?: MarkedSets | undefined; locked?: Set<string> | undefined; onPick: (p: Pick) => void; onLocked: () => void; onBack: () => void }) {
+function PyqPanel({ subjects, marked, unlocked, onPick, onLocked, onBack }: { subjects: Deck[]; marked?: MarkedSets | undefined; unlocked: boolean; onPick: (p: Pick) => void; onLocked: () => void; onBack: () => void }) {
   const [subject, setSubject] = useState<string | null>(null);
   const withPapers = subjects.filter(s => PYQ_PAPERS.some(p => p.subject === s.path));
   if (!subject) return <div>
@@ -239,7 +239,8 @@ function PyqPanel({ subjects, marked, locked, onPick, onLocked, onBack }: { subj
       return <Tile key={s.path} label={subjectLabel(s.path)} meta={`${n} papers`} icon={<I className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setSubject(s.path); window.scrollTo({ top: 0 }); }} />; })}</div>
   </div>;
   const papers = PYQ_PAPERS.filter(p => p.subject === subject);
-  const isLocked = !!locked?.has(subject);
+  // Any active Pro plan (or trial, or admin) unlocks every previous year paper, whatever subjects the plan covers.
+  const isLocked = !unlocked;
   const label = subjectLabel(subject);
   const total = papers.reduce((a, p) => a + p.questions, 0);
   const subtitle = `${label} › Previous year papers`;

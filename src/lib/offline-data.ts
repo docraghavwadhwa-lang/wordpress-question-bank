@@ -84,7 +84,8 @@ async function paidSubjects(active: OfflineSummary) {
 export async function offlineAccessibleSubjects() { const active = await loadOfflineSummary(); return active ? paidSubjects(active) : []; }
 async function allowedRows(rows: StoredQuestion[], active: OfflineSummary) {
   const subjects = new Set(await paidSubjects(active));
-  return rows.filter(q => q.is_free === true || subjects.has(q.subject));
+  // Any active plan also covers every Previous Year Paper.
+  return rows.filter(q => q.is_free === true || subjects.has(q.subject) || (subjects.size > 0 && q.deck_path.startsWith("Previous Year Papers > ")));
 }
 /** Revalidate on reconnect; signed expiry/owner/session remain enforced without a network. */
 export async function refreshOfflineLicense() {
@@ -187,7 +188,7 @@ export async function downloadAllQuestions(onProgress?: (done: number, total: nu
       if (rows.length < 1000) break;
     }
     let countQuery = readQuestions().select("id", { count: "exact", head: true });
-    countQuery = paid.length ? countQuery.or(`is_free.eq.true,subject.in.(${paid.map(s => JSON.stringify(s)).join(',')})`) : countQuery.eq("is_free", true);
+    countQuery = paid.length ? countQuery.or(`is_free.eq.true,subject.in.(${paid.map(s => JSON.stringify(s)).join(',')}),deck_path.like."Previous Year Papers > %"`) : countQuery.eq("is_free", true);
     const counted = await networkRead(countQuery);
     if (counted.error) throw counted.error;
     const total = counted.count ?? 0;
@@ -195,7 +196,7 @@ export async function downloadAllQuestions(onProgress?: (done: number, total: nu
     for (let from = 0; ; from += 1000) {
       const data = await retryRead(signal => {
         let query = readQuestions().select("id, deck_path, subject, stem, options, answer, explanation, sort_key, is_free");
-        query = paid.length ? query.or(`is_free.eq.true,subject.in.(${paid.map(s => JSON.stringify(s)).join(',')})`) : query.eq("is_free", true);
+        query = paid.length ? query.or(`is_free.eq.true,subject.in.(${paid.map(s => JSON.stringify(s)).join(',')}),deck_path.like."Previous Year Papers > %"`) : query.eq("is_free", true);
         return query.order("sort_key").order("id").range(from, from + 999).abortSignal(signal);
       });
       const rows = (data ?? []) as unknown as StoredQuestion[];
