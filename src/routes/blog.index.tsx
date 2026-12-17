@@ -25,6 +25,11 @@ function Blog() {
         <h3 className="mt-3 font-medium"><Link to="/myasthenia-gravis" className="text-primary hover:underline underline-offset-4">Myasthenia gravis: high-yield notes and MCQs</Link></h3>
         <p className="mt-1 text-sm text-muted-foreground">Revise fatigable weakness, antibodies, diagnosis, management and myasthenic crisis, then test yourself with six original questions.</p>
       </section>
+      <section aria-labelledby="respiratory-notes" className="mb-8 rounded-lg border p-4">
+        <h2 id="respiratory-notes" className="text-2xl text-primary">Respiratory revision notes</h2>
+        <h3 className="mt-3 font-medium"><Link to="/copd" className="text-primary hover:underline underline-offset-4">COPD: high-yield notes and MCQs</Link></h3>
+        <p className="mt-1 text-sm text-muted-foreground">Revise spirometry, GOLD grades and ABE groups, inhaler therapy, oxygen and exacerbations, then test yourself with six original questions.</p>
+      </section>
       <div className="space-y-6">
         {POSTS.map((p) => (
           <article key={p.slug} className="border-b pb-6">

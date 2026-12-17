@@ -18,11 +18,13 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CopdRouteImport } from './routes/copd'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FmgeQuestionBankRouteImport } from './routes/fmge-question-bank'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as InicetQuestionBankRouteImport } from './routes/inicet-question-bank'
+import { Route as MyastheniaGravisRouteImport } from './routes/myasthenia-gravis'
 import { Route as NeetPgQuestionBankRouteImport } from './routes/neet-pg-question-bank'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -90,6 +92,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CopdRoute = CopdRouteImport.update({
+  id: '/copd',
+  path: '/copd',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
   id: '/delete-account',
   path: '/delete-account',
@@ -113,6 +120,11 @@ const GuideRoute = GuideRouteImport.update({
 const InicetQuestionBankRoute = InicetQuestionBankRouteImport.update({
   id: '/inicet-question-bank',
   path: '/inicet-question-bank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyastheniaGravisRoute = MyastheniaGravisRouteImport.update({
+  id: '/myasthenia-gravis',
+  path: '/myasthenia-gravis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NeetPgQuestionBankRoute = NeetPgQuestionBankRouteImport.update({
@@ -238,11 +250,13 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/copd': typeof CopdRoute
   '/delete-account': typeof DeleteAccountRoute
   '/faq': typeof FaqRoute
   '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
   '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/myasthenia-gravis': typeof MyastheniaGravisRoute
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
@@ -275,11 +289,13 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/copd': typeof CopdRoute
   '/delete-account': typeof DeleteAccountRoute
   '/faq': typeof FaqRoute
   '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
   '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/myasthenia-gravis': typeof MyastheniaGravisRoute
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
@@ -314,11 +330,13 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/copd': typeof CopdRoute
   '/delete-account': typeof DeleteAccountRoute
   '/faq': typeof FaqRoute
   '/fmge-question-bank': typeof FmgeQuestionBankRoute
   '/guide': typeof GuideRoute
   '/inicet-question-bank': typeof InicetQuestionBankRoute
+  '/myasthenia-gravis': typeof MyastheniaGravisRoute
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
@@ -353,11 +371,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/checkout'
     | '/contact'
+    | '/copd'
     | '/delete-account'
     | '/faq'
     | '/fmge-question-bank'
     | '/guide'
     | '/inicet-question-bank'
+    | '/myasthenia-gravis'
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
@@ -390,11 +410,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/checkout'
     | '/contact'
+    | '/copd'
     | '/delete-account'
     | '/faq'
     | '/fmge-question-bank'
     | '/guide'
     | '/inicet-question-bank'
+    | '/myasthenia-gravis'
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
@@ -428,11 +450,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/checkout'
     | '/contact'
+    | '/copd'
     | '/delete-account'
     | '/faq'
     | '/fmge-question-bank'
     | '/guide'
     | '/inicet-question-bank'
+    | '/myasthenia-gravis'
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
@@ -467,11 +491,13 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
+  CopdRoute: typeof CopdRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   FaqRoute: typeof FaqRoute
   FmgeQuestionBankRoute: typeof FmgeQuestionBankRoute
   GuideRoute: typeof GuideRoute
   InicetQuestionBankRoute: typeof InicetQuestionBankRoute
+  MyastheniaGravisRoute: typeof MyastheniaGravisRoute
   NeetPgQuestionBankRoute: typeof NeetPgQuestionBankRoute
   PlansRoute: typeof PlansRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -553,6 +579,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/copd': {
+      id: '/copd'
+      path: '/copd'
+      fullPath: '/copd'
+      preLoaderRoute: typeof CopdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/delete-account': {
       id: '/delete-account'
       path: '/delete-account'
@@ -586,6 +619,13 @@ declare module '@tanstack/react-router' {
       path: '/inicet-question-bank'
       fullPath: '/inicet-question-bank'
       preLoaderRoute: typeof InicetQuestionBankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/myasthenia-gravis': {
+      id: '/myasthenia-gravis'
+      path: '/myasthenia-gravis'
+      fullPath: '/myasthenia-gravis'
+      preLoaderRoute: typeof MyastheniaGravisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/neet-pg-question-bank': {
@@ -780,11 +820,13 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
+  CopdRoute: CopdRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   FaqRoute: FaqRoute,
   FmgeQuestionBankRoute: FmgeQuestionBankRoute,
   GuideRoute: GuideRoute,
   InicetQuestionBankRoute: InicetQuestionBankRoute,
+  MyastheniaGravisRoute: MyastheniaGravisRoute,
   NeetPgQuestionBankRoute: NeetPgQuestionBankRoute,
   PlansRoute: PlansRoute,
   PrivacyRoute: PrivacyRoute,

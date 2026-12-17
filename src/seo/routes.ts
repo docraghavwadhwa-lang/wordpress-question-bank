@@ -19,6 +19,7 @@ export const SITEMAP: SitemapEntry[] = [
   ...POSTS.map((p) => ({ path: `/blog/${p.slug}`, changefreq: "monthly" as const, priority: 0.6, lastmod: p.updated })),
   { path: "/als", changefreq: "monthly", priority: 0.6, lastmod: "2026-12-15" },
   { path: "/myasthenia-gravis", changefreq: "monthly", priority: 0.6, lastmod: "2026-12-17" },
+  { path: "/copd", changefreq: "monthly", priority: 0.6, lastmod: "2026-12-17" },
   { path: "/tools/daily-mcq-target", changefreq: "monthly", priority: 0.6, lastmod: UPDATED },
   { path: "/contact", changefreq: "yearly", priority: 0.3, lastmod: "2026-12-08" },
   { path: "/privacy", changefreq: "yearly", priority: 0.3, lastmod: "2026-12-08" },
