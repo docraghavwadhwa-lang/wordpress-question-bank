@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["mobile/**", "public/icon-*.png", "public/manifest.json", "public/qimg/**", ".github/workflows/build-apk.yml"]
+    paths: ["mobile/**", "public/icon-*.png", "public/manifest.json", "public/qimg/**", "assets/pyq-images/**", ".github/workflows/build-apk.yml"]
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,7 @@ jobs:
           npm init -y >/dev/null
           npm i @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/app@7 @capacitor/local-notifications@7 @capacitor/splash-screen@7 @capacitor/filesystem@7 @capacitor/share@7
           # Bundle every question image inside the APK for offline use
+          node ../scripts/unpack-pyq-images.mjs
           rm -rf www/qimg && cp -r ../public/qimg www/qimg
           cp opening_logo.png www/opening_logo.png
           npx cap add android

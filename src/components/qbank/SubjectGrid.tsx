@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Crown, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight, Bookmark, CircleAlert, Search, Lock, Star, Image as ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Bookmark, CircleAlert, Search, Lock, Star, Image as ImageIcon, ScrollText } from "lucide-react";
+import { PYQ_PAPERS, PYQ_EXAMS, PYQ_ROOT, pyqExam, type PyqPaper } from "@/lib/pyq-papers";
 import { subjectIcon } from "./subject-icons";
 import { inDeck, type Deck, type Marked } from "@/lib/qbank";
 import { cn } from "@/lib/utils";
@@ -26,9 +27,10 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
   const [native, setNative] = useState(false);
   useEffect(() => setNative(isNativeApp()), []);
   const term = q.trim().toLowerCase();
-  const scoped = open && open !== IMAGES ? decks.filter(d => d.subject === open) : decks;
+  const inSubject = !!open && open !== IMAGES && open !== PYQ;
+  const scoped = inSubject ? decks.filter(d => d.subject === open) : decks;
   const hits = useMemo(() => searchDecks(scoped, term), [scoped, term]);
-  const searchLabel = open && open !== IMAGES ? `Search ${subjectLabel(open)} topics` : "Search subjects, topics, subtopics";
+  const searchLabel = inSubject ? `Search ${subjectLabel(open)} topics` : "Search subjects, topics, subtopics";
 
   return (
     <>
@@ -50,6 +52,7 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
         </Button>;
       })}</div></> : <p className="text-sm text-muted-foreground">No subjects, topics or subtopics match “{q}”.</p>
     ) : (
+    open === PYQ ? <PyqPanel subjects={subjects} marked={marked ? { bookmarks: bookmarksEnabled ? marked.bookmarks : [], mistakes: mistakesEnabled ? marked.mistakes : [] } : undefined} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} /> :
     open === IMAGES && imagesEnabled ? <ImagePanel subjects={subjects} decks={decks} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} /> :
     (() => { const s = subjects.find((x) => x.path === open); return s
       ? <SubjectPanel subject={s} decks={decks} marked={marked ? { bookmarks: bookmarksEnabled ? marked.bookmarks : [], mistakes: mistakesEnabled ? marked.mistakes : [] } : undefined} locked={locked} onPick={onPick} onLocked={toPlans} onBack={() => setOpen(null)} />
@@ -57,8 +60,9 @@ export function SubjectGrid({ decks, marked, locked, onPick, imagesEnabled = tru
       {subjects.map((s) => (
         <Tile key={s.path} label={subjectLabel(s.path)} icon={(() => { const I = subjectIcon(s.path); return <I className="h-5 w-5" strokeWidth={1.5} />; })()} onClick={() => { setOpen(s.path); window.scrollTo({ top: 0 }); }} />
       ))}
-      {imagesEnabled && <><hr className="col-span-full my-3 border-border" />
-      <Tile label="Image-based questions" icon={<ImageIcon className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(IMAGES); window.scrollTo({ top: 0 }); }} /></>}
+      <hr className="col-span-full my-3 border-border" />
+      {imagesEnabled && <Tile label="Image-based questions" icon={<ImageIcon className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(IMAGES); window.scrollTo({ top: 0 }); }} />}
+      <Tile label="Previous year papers" icon={<ScrollText className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(PYQ); window.scrollTo({ top: 0 }); }} />
     </div>; })()
     )}
     <Dialog open={proOpen} onOpenChange={setProOpen}>
@@ -196,6 +200,7 @@ function MarkChips({ path, title, subtitle, marked, onPick }: { path: string; ti
 
 
 const IMAGES = "__image-questions";
+const PYQ = "__previous-year-papers";
 
 /** Subject → chapter picker; the chapter's questions are filtered to those with an image in the stem. */
 function ImagePanel({ subjects, decks, locked, onPick, onLocked, onBack }: { subjects: Deck[]; decks: Deck[]; locked?: Set<string> | undefined; onPick: (p: Pick) => void; onLocked: () => void; onBack: () => void }) {
@@ -217,5 +222,66 @@ function ImagePanel({ subjects, decks, locked, onPick, onLocked, onBack }: { sub
         <span className="min-w-0 break-words font-medium text-primary">{name}</span>
         <span className="flex shrink-0 items-center gap-2">{isLocked && <LockBadge />}<ChevronRight className="h-4 w-4 text-muted-foreground" /></span>
       </Button>; })}</div>
+  </div>;
+}
+
+const FreeTag = () => <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">Free</span>;
+
+/** Subject → previous year papers, laid out like the subject Q-bank list (sections by exam, numbered papers). */
+function PyqPanel({ subjects, marked, locked, onPick, onLocked, onBack }: { subjects: Deck[]; marked?: MarkedSets | undefined; locked?: Set<string> | undefined; onPick: (p: Pick) => void; onLocked: () => void; onBack: () => void }) {
+  const [subject, setSubject] = useState<string | null>(null);
+  const withPapers = subjects.filter(s => PYQ_PAPERS.some(p => p.subject === s.path));
+  if (!subject) return <div>
+    <Button variant="ghost" type="button" onClick={onBack} className="-ml-2 mb-2 gap-1 px-2 text-muted-foreground"><ChevronLeft className="h-4 w-4" />All subjects</Button>
+    <h2 className="font-display text-3xl text-primary">Previous year papers</h2>
+    <p className="mb-5 text-sm text-muted-foreground">AIIMS, INI-CET and NEET PG papers, subject by subject.</p>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{withPapers.map(s => { const I = subjectIcon(s.path); const n = PYQ_PAPERS.filter(p => p.subject === s.path).length;
+      return <Tile key={s.path} label={subjectLabel(s.path)} meta={`${n} papers`} icon={<I className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setSubject(s.path); window.scrollTo({ top: 0 }); }} />; })}</div>
+  </div>;
+  const papers = PYQ_PAPERS.filter(p => p.subject === subject);
+  const isLocked = !!locked?.has(subject);
+  const label = subjectLabel(subject);
+  const total = papers.reduce((a, p) => a + p.questions, 0);
+  const subtitle = `${label} › Previous year papers`;
+  const open = (p: PyqPaper) => isLocked && !p.free ? onLocked() : onPick({ title: p.title, subtitle, path: p.path, total: p.questions });
+  const free = papers.filter(p => p.free);
+  return <div>
+    <Button variant="ghost" type="button" onClick={() => setSubject(null)} className="-ml-2 mb-2 gap-1 px-2 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Previous year subjects</Button>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div><h2 className="font-display text-3xl text-primary">{label}</h2>
+      <p className="text-sm text-muted-foreground">{papers.length} previous year papers · {total} Ques</p></div>
+      <Button variant="study" type="button" onClick={() => isLocked ? onLocked() : onPick({ title: `${label} · Previous year papers`, subtitle: label, path: `${PYQ_ROOT} > ${subject}`, total })}
+        className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground hover:bg-primary hover:text-primary-foreground">Practise all papers</Button>
+    </div>
+    {isLocked && free.length > 0 && <section className="mb-7 rounded-xl border border-success/40 bg-success/10 p-4">
+      <h3 className="mb-1 font-display text-xl text-primary">Free papers</h3>
+      <p className="mb-3 text-xs text-muted-foreground">Start practising these right away, no subscription needed.</p>
+      <div className="space-y-2">{free.map(p => <button key={p.path} type="button" onClick={() => open(p)} className="flex w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left hover:bg-secondary/60">
+        <span className="min-w-0 flex-1"><span className="block break-words font-medium text-foreground">{p.title}</span><span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground"><Rating /><span>•</span>{p.questions} Ques</span></span>
+        <FreeTag /><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></button>)}</div>
+    </section>}
+    <div className="space-y-7">{PYQ_EXAMS.map(exam => { const list = papers.filter(p => pyqExam(p.title) === exam); if (!list.length) return null;
+      return <section key={exam}>
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{exam}</h3>
+        <ol className="space-y-3">{list.map((p, n) => { const lock = isLocked && !p.free;
+          return <li key={p.path} className="relative flex gap-3">
+            <span className="flex w-7 shrink-0 flex-col items-center">
+              <span className="mt-4 flex h-7 w-7 items-center justify-center rounded-full border bg-card text-xs font-semibold text-primary">{n + 1}</span>
+              {n + 1 < list.length && <span className="w-0.5 flex-1 bg-border" />}
+            </span>
+            <div className="min-w-0 flex-1 rounded-xl border bg-card shadow-sm">
+              <button type="button" onClick={() => open(p)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-secondary/60 rounded-xl">
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium leading-snug text-foreground">{p.title}</span>
+                  <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground"><Rating /><span>•</span>{p.questions} Ques<span>•</span>{p.minutes} min</span>
+                </span>
+                {lock && <LockBadge />}
+                {isLocked && p.free && <FreeTag />}
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </button>
+              <MarkChips path={p.path} title={p.title} subtitle={subtitle} marked={marked} onPick={onPick} />
+            </div>
+          </li>; })}</ol>
+      </section>; })}</div>
   </div>;
 }

@@ -6,6 +6,10 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { unpackPyqImages } from "./scripts/unpack-pyq-images.mjs";
+
+// Previous Year Papers images ship as pack files; write them into public/qimg before dev/build.
+unpackPyqImages();
 
 export default defineConfig({
   tanstackStart: {
