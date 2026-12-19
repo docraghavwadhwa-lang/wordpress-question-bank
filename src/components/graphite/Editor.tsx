@@ -59,6 +59,9 @@ import {
   Hexagon,
   Sparkle,
   StopCircle,
+  ChevronUp,
+  Maximize2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -163,6 +166,9 @@ export function Editor({
   const [editing, setEditing] = useState<{ pageId: string; id: string } | null>(null);
   const [readOnly, setReadOnly] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const mobile = useIsMobile();
+  const [tray, setTray] = useState(false);
+  const [inking, setInking] = useState(false);
   const [images, setImages] = useState(new Map<string, HTMLImageElement>());
   const [bgs, setBgs] = useState(new Map<string, HTMLImageElement>());
   const [pageDialog, setPageDialog] = useState<null | { scope: "new" | "this" | "all" }>(null);
@@ -221,7 +227,7 @@ export function Editor({
       setLoaded(true);
       const w = scroller.current?.clientWidth ?? 800;
       const pw = ps[0]?.w ?? 794;
-      setZoom(Math.min(1.25, Math.max(0.35, (w - 32) / pw)));
+      setZoom(Math.min(1.25, Math.max(0.3, (w - (w < 768 ? 12 : 32)) / pw)));
     })();
     return () => {
       live = false;
@@ -841,7 +847,7 @@ export function Editor({
   zoomRef.current = zoom;
   const fitWidth = () => {
     const w = scroller.current?.clientWidth ?? 800;
-    setZoom(Math.max(0.25, (w - 32) / (curPage?.w ?? 794)));
+    setZoom(Math.max(0.25, (w - (w < 768 ? 12 : 32)) / (curPage?.w ?? 794)));
   };
   const fitPage = () => {
     const el = scroller.current;
@@ -927,7 +933,7 @@ export function Editor({
     >
       {/* Top bar */}
       {!presenting && (
-        <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-card/95 px-1.5 backdrop-blur animate-in fade-in slide-in-from-top-2 duration-300 sm:px-2">
+        <header className="flex h-12 shrink-0 items-center gap-0.5 border-b bg-card/95 px-1 pt-[env(safe-area-inset-top)] backdrop-blur box-content sm:gap-1 animate-in fade-in slide-in-from-top-2 duration-300 sm:px-2">
           <Button
             size="icon"
             variant="ghost"
@@ -981,6 +987,7 @@ export function Editor({
             </Button>
             <Button
               size="icon"
+              className="hidden md:inline-flex"
               variant={sidebar === "search" ? "secondary" : "ghost"}
               onClick={() => setSidebar((s) => (s === "search" ? null : "search"))}
               aria-label="Search"
@@ -990,6 +997,7 @@ export function Editor({
             <Button
               size="icon"
               variant="ghost"
+              className="hidden md:inline-flex"
               onClick={() => curPage && patchPage(current, { bookmarked: !curPage.bookmarked })}
               aria-label="Bookmark page"
             >
@@ -1008,13 +1016,20 @@ export function Editor({
               <Button
                 size="icon"
                 variant="ghost"
+                className="hidden md:inline-flex"
                 onClick={() => void startRecording()}
                 aria-label="Record audio"
               >
                 <Mic className="h-5 w-5" />
               </Button>
             )}
-            <Button size="icon" variant="ghost" onClick={() => addPage()} aria-label="Add page">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="hidden md:inline-flex"
+              onClick={() => addPage()}
+              aria-label="Add page"
+            >
               <Plus className="h-5 w-5" />
             </Button>
             <DropdownMenu>
@@ -1023,10 +1038,34 @@ export function Editor({
                   <MoreHorizontal className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuContent align="end" className="max-h-[75vh] w-64 overflow-y-auto">
                 <DropdownMenuLabel>
                   Page {current + 1} of {pages.length}
                 </DropdownMenuLabel>
+                <div className="grid grid-cols-4 gap-1 px-1 pb-1 md:hidden">
+                  {(
+                    [
+                      [Search, "Search", () => setSidebar("search")],
+                      [
+                        curPage?.bookmarked ? BookmarkCheck : Bookmark,
+                        curPage?.bookmarked ? "Marked" : "Mark",
+                        () => curPage && patchPage(current, { bookmarked: !curPage.bookmarked }),
+                      ],
+                      [Mic, "Record", () => void startRecording()],
+                      [Plus, "Page", () => addPage(current + 1)],
+                    ] as const
+                  ).map(([I, l, go]) => (
+                    <DropdownMenuItem
+                      key={l}
+                      onClick={go}
+                      className="flex-col gap-1 rounded-xl py-2 text-[11px] font-semibold"
+                    >
+                      <I className="h-5 w-5" />
+                      {l}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+                <DropdownMenuSeparator className="md:hidden" />
                 <DropdownMenuItem onClick={() => addPage(current)}>
                   <Plus /> Add page before
                 </DropdownMenuItem>
@@ -1147,8 +1186,12 @@ export function Editor({
       )}
 
       {/* Toolbar */}
-      {!presenting && !readOnly && (
+      {!presenting && !readOnly && !mobile && (
         <Toolbar
+          mobile={mobile}
+          tray={tray}
+          setTray={setTray}
+          dim={inking}
           tools={tools}
           setTools={setTools}
           onImage={() => imgInput.current?.click()}
@@ -1268,13 +1311,22 @@ export function Editor({
         <div
           ref={scroller}
           data-graphite-scroller
+          onPointerDownCapture={(e) => {
+            if (tray) setTray(false);
+            if (mobile && (e.target as HTMLElement).tagName === "CANVAS") setInking(true);
+          }}
+          onPointerUpCapture={() => setInking(false)}
+          onPointerCancelCapture={() => setInking(false)}
           className={cn(
             "relative min-w-0 flex-1 overflow-auto overscroll-contain",
             presenting && "grid place-items-center",
           )}
         >
           <div
-            className="flex min-w-fit flex-col items-center gap-5 px-4 py-5"
+            className={cn(
+              "flex min-w-fit flex-col items-center gap-5 px-4 py-5",
+              mobile && "gap-4 px-1.5 pb-32 pt-3",
+            )}
             style={{ width: "max-content", minWidth: "100%" }}
           >
             {shownPages.map((p) => {
@@ -1301,12 +1353,69 @@ export function Editor({
             )}
           </div>
         </div>
+        {mobile && !presenting && (
+          <div
+            className={cn(
+              "absolute right-2 top-2 z-20 flex items-center rounded-full border bg-card/90 text-xs shadow-lg backdrop-blur transition-opacity duration-300 animate-in fade-in",
+              inking && "pointer-events-none opacity-0",
+            )}
+          >
+            <button
+              className="grid h-9 w-8 place-items-center disabled:opacity-30"
+              disabled={current === 0}
+              onClick={() => goTo(current - 1)}
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              className="px-1 font-semibold tabular-nums"
+              onClick={() => setSidebar("pages")}
+              aria-label="All pages"
+            >
+              {current + 1}/{pages.length}
+            </button>
+            <button
+              className="grid h-9 w-8 place-items-center disabled:opacity-30"
+              disabled={current >= pages.length - 1}
+              onClick={() => goTo(current + 1)}
+              aria-label="Next page"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <span className="h-5 w-px bg-border" />
+            <button
+              className="flex h-9 items-center gap-1 px-2.5 font-semibold tabular-nums"
+              onClick={fitWidth}
+              aria-label="Fit page width"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              {Math.round(zoom * 100)}%
+            </button>
+          </div>
+        )}
+        {mobile && !presenting && !readOnly && !sidebar && (
+          <Toolbar
+            mobile={mobile}
+            tray={tray}
+            setTray={setTray}
+            dim={inking}
+            tools={tools}
+            setTools={setTools}
+            onImage={() => imgInput.current?.click()}
+            onSticker={insertSticker}
+            onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
+            canPaste={!!clipboard.current}
+            onPaste={() => paste()}
+          />
+        )}
       </div>
 
       {/* Footer: page nav + zoom */}
       <footer
         className={cn(
           "flex h-10 shrink-0 items-center gap-1 border-t bg-card px-2 text-xs",
+          mobile && !presenting && "hidden",
           presenting && "absolute inset-x-0 bottom-0 border-0 bg-black/50 text-white",
         )}
       >
@@ -1490,7 +1599,7 @@ function Swatch({
   color,
   active,
   onClick,
-  size = 22,
+  size = 24,
 }: {
   color: string;
   active?: boolean;
@@ -1583,6 +1692,10 @@ function Widths({
 }
 
 function Toolbar({
+  mobile,
+  tray,
+  setTray,
+  dim,
   tools,
   setTools,
   onImage,
@@ -1591,6 +1704,10 @@ function Toolbar({
   canPaste,
   onPaste,
 }: {
+  mobile: boolean;
+  tray: boolean;
+  setTray: (v: boolean | ((o: boolean) => boolean)) => void;
+  dim: boolean;
   tools: ToolState;
   setTools: (p: Partial<ToolState> | ((t: ToolState) => ToolState)) => void;
   onImage: () => void;
@@ -1604,367 +1721,427 @@ function Toolbar({
     k: "pen" | "highlighter" | "eraser" | "lasso" | "shape" | "tape" | "text" | "laser",
     patch: object,
   ) => setTools((s) => ({ ...s, [k]: { ...s[k], ...patch } }));
+  // Tap a tool to pick it; tap the active tool again to open its options (mobile).
+  const pick = (k: ToolState["tool"]) => {
+    if (mobile && t === k) {
+      setTray((o) => !o);
+      return;
+    }
+    setTools({ tool: k });
+    setTray(false);
+    if (mobile) navigator.vibrate?.(6);
+  };
+  const toolBtns = (
+    <>
+      <ToolButton active={t === "pen"} onClick={() => pick("pen")} label="Pen (P)">
+        <Pen className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton
+        active={t === "highlighter"}
+        onClick={() => pick("highlighter")}
+        label="Highlighter (H)"
+      >
+        <Highlighter className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "eraser"} onClick={() => pick("eraser")} label="Eraser (E)">
+        <Eraser className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "lasso"} onClick={() => pick("lasso")} label="Lasso (L)">
+        <Lasso className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "shape"} onClick={() => pick("shape")} label="Shapes (S)">
+        <Shapes className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "text"} onClick={() => pick("text")} label="Text (T)">
+        <Type className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "tape"} onClick={() => pick("tape")} label="Study tape (K)">
+        <Minus className="h-5 w-5 stroke-[5]" />
+      </ToolButton>
+      <ToolButton active={false} onClick={onImage} label="Insert image">
+        <ImagePlus className="h-5 w-5" />
+      </ToolButton>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-secondary"
+            aria-label="Stickers"
+          >
+            <Sticker className="h-5 w-5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-2">
+          <div className="grid grid-cols-6 gap-1">
+            {STICKERS.map((s) => (
+              <button
+                key={s}
+                className="rounded p-1 text-2xl hover:bg-secondary"
+                onClick={() => onSticker(s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={onElements}>
+            My elements…
+          </Button>
+        </PopoverContent>
+      </Popover>
+      <ToolButton active={t === "laser"} onClick={() => pick("laser")} label="Laser pointer (X)">
+        <Pointer className="h-5 w-5" />
+      </ToolButton>
+      <ToolButton active={t === "hand"} onClick={() => pick("hand")} label="Scroll / read (Space)">
+        <Hand className="h-5 w-5" />
+      </ToolButton>
+      {canPaste && (
+        <ToolButton active={false} onClick={onPaste} label="Paste">
+          <ClipboardPaste className="h-5 w-5" />
+        </ToolButton>
+      )}
+    </>
+  );
+  const options = (
+    <>
+      {t === "pen" && (
+        <>
+          <select
+            value={tools.pen.style}
+            onChange={(e) => sub("pen", { style: e.target.value })}
+            className="h-8 rounded-md border bg-card px-1 text-xs"
+            aria-label="Pen type"
+          >
+            <option value="fountain">Fountain pen</option>
+            <option value="ball">Ball pen</option>
+            <option value="brush">Brush pen</option>
+          </select>
+          {tools.penFavorites.map((c, i) => (
+            <Swatch
+              key={i}
+              color={c}
+              active={tools.pen.color === c}
+              onClick={() => sub("pen", { color: c })}
+            />
+          ))}
+          <ColorPicker
+            value={tools.pen.color}
+            colors={INK_COLORS}
+            onChange={(c) =>
+              setTools((s) => ({
+                ...s,
+                pen: { ...s.pen, color: c },
+                penFavorites: s.penFavorites.includes(c)
+                  ? s.penFavorites
+                  : [c, ...s.penFavorites.slice(0, 2)],
+              }))
+            }
+          />
+          <Widths
+            value={tools.pen.width}
+            options={[1.2, 2.4, 4.5]}
+            onChange={(w) => sub("pen", { width: w })}
+          />
+          <WidthSlider
+            value={tools.pen.width}
+            min={0.5}
+            max={12}
+            onChange={(w) => sub("pen", { width: w })}
+          />
+        </>
+      )}
+      {t === "highlighter" && (
+        <>
+          {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
+            <Swatch
+              key={c}
+              color={c}
+              active={tools.highlighter.color === c}
+              onClick={() => sub("highlighter", { color: c })}
+            />
+          ))}
+          <ColorPicker
+            value={tools.highlighter.color}
+            colors={HIGHLIGHT_COLORS}
+            onChange={(c) => sub("highlighter", { color: c })}
+          />
+          <Widths
+            value={tools.highlighter.width}
+            options={[10, 16, 26]}
+            onChange={(w) => sub("highlighter", { width: w })}
+          />
+          <label className="flex shrink-0 items-center gap-1 text-xs">
+            <Switch
+              checked={tools.highlighter.straight}
+              onCheckedChange={(v) => sub("highlighter", { straight: v })}
+            />{" "}
+            Straight line
+          </label>
+        </>
+      )}
+      {t === "eraser" && (
+        <>
+          <select
+            value={tools.eraser.mode}
+            onChange={(e) => sub("eraser", { mode: e.target.value })}
+            className="h-8 rounded-md border bg-card px-1 text-xs"
+            aria-label="Eraser type"
+          >
+            <option value="precise">Precise eraser</option>
+            <option value="stroke">Stroke eraser</option>
+          </select>
+          <Widths
+            value={tools.eraser.size}
+            options={[6, 12, 30]}
+            onChange={(w) => sub("eraser", { size: w })}
+          />
+          <label className="flex shrink-0 items-center gap-1 text-xs">
+            <Switch
+              checked={tools.eraser.highlighterOnly}
+              onCheckedChange={(v) => sub("eraser", { highlighterOnly: v })}
+            />{" "}
+            Highlighter only
+          </label>
+        </>
+      )}
+      {t === "lasso" && (
+        <>
+          {(["ink", "images", "text"] as const).map((k) => (
+            <label key={k} className="flex shrink-0 items-center gap-1 text-xs capitalize">
+              <Switch checked={tools.lasso[k]} onCheckedChange={(v) => sub("lasso", { [k]: v })} />{" "}
+              {k === "ink" ? "Handwriting & shapes" : k}
+            </label>
+          ))}
+        </>
+      )}
+      {t === "shape" && (
+        <>
+          {(
+            [
+              ["auto", Sparkle, "Draw & auto-shape"],
+              ["line", Minus, "Line"],
+              ["arrow", MoveRight, "Arrow"],
+              ["rect", Square, "Rectangle"],
+              ["ellipse", Circle, "Ellipse"],
+              ["triangle", Triangle, "Triangle"],
+            ] as const
+          ).map(([k, I, l]) => (
+            <ToolButton
+              key={k}
+              active={tools.shape.kind === k}
+              onClick={() => sub("shape", { kind: k })}
+              label={l}
+            >
+              <I className="h-4 w-4" />
+            </ToolButton>
+          ))}
+          <ColorPicker
+            value={tools.shape.color}
+            colors={INK_COLORS}
+            onChange={(c) => sub("shape", { color: c })}
+          />
+          <Widths
+            value={tools.shape.width}
+            options={[1.2, 2.4, 4.5]}
+            onChange={(w) => sub("shape", { width: w })}
+          />
+          <label className="flex shrink-0 items-center gap-1 text-xs">
+            <Switch checked={tools.shape.fill} onCheckedChange={(v) => sub("shape", { fill: v })} />{" "}
+            Fill
+          </label>
+        </>
+      )}
+      {t === "tape" && (
+        <>
+          {TAPE_COLORS.map((c) => (
+            <Swatch
+              key={c}
+              color={c}
+              active={tools.tape.color === c}
+              onClick={() => sub("tape", { color: c })}
+            />
+          ))}
+          <Widths
+            value={tools.tape.width}
+            options={[14, 22, 34]}
+            onChange={(w) => sub("tape", { width: w })}
+          />
+          <span className="shrink-0 text-xs text-muted-foreground">
+            Cover answers · tap to reveal
+          </span>
+        </>
+      )}
+      {t === "text" && (
+        <>
+          <select
+            value={tools.text.font}
+            onChange={(e) => sub("text", { font: e.target.value })}
+            className="h-8 rounded-md border bg-card px-1 text-xs"
+            aria-label="Font"
+          >
+            <option value="sans">Sans</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Mono</option>
+            <option value="hand">Handwritten</option>
+          </select>
+          <select
+            value={tools.text.size}
+            onChange={(e) => sub("text", { size: Number(e.target.value) })}
+            className="h-8 rounded-md border bg-card px-1 text-xs"
+            aria-label="Size"
+          >
+            {[12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <ColorPicker
+            value={tools.text.color}
+            colors={INK_COLORS}
+            onChange={(c) => sub("text", { color: c })}
+          />
+          <ToolButton
+            active={tools.text.bold}
+            onClick={() => sub("text", { bold: !tools.text.bold })}
+            label="Bold"
+          >
+            <Bold className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton
+            active={tools.text.italic}
+            onClick={() => sub("text", { italic: !tools.text.italic })}
+            label="Italic"
+          >
+            <Italic className="h-4 w-4" />
+          </ToolButton>
+          {(
+            [
+              ["left", AlignLeft],
+              ["center", AlignCenter],
+              ["right", AlignRight],
+            ] as const
+          ).map(([a, I]) => (
+            <ToolButton
+              key={a}
+              active={tools.text.align === a}
+              onClick={() => sub("text", { align: a })}
+              label={`Align ${a}`}
+            >
+              <I className="h-4 w-4" />
+            </ToolButton>
+          ))}
+        </>
+      )}
+      {t === "laser" && (
+        <>
+          {["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"].map((c) => (
+            <Swatch
+              key={c}
+              color={c}
+              active={tools.laser.color === c}
+              onClick={() => sub("laser", { color: c })}
+            />
+          ))}
+          <select
+            value={tools.laser.mode}
+            onChange={(e) => sub("laser", { mode: e.target.value })}
+            className="h-8 rounded-md border bg-card px-1 text-xs"
+          >
+            <option value="trail">Trail</option>
+            <option value="dot">Dot</option>
+          </select>
+        </>
+      )}
+      {t === "hand" && (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          Drag to scroll · tap tape to reveal
+        </span>
+      )}
+    </>
+  );
+  const styleColor =
+    t === "pen"
+      ? tools.pen.color
+      : t === "highlighter"
+        ? tools.highlighter.color
+        : t === "shape"
+          ? tools.shape.color
+          : t === "text"
+            ? tools.text.color
+            : t === "tape"
+              ? tools.tape.color
+              : t === "laser"
+                ? tools.laser.color
+                : null;
+
+  if (mobile)
+    return (
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-[calc(env(safe-area-inset-bottom)+10px)] transition-all duration-300",
+          dim && "translate-y-3 opacity-25",
+        )}
+      >
+        {tray && (
+          <div className="pointer-events-auto max-w-full rounded-2xl border bg-card/95 p-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 zoom-in-95 duration-200">
+            <div className="no-scrollbar flex min-h-10 items-center gap-2.5 overflow-x-auto px-1">
+              {options}
+            </div>
+          </div>
+        )}
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-[22px] border bg-card/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-300">
+          <button
+            onClick={() => setTray((o) => !o)}
+            aria-label={tray ? "Hide tool options" : "Show tool options"}
+            className={cn(
+              "relative grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-all duration-200 active:scale-90",
+              tray ? "bg-secondary" : "",
+            )}
+          >
+            {styleColor ? (
+              <span
+                className="h-6 w-6 rounded-full ring-2 ring-white/70 ring-offset-2 ring-offset-card transition-transform"
+                style={{ background: styleColor }}
+              />
+            ) : (
+              <SlidersHorizontal className="h-5 w-5" />
+            )}
+            <ChevronUp
+              className={cn(
+                "absolute -top-1 h-3 w-3 text-muted-foreground transition-transform duration-200",
+                tray && "rotate-180",
+              )}
+            />
+          </button>
+          <span className="h-7 w-px shrink-0 bg-border" />
+          <div className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto">
+            {toolBtns}
+          </div>
+        </div>
+      </div>
+    );
+
   return (
     <div className="shrink-0 border-b bg-card">
       <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-2 py-1">
-        <ToolButton active={t === "pen"} onClick={() => setTools({ tool: "pen" })} label="Pen (P)">
-          <Pen className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "highlighter"}
-          onClick={() => setTools({ tool: "highlighter" })}
-          label="Highlighter (H)"
-        >
-          <Highlighter className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "eraser"}
-          onClick={() => setTools({ tool: "eraser" })}
-          label="Eraser (E)"
-        >
-          <Eraser className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "lasso"}
-          onClick={() => setTools({ tool: "lasso" })}
-          label="Lasso (L)"
-        >
-          <Lasso className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "shape"}
-          onClick={() => setTools({ tool: "shape" })}
-          label="Shapes (S)"
-        >
-          <Shapes className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "text"}
-          onClick={() => setTools({ tool: "text" })}
-          label="Text (T)"
-        >
-          <Type className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "tape"}
-          onClick={() => setTools({ tool: "tape" })}
-          label="Study tape (K)"
-        >
-          <Minus className="h-5 w-5 stroke-[5]" />
-        </ToolButton>
-        <ToolButton active={false} onClick={onImage} label="Insert image">
-          <ImagePlus className="h-5 w-5" />
-        </ToolButton>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-secondary"
-              aria-label="Stickers"
-            >
-              <Sticker className="h-5 w-5" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-2">
-            <div className="grid grid-cols-6 gap-1">
-              {STICKERS.map((s) => (
-                <button
-                  key={s}
-                  className="rounded p-1 text-2xl hover:bg-secondary"
-                  onClick={() => onSticker(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={onElements}>
-              My elements…
-            </Button>
-          </PopoverContent>
-        </Popover>
-        <ToolButton
-          active={t === "laser"}
-          onClick={() => setTools({ tool: "laser" })}
-          label="Laser pointer (X)"
-        >
-          <Pointer className="h-5 w-5" />
-        </ToolButton>
-        <ToolButton
-          active={t === "hand"}
-          onClick={() => setTools({ tool: "hand" })}
-          label="Scroll / read (Space)"
-        >
-          <Hand className="h-5 w-5" />
-        </ToolButton>
-        {canPaste && (
-          <ToolButton active={false} onClick={onPaste} label="Paste">
-            <ClipboardPaste className="h-5 w-5" />
-          </ToolButton>
-        )}
+        {toolBtns}
         <span className="mx-1 h-6 w-px shrink-0 bg-border" />
-        {/* Tool options */}
-        {t === "pen" && (
-          <>
-            <select
-              value={tools.pen.style}
-              onChange={(e) => sub("pen", { style: e.target.value })}
-              className="h-8 rounded-md border bg-card px-1 text-xs"
-              aria-label="Pen type"
-            >
-              <option value="fountain">Fountain pen</option>
-              <option value="ball">Ball pen</option>
-              <option value="brush">Brush pen</option>
-            </select>
-            {tools.penFavorites.map((c, i) => (
-              <Swatch
-                key={i}
-                color={c}
-                active={tools.pen.color === c}
-                onClick={() => sub("pen", { color: c })}
-              />
-            ))}
-            <ColorPicker
-              value={tools.pen.color}
-              colors={INK_COLORS}
-              onChange={(c) =>
-                setTools((s) => ({
-                  ...s,
-                  pen: { ...s.pen, color: c },
-                  penFavorites: s.penFavorites.includes(c)
-                    ? s.penFavorites
-                    : [c, ...s.penFavorites.slice(0, 2)],
-                }))
-              }
-            />
-            <Widths
-              value={tools.pen.width}
-              options={[1.2, 2.4, 4.5]}
-              onChange={(w) => sub("pen", { width: w })}
-            />
-            <WidthSlider
-              value={tools.pen.width}
-              min={0.5}
-              max={12}
-              onChange={(w) => sub("pen", { width: w })}
-            />
-          </>
-        )}
-        {t === "highlighter" && (
-          <>
-            {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
-              <Swatch
-                key={c}
-                color={c}
-                active={tools.highlighter.color === c}
-                onClick={() => sub("highlighter", { color: c })}
-              />
-            ))}
-            <ColorPicker
-              value={tools.highlighter.color}
-              colors={HIGHLIGHT_COLORS}
-              onChange={(c) => sub("highlighter", { color: c })}
-            />
-            <Widths
-              value={tools.highlighter.width}
-              options={[10, 16, 26]}
-              onChange={(w) => sub("highlighter", { width: w })}
-            />
-            <label className="flex shrink-0 items-center gap-1 text-xs">
-              <Switch
-                checked={tools.highlighter.straight}
-                onCheckedChange={(v) => sub("highlighter", { straight: v })}
-              />{" "}
-              Straight line
-            </label>
-          </>
-        )}
-        {t === "eraser" && (
-          <>
-            <select
-              value={tools.eraser.mode}
-              onChange={(e) => sub("eraser", { mode: e.target.value })}
-              className="h-8 rounded-md border bg-card px-1 text-xs"
-              aria-label="Eraser type"
-            >
-              <option value="precise">Precise eraser</option>
-              <option value="stroke">Stroke eraser</option>
-            </select>
-            <Widths
-              value={tools.eraser.size}
-              options={[6, 12, 30]}
-              onChange={(w) => sub("eraser", { size: w })}
-            />
-            <label className="flex shrink-0 items-center gap-1 text-xs">
-              <Switch
-                checked={tools.eraser.highlighterOnly}
-                onCheckedChange={(v) => sub("eraser", { highlighterOnly: v })}
-              />{" "}
-              Highlighter only
-            </label>
-          </>
-        )}
-        {t === "lasso" && (
-          <>
-            {(["ink", "images", "text"] as const).map((k) => (
-              <label key={k} className="flex shrink-0 items-center gap-1 text-xs capitalize">
-                <Switch
-                  checked={tools.lasso[k]}
-                  onCheckedChange={(v) => sub("lasso", { [k]: v })}
-                />{" "}
-                {k === "ink" ? "Handwriting & shapes" : k}
-              </label>
-            ))}
-          </>
-        )}
-        {t === "shape" && (
-          <>
-            {(
-              [
-                ["auto", Sparkle, "Draw & auto-shape"],
-                ["line", Minus, "Line"],
-                ["arrow", MoveRight, "Arrow"],
-                ["rect", Square, "Rectangle"],
-                ["ellipse", Circle, "Ellipse"],
-                ["triangle", Triangle, "Triangle"],
-              ] as const
-            ).map(([k, I, l]) => (
-              <ToolButton
-                key={k}
-                active={tools.shape.kind === k}
-                onClick={() => sub("shape", { kind: k })}
-                label={l}
-              >
-                <I className="h-4 w-4" />
-              </ToolButton>
-            ))}
-            <ColorPicker
-              value={tools.shape.color}
-              colors={INK_COLORS}
-              onChange={(c) => sub("shape", { color: c })}
-            />
-            <Widths
-              value={tools.shape.width}
-              options={[1.2, 2.4, 4.5]}
-              onChange={(w) => sub("shape", { width: w })}
-            />
-            <label className="flex shrink-0 items-center gap-1 text-xs">
-              <Switch
-                checked={tools.shape.fill}
-                onCheckedChange={(v) => sub("shape", { fill: v })}
-              />{" "}
-              Fill
-            </label>
-          </>
-        )}
-        {t === "tape" && (
-          <>
-            {TAPE_COLORS.map((c) => (
-              <Swatch
-                key={c}
-                color={c}
-                active={tools.tape.color === c}
-                onClick={() => sub("tape", { color: c })}
-              />
-            ))}
-            <Widths
-              value={tools.tape.width}
-              options={[14, 22, 34]}
-              onChange={(w) => sub("tape", { width: w })}
-            />
-            <span className="shrink-0 text-xs text-muted-foreground">
-              Cover answers · tap to reveal
-            </span>
-          </>
-        )}
-        {t === "text" && (
-          <>
-            <select
-              value={tools.text.font}
-              onChange={(e) => sub("text", { font: e.target.value })}
-              className="h-8 rounded-md border bg-card px-1 text-xs"
-              aria-label="Font"
-            >
-              <option value="sans">Sans</option>
-              <option value="serif">Serif</option>
-              <option value="mono">Mono</option>
-              <option value="hand">Handwritten</option>
-            </select>
-            <select
-              value={tools.text.size}
-              onChange={(e) => sub("text", { size: Number(e.target.value) })}
-              className="h-8 rounded-md border bg-card px-1 text-xs"
-              aria-label="Size"
-            >
-              {[12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            <ColorPicker
-              value={tools.text.color}
-              colors={INK_COLORS}
-              onChange={(c) => sub("text", { color: c })}
-            />
-            <ToolButton
-              active={tools.text.bold}
-              onClick={() => sub("text", { bold: !tools.text.bold })}
-              label="Bold"
-            >
-              <Bold className="h-4 w-4" />
-            </ToolButton>
-            <ToolButton
-              active={tools.text.italic}
-              onClick={() => sub("text", { italic: !tools.text.italic })}
-              label="Italic"
-            >
-              <Italic className="h-4 w-4" />
-            </ToolButton>
-            {(
-              [
-                ["left", AlignLeft],
-                ["center", AlignCenter],
-                ["right", AlignRight],
-              ] as const
-            ).map(([a, I]) => (
-              <ToolButton
-                key={a}
-                active={tools.text.align === a}
-                onClick={() => sub("text", { align: a })}
-                label={`Align ${a}`}
-              >
-                <I className="h-4 w-4" />
-              </ToolButton>
-            ))}
-          </>
-        )}
-        {t === "laser" && (
-          <>
-            {["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"].map((c) => (
-              <Swatch
-                key={c}
-                color={c}
-                active={tools.laser.color === c}
-                onClick={() => sub("laser", { color: c })}
-              />
-            ))}
-            <select
-              value={tools.laser.mode}
-              onChange={(e) => sub("laser", { mode: e.target.value })}
-              className="h-8 rounded-md border bg-card px-1 text-xs"
-            >
-              <option value="trail">Trail</option>
-              <option value="dot">Dot</option>
-            </select>
-          </>
-        )}
-        {t === "hand" && (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            Drag to scroll · tap tape to reveal
-          </span>
-        )}
+        {options}
       </div>
     </div>
   );
+}
+
+function useIsMobile() {
+  const q = "(max-width: 767px)";
+  const [m, setM] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return m;
 }
 function WidthSlider({
   value,
