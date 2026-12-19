@@ -100,6 +100,7 @@ export function PageCanvas(p: PageCanvasProps) {
     if (!c || !p.visible) return;
     c.width = Math.round(page.w * res);
     c.height = Math.round(page.h * res);
+    c.getContext("2d", { desynchronized: true });
   }, [res, p.visible, page.w, page.h]);
 
   const octx = () => {
@@ -114,6 +115,25 @@ export function PageCanvas(p: PageCanvasProps) {
     const r = base.current!.getBoundingClientRect();
     return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom] as [number, number];
   };
+
+  // Draw the live overlay at most once per animation frame for smooth inking.
+  const frame = useRef<number | null>(null);
+  const pending = useRef<(() => void) | null>(null);
+  function paint(fn: () => void) {
+    pending.current = fn;
+    if (frame.current == null)
+      frame.current = requestAnimationFrame(() => {
+        frame.current = null;
+        const f = pending.current;
+        pending.current = null;
+        f?.();
+      });
+  }
+  function dropPaint() {
+    if (frame.current != null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    pending.current = null;
+  }
 
   const drawing = !p.readOnly && p.tools.tool !== "hand";
 
@@ -267,8 +287,7 @@ export function PageCanvas(p: PageCanvasProps) {
         if (g.holdTimer) clearTimeout(g.holdTimer);
         if ((p.tools.holdToSnap || p.tools.tool === "shape") && g.el.tool === "pen")
           g.holdTimer = window.setTimeout(() => trySnap(g), p.tools.tool === "shape" ? 1 : 600);
-        const ctx = octx();
-        drawStroke(ctx, g.el, page.paper);
+        paint(() => drawStroke(octx(), g.el, page.paper));
         break;
       }
       case "erase":
@@ -276,53 +295,59 @@ export function PageCanvas(p: PageCanvasProps) {
         break;
       case "lasso": {
         g.poly.push(x, y);
-        const ctx = octx();
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = "#178C8E";
-        ctx.lineWidth = 1.5 / zoom;
-        ctx.fillStyle = "rgba(23,140,142,0.07)";
-        ctx.beginPath();
-        ctx.moveTo(g.poly[0]!, g.poly[1]!);
-        for (let i = 2; i < g.poly.length; i += 2) ctx.lineTo(g.poly[i]!, g.poly[i + 1]!);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        paint(() => {
+          const ctx = octx();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = "#178C8E";
+          ctx.lineWidth = 1.5 / zoom;
+          ctx.fillStyle = "rgba(23,140,142,0.07)";
+          ctx.beginPath();
+          ctx.moveTo(g.poly[0]!, g.poly[1]!);
+          for (let i = 2; i < g.poly.length; i += 2) ctx.lineTo(g.poly[i]!, g.poly[i + 1]!);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
         break;
       }
       case "box": {
         g.x1 = x;
         g.y1 = y;
-        const s = p.tools.shape;
-        const sh = boxShape(
-          s.kind === "auto" ? "rect" : s.kind,
-          g.x0,
-          g.y0,
-          x,
-          y,
-          s.color,
-          s.width,
-          s.fill ? s.color : null,
-        );
-        const ctx = octx();
-        drawElement(ctx, sh, { images: p.images, paper: page.paper });
+        paint(() => {
+          const s = p.tools.shape;
+          const sh = boxShape(
+            s.kind === "auto" ? "rect" : s.kind,
+            g.x0,
+            g.y0,
+            x,
+            y,
+            s.color,
+            s.width,
+            s.fill ? s.color : null,
+          );
+          const ctx = octx();
+          drawElement(ctx, sh, { images: p.images, paper: page.paper });
+        });
         break;
       }
       case "tape": {
         g.x1 = x;
         g.y1 = y;
-        const ctx = octx();
-        drawElement(
-          ctx,
-          {
-            id: "",
-            kind: "tape",
-            color: p.tools.tape.color,
-            width: p.tools.tape.width,
-            points: [g.x0, g.y0, x, y],
-            revealed: false,
-          },
-          { images: p.images, paper: page.paper },
-        );
+        paint(() => {
+          const ctx = octx();
+          drawElement(
+            ctx,
+            {
+              id: "",
+              kind: "tape",
+              color: p.tools.tape.color,
+              width: p.tools.tape.width,
+              points: [g.x0, g.y0, x, y],
+              revealed: false,
+            },
+            { images: p.images, paper: page.paper },
+          );
+        });
         break;
       }
       case "tap":
@@ -401,6 +426,7 @@ export function PageCanvas(p: PageCanvasProps) {
   }
 
   function onUp(e: React.PointerEvent) {
+    dropPaint();
     if (e.pointerType === "touch") activeTouches.delete(e.pointerId);
     const g = gesture.current;
     if (!g || e.pointerId !== pointerId.current) {
@@ -530,6 +556,7 @@ export function PageCanvas(p: PageCanvasProps) {
       );
   }
   function cancel() {
+    dropPaint();
     const g = gesture.current;
     gesture.current = null;
     pointerId.current = null;

@@ -27,6 +27,7 @@ import {
   StickyNote,
   Trash2,
   Upload,
+  X,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -425,19 +426,21 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-4">
       {/* Hero */}
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c] to-[#0e5557] p-5 text-white">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
-          <NotebookPen className="h-6 w-6 text-[#5fcfcb]" />
+      <div className="relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl border border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c] via-[#0e4c4e] to-[#178C8E] p-4 text-white shadow-lg shadow-black/20 animate-in fade-in slide-in-from-top-3 duration-500 sm:p-6">
+        <span className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#5fcfcb]/20 blur-3xl motion-safe:animate-pulse" />
+        <span className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-[#2aa3a4]/20 blur-3xl" />
+        <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/25 backdrop-blur sm:h-14 sm:w-14">
+          <NotebookPen className="h-6 w-6 text-[#5fcfcb] sm:h-7 sm:w-7" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-3xl">Graphite</h1>
-          <p className="text-sm text-white/75">
-            Handwritten notes, annotated PDFs and flashcards — saved on this device, works offline.
+        <div className="relative min-w-0 flex-1">
+          <h1 className="font-display text-3xl leading-none sm:text-4xl">Graphite</h1>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#5fcfcb]">
+            {notebooks.filter((n) => !n.trashedAt).length} notes
           </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="gap-2 bg-[#5fcfcb] text-[#0b3a3c] hover:bg-[#5fcfcb]/90">
+            <Button className="relative h-11 gap-2 rounded-full bg-[#5fcfcb] px-5 font-semibold text-[#0b3a3c] shadow-md transition-transform hover:scale-105 hover:bg-[#5fcfcb]/90 active:scale-95">
               <Plus className="h-4 w-4" /> New
             </Button>
           </DropdownMenuTrigger>
@@ -464,8 +467,33 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
             <DropdownMenuItem onClick={() => backupIn.current?.click()}>
               <Upload /> Open Graphite file
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void exportBackup(store)}>
+              <Download /> Back up all notes
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+
+      {/* Quick actions */}
+      <div className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+        {[
+          { icon: NotebookPen, label: "Notebook", go: () => setCreating("notebook") },
+          { icon: Zap, label: "Quick note", go: () => void quickNote() },
+          { icon: FileText, label: "Import PDF", go: () => pdfIn.current?.click() },
+          { icon: Layers, label: "Flashcards", go: () => setCreating("flashcards") },
+        ].map((a, i) => (
+          <button
+            key={a.label}
+            onClick={a.go}
+            style={{ animationDelay: `${i * 60}ms` }}
+            className="group flex shrink-0 items-center gap-2.5 rounded-2xl border bg-card px-4 py-3 text-sm font-semibold text-primary shadow-sm transition-all duration-200 animate-in fade-in slide-in-from-bottom-2 fill-mode-both hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md active:scale-95"
+          >
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-secondary text-accent transition-transform group-hover:rotate-6">
+              <a.icon className="h-4 w-4" />
+            </span>
+            {a.label}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-col gap-4 md:flex-row">
@@ -480,10 +508,10 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                   n.go();
                 }}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold",
+                  "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 md:rounded-xl",
                   n.active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground/80 hover:bg-secondary",
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "border bg-card text-foreground/80 hover:bg-secondary md:border-transparent md:bg-transparent",
                 )}
               >
                 <n.icon className="h-4 w-4" />
@@ -566,19 +594,28 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                 <h2 className="font-display text-2xl text-primary">{title}</h2>
               )}
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative order-last w-full sm:order-none sm:w-64">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search titles, typed text, cards"
-                className="pl-8"
+                placeholder="Search notes"
+                className="h-10 rounded-full bg-card pl-10 pr-9"
               />
+              {q && (
+                <button
+                  onClick={() => setQ("")}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="h-9 rounded-md border bg-card px-2 text-sm"
+              className="h-10 rounded-full border bg-card px-3 text-sm"
               aria-label="Sort"
             >
               <option value="updated">Last edited</option>
@@ -636,14 +673,17 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
           <div
             className={
               grid
-                ? "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4"
-                : "divide-y rounded-xl border bg-card"
+                ? "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4"
+                : "divide-y overflow-hidden rounded-2xl border bg-card"
             }
           >
             {items.folders.map((f) => (
               <div
                 key={f.id}
-                className={cn("group relative", !grid && "flex items-center gap-3 px-3 py-2")}
+                className={cn(
+                  "group relative animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300",
+                  !grid && "flex items-center gap-3 px-3 py-2",
+                )}
               >
                 <button
                   onClick={() => {
@@ -656,11 +696,11 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                 >
                   {grid ? (
                     <div
-                      className="relative grid aspect-[4/3] place-items-center rounded-xl"
-                      style={{ background: `${f.color}22` }}
+                      className="relative grid aspect-[3/4] place-items-center rounded-2xl ring-1 ring-white/5 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl"
+                      style={{ background: `linear-gradient(160deg, ${f.color}33, ${f.color}12)` }}
                     >
                       <FolderIcon
-                        className="h-16 w-16"
+                        className="h-16 w-16 transition-transform duration-300 group-hover:scale-110"
                         style={{ color: f.color }}
                         fill={f.color}
                         fillOpacity={0.35}
@@ -937,12 +977,22 @@ function NotebookTile({
         ) : nb.kind === "notebook" ? (
           <CoverArt cover={nb.cover} title={nb.title} className="aspect-[3/4]" />
         ) : (
-          <div className="grid aspect-[3/4] place-items-center rounded-md bg-card shadow ring-1 ring-black/10">
-            {nb.kind === "pdf" ? (
-              <FileText className="h-10 w-10 text-muted-foreground" />
-            ) : (
-              <StickyNote className="h-10 w-10 text-amber-500" />
-            )}
+          <div
+            className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[#fbfdfd] shadow ring-1 ring-black/10"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(to bottom, transparent 0 13px, rgba(23,140,142,0.18) 13px 14px)",
+              backgroundPosition: "0 22px",
+            }}
+          >
+            <span className="absolute inset-y-0 left-[18%] w-px bg-rose-300/70" />
+            <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-[#0b3a3c] text-[#5fcfcb] shadow">
+              {nb.kind === "pdf" ? (
+                <FileText className="h-4 w-4" />
+              ) : (
+                <StickyNote className="h-4 w-4" />
+              )}
+            </span>
           </div>
         )}
       </div>
@@ -954,7 +1004,12 @@ function NotebookTile({
       />
     );
   return (
-    <div className={cn("group relative", !grid && "flex items-center gap-3 px-3 py-2")}>
+    <div
+      className={cn(
+        "group relative animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300",
+        !grid && "flex items-center gap-3 px-3 py-2",
+      )}
+    >
       <button
         onClick={trash ? undefined : onOpen}
         className={
@@ -963,7 +1018,11 @@ function NotebookTile({
         disabled={trash}
       >
         <div
-          className={grid ? "transition-transform group-hover:-translate-y-0.5" : "w-10 shrink-0"}
+          className={
+            grid
+              ? "rounded-xl transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-active:scale-[0.98]"
+              : "w-10 shrink-0"
+          }
         >
           {art}
         </div>
@@ -1072,7 +1131,8 @@ function EmptyState({
         <button
           key={t.title}
           onClick={t.go}
-          className="flex items-center gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:border-accent/60"
+          style={{ animationDelay: `${tiles.indexOf(t) * 70}ms` }}
+          className="flex items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-sm transition-all duration-200 animate-in fade-in slide-in-from-bottom-3 fill-mode-both hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md active:scale-[0.98]"
         >
           <span className="grid h-11 w-11 place-items-center rounded-lg bg-secondary text-accent">
             <t.icon className="h-5 w-5" />

@@ -263,3 +263,21 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 .qb-note { background: color-mix(in oklab, var(--note) 12%, var(--card)); border-color: color-mix(in oklab, var(--note) 35%, var(--border)); border-left: 3px solid var(--note); }
 .qb-note-dot { background: var(--note); }
 @media (prefers-reduced-motion: reduce) { .qb-hl-toolbar { animation: none; } }
+
+/* Graphite: hand-drawn ink line that writes itself */
+.graphite-ink {
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: graphite-ink 1.6s ease-out 0.3s forwards;
+}
+@keyframes graphite-ink {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graphite-ink {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

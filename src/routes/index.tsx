@@ -19,7 +19,7 @@ import {
   PlayCircle,
   Sparkles,
   StickyNote,
-  NotebookPen,
+  ArrowRight,
 } from "lucide-react";
 import { openElixirAI } from "@/components/qbank/ElixirAI";
 import { useQueryClient } from "@tanstack/react-query";
@@ -735,6 +735,62 @@ function Index() {
               </div>
             </div>
 
+            {/* Graphite feature spotlight */}
+            <Link
+              to="/graphite"
+              className="group relative mb-5 flex items-center gap-4 overflow-hidden rounded-3xl border border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c] via-[#0e4c4e] to-[#178C8E] p-5 text-white shadow-lg shadow-black/20 transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99] sm:p-6"
+            >
+              <span className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#5fcfcb]/25 blur-3xl transition-transform duration-700 group-hover:scale-125" />
+              <span className="relative min-w-0 flex-1">
+                <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5fcfcb] ring-1 ring-white/15">
+                  <Sparkles className="h-3 w-3" /> New
+                </span>
+                <span className="block font-display text-3xl leading-none sm:text-4xl">
+                  Graphite
+                </span>
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  {["Notebooks", "PDFs", "Flashcards"].map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </span>
+                <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#5fcfcb] px-4 py-2 text-sm font-semibold text-[#0b3a3c] shadow transition-transform group-hover:translate-x-1">
+                  Open Graphite <ArrowRight className="h-4 w-4" />
+                </span>
+              </span>
+              <span
+                className="relative mr-1 hidden h-32 w-24 shrink-0 min-[360px]:block sm:h-36 sm:w-28"
+                aria-hidden
+              >
+                <span className="absolute inset-0 translate-x-3 -translate-y-1 rotate-6 rounded-xl bg-[#5fcfcb]/40 transition-transform duration-500 group-hover:rotate-12" />
+                <span
+                  className="absolute inset-0 rotate-[-3deg] overflow-hidden rounded-xl bg-[#fbfdfd] shadow-xl transition-transform duration-500 group-hover:-rotate-6"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(to bottom, transparent 0 11px, rgba(23,140,142,0.22) 11px 12px)",
+                    backgroundPosition: "0 18px",
+                  }}
+                >
+                  <span className="absolute inset-y-0 left-4 w-px bg-rose-300/80" />
+                  <svg viewBox="0 0 100 60" className="absolute left-5 top-6 w-16 text-[#0b3a3c]">
+                    <path
+                      d="M4 30 C 18 6, 30 54, 46 28 S 74 10, 96 32"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      className="graphite-ink"
+                    />
+                  </svg>
+                  <span className="absolute bottom-5 left-6 h-2.5 w-12 rounded-sm bg-[#178C8E]/80" />
+                </span>
+              </span>
+            </Link>
+
             {/* Slide-up bottom sheet for Today's To Do List */}
             {user && (
               <TodayTodoListSheet
@@ -858,10 +914,7 @@ function Index() {
                       </Link>
                     </div>
                   )}
-                  <div
-                    className={`grid gap-3 ${isApp ? "grid-cols-1" : "sm:grid-cols-2"}`}
-                    aria-label="Study tools"
-                  >
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Study tools">
                     {/* Elixir AI Doubt Solver Card */}
                     <Link
                       to="/ai"
@@ -884,30 +937,10 @@ function Index() {
                         </span>
                       </span>
                     </Link>
-                    {/* Graphite: handwritten notes, PDFs and flashcards */}
-                    <Link
-                      to="/graphite"
-                      className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border rounded-xl border-[#178C8E]/40 bg-gradient-to-br from-[#178C8E]/12 via-card to-card hover:border-[#178C8E] transition-all cursor-pointer col-span-full flex items-center"
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0e5557] text-[#5fcfcb] border border-[#5fcfcb]/30 shadow-xs">
-                        <NotebookPen className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          <span className="block font-display text-lg text-primary">Graphite</span>
-                          <span className="rounded-full bg-[#178C8E]/15 px-2 py-0.5 text-[10px] font-bold text-[#0e5557] dark:text-[#5fcfcb] border border-[#178C8E]/30">
-                            New
-                          </span>
-                        </span>
-                        <span className="block text-xs font-normal text-muted-foreground mt-0.5">
-                          Handwritten notes, PDF annotation and flashcards
-                        </span>
-                      </span>
-                    </Link>
                     <Feature name="bookmarks">
                       <Button
                         variant="study"
-                        className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left"
+                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
                         data-active={studyTool === "bookmarks"}
                         onClick={() =>
                           setStudyTool((v) => (v === "bookmarks" ? null : "bookmarks"))
@@ -918,9 +951,11 @@ function Index() {
                           <Bookmark />
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-display text-lg text-primary">Bookmarks</span>
+                          <span className="block font-display text-base text-primary sm:text-lg">
+                            Bookmarks
+                          </span>
                           <span className="block text-xs font-normal text-muted-foreground">
-                            {marked.data?.bookmarks.length ?? 0} saved questions
+                            {marked.data?.bookmarks.length ?? 0} saved
                           </span>
                         </span>
                       </Button>
@@ -942,7 +977,7 @@ function Index() {
                     <Feature name="mistake_vault">
                       <Button
                         variant="study"
-                        className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left"
+                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
                         data-active={studyTool === "mistakes"}
                         onClick={() => setStudyTool((v) => (v === "mistakes" ? null : "mistakes"))}
                         aria-expanded={studyTool === "mistakes"}
@@ -951,7 +986,7 @@ function Index() {
                           <CircleAlert />
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-display text-lg text-primary">
+                          <span className="block font-display text-base text-primary sm:text-lg">
                             Mistake vault
                           </span>
                           <span className="block text-xs font-normal text-muted-foreground">
@@ -977,7 +1012,7 @@ function Index() {
                     <Feature name="qbanks">
                       <Button
                         variant="study"
-                        className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left"
+                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
                         data-active={studyTool === "notes"}
                         onClick={() => setStudyTool((v) => (v === "notes" ? null : "notes"))}
                         aria-expanded={studyTool === "notes"}
@@ -986,11 +1021,11 @@ function Index() {
                           <StickyNote />
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-display text-lg text-primary">
+                          <span className="block font-display text-base text-primary sm:text-lg">
                             Sticky notes
                           </span>
                           <span className="block text-xs font-normal text-muted-foreground">
-                            Your notes by subject and chapter
+                            By subject
                           </span>
                         </span>
                       </Button>

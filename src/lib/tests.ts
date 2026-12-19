@@ -11,17 +11,38 @@ export const SERIES = [
 ] as const;
 
 export type TestRow = {
-  id: string; title: string; series: string; session: string; sort_order: number;
-  num_questions: number; total_marks: number; duration_minutes: number; is_free: boolean;
+  id: string;
+  title: string;
+  series: string;
+  session: string;
+  sort_order: number;
+  num_questions: number;
+  total_marks: number;
+  duration_minutes: number;
+  is_free: boolean;
 };
 export type TestOption = { label: string; text: string; correct: boolean };
 export type TestQuestion = {
-  position: number; id: string; stem: string; options: TestOption[]; answer: string | null;
-  explanation: string | null; question_images: string[]; explanation_images: string[];
+  position: number;
+  id: string;
+  stem: string;
+  options: TestOption[];
+  answer: string | null;
+  explanation: string | null;
+  question_images: string[];
+  explanation_images: string[];
 };
 export type TestAttempt = {
-  id: string; test_id: string; answers: Record<string, string>; correct: number; wrong: number;
-  skipped: number; score: number; time_taken_seconds: number | null; started_at: string; submitted_at: string | null;
+  id: string;
+  test_id: string;
+  answers: Record<string, string>;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  score: number;
+  time_taken_seconds: number | null;
+  started_at: string;
+  submitted_at: string | null;
 };
 
 const IMAGE_BUCKET = "test-images";
@@ -59,7 +80,9 @@ export async function fetchHasPaidAccess(): Promise<boolean> {
 export async function fetchTestQuestions(testId: string): Promise<TestQuestion[]> {
   const { data, error } = await supabase
     .from("test_items")
-    .select("position, test_questions(id, stem, options, answer, explanation, question_images, explanation_images)")
+    .select(
+      "position, test_questions(id, stem, options, answer, explanation, question_images, explanation_images)",
+    )
     .eq("test_id", testId)
     .order("position");
   if (error) throw error;
@@ -80,22 +103,36 @@ export async function fetchMyAttempts(): Promise<TestAttempt[]> {
 }
 
 export function scoreAnswers(questions: TestQuestion[], answers: Record<string, string>) {
-  let correct = 0, wrong = 0, skipped = 0;
+  let correct = 0,
+    wrong = 0,
+    skipped = 0;
   for (const q of questions) {
     const picked = answers[String(q.position)];
-    if (!picked) { skipped++; continue; }
+    if (!picked) {
+      skipped++;
+      continue;
+    }
     const right = q.options.find((o) => o.correct)?.label;
     // Questions with no marked answer in the source count as correct for any choice.
-    if (!right || picked === right) correct++; else wrong++;
+    if (!right || picked === right) correct++;
+    else wrong++;
   }
   return { correct, wrong, skipped, score: correct * MARKS_CORRECT + wrong * MARKS_WRONG };
 }
 
 export async function saveAttempt(input: {
-  test_id: string; answers: Record<string, string>; correct: number; wrong: number; skipped: number;
-  score: number; time_taken_seconds: number; started_at: string;
+  test_id: string;
+  answers: Record<string, string>;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  score: number;
+  time_taken_seconds: number;
+  started_at: string;
 }) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) throw new Error("Please sign in again");
   const { data, error } = await supabase
     .from("test_attempts")
@@ -108,21 +145,50 @@ export async function saveAttempt(input: {
 
 export function formatClock(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const mm = String(m).padStart(2, "0"), ss = String(sec).padStart(2, "0");
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    sec = s % 60;
+  const mm = String(m).padStart(2, "0"),
+    ss = String(sec).padStart(2, "0");
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 export function formatDuration(minutes: number) {
-  const h = Math.floor(minutes / 60), m = minutes % 60;
+  const h = Math.floor(minutes / 60),
+    m = minutes % 60;
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** Saves the post-exam rating (1–5) and optional comment; one per attempt. */
-export async function saveTestFeedback(input: { attempt_id: string; test_id: string; rating: number; comment: string | null }) {
+export async function saveTestFeedback(input: {
+  attempt_id: string;
+  test_id: string;
+  rating: number;
+  comment: string | null;
+}) {
   // test_feedback is newer than the generated database types.
-  const { error } = await (supabase as unknown as { from: (t: string) => { insert: (r: object) => Promise<{ error: { code?: string; message: string } | null }> } })
-    .from("test_feedback").insert(input);
+  const { error } = await (
+    supabase as unknown as {
+      from: (t: string) => {
+        insert: (r: object) => Promise<{ error: { code?: string; message: string } | null }>;
+      };
+    }
+  )
+    .from("test_feedback")
+    .insert(input);
   if (error && error.code !== "23505") throw new Error(error.message); // 23505: already sent for this attempt
+}
+
+/** Admins only: rename a test. Row-level security rejects everyone else. */
+export async function renameTest(id: string, title: string): Promise<void> {
+  const clean = title.trim().slice(0, 120);
+  if (!clean) throw new Error("Name can't be empty");
+  const { data, error } = await supabase
+    .from("tests")
+    .update({ title: clean })
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("Only admins can rename tests.");
 }

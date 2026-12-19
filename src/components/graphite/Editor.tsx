@@ -927,7 +927,7 @@ export function Editor({
     >
       {/* Top bar */}
       {!presenting && (
-        <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-card px-2">
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-card/95 px-1.5 backdrop-blur animate-in fade-in slide-in-from-top-2 duration-300 sm:px-2">
           <Button
             size="icon"
             variant="ghost"
@@ -948,7 +948,7 @@ export function Editor({
             <PanelLeft className="h-5 w-5" />
           </Button>
           <input
-            className="w-28 min-w-0 truncate rounded bg-transparent px-1 font-display text-lg text-primary outline-none focus:bg-secondary sm:w-56"
+            className="w-24 min-w-0 flex-1 truncate rounded bg-transparent px-1 font-display text-lg text-primary outline-none transition-colors focus:bg-secondary sm:w-56 sm:flex-none"
             value={nb.title}
             onChange={(e) => setNb({ ...nb, title: e.target.value })}
             onBlur={() =>
@@ -960,7 +960,7 @@ export function Editor({
             }
             aria-label="Notebook title"
           />
-          <div className="ml-auto flex items-center gap-0.5">
+          <div className="no-scrollbar ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto">
             <Button
               size="icon"
               variant="ghost"
@@ -1167,9 +1167,16 @@ export function Editor({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         {sidebar && !presenting && (
-          <aside className="flex w-60 shrink-0 flex-col border-r bg-card sm:w-64">
+          <button
+            aria-label="Close panel"
+            className="absolute inset-0 z-20 bg-black/40 animate-in fade-in duration-200 md:hidden"
+            onClick={() => setSidebar(null)}
+          />
+        )}
+        {sidebar && !presenting && (
+          <aside className="absolute inset-y-0 left-0 z-30 flex w-[84vw] max-w-72 shrink-0 flex-col border-r bg-card shadow-2xl animate-in slide-in-from-left duration-300 md:relative md:z-auto md:w-64 md:shadow-none">
             <div className="flex gap-1 border-b p-1.5 text-xs">
               {(["pages", "outline", "search", "audio", "elements"] as const).map((t) => (
                 <button
@@ -1469,10 +1476,10 @@ function ToolButton({
       aria-label={label}
       title={label}
       className={cn(
-        "grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors",
+        "grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-all duration-200 active:scale-90 sm:h-9 sm:w-9 sm:rounded-lg",
         active
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-foreground/80 hover:bg-secondary",
+          ? "scale-105 bg-primary text-primary-foreground shadow-md shadow-primary/30"
+          : "text-foreground/80 hover:-translate-y-0.5 hover:bg-secondary",
       )}
     >
       {children}
