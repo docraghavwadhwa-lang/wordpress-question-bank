@@ -11,7 +11,7 @@ export function BlitzCard({ day, loading, onStart }: { day: string; loading: boo
       <span className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground"><Zap className="h-5 w-5" /></span>
         <span>
-          <span className="block font-display text-xl text-primary">Daily High-Yield Blitz</span>
+          <span className="block font-display text-xl text-primary">Beat the Clock</span>
           <span className="text-sm text-muted-foreground">
             {rank.data
               ? `Today: ${rank.data.my_score}/${BLITZ_SIZE} · ranked #${rank.data.my_rank} of ${rank.data.players}`
@@ -20,7 +20,7 @@ export function BlitzCard({ day, loading, onStart }: { day: string; loading: boo
         </span>
       </span>
       {!rank.data && !rank.isLoading && (
-        <Button disabled={loading} onClick={onStart}>{loading ? "Loading…" : "Start Blitz"}</Button>
+        <Button disabled={loading} onClick={onStart}>{loading ? "Loading…" : "Beat the Clock"}</Button>
       )}
     </div>
   );

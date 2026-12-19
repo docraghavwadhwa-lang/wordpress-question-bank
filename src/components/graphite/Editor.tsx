@@ -1,0 +1,2566 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Copy,
+  Download,
+  Eraser,
+  FileImage,
+  FileText,
+  Hand,
+  Highlighter,
+  ImagePlus,
+  Lasso,
+  LayoutGrid,
+  Lock,
+  Mic,
+  MoreHorizontal,
+  PanelLeft,
+  Pause,
+  Pen,
+  Play,
+  Plus,
+  Presentation,
+  Redo2,
+  Scissors,
+  Search,
+  Settings2,
+  Shapes,
+  Square,
+  Sticker,
+  Trash2,
+  Type,
+  Undo2,
+  Unlock,
+  X,
+  ZoomIn,
+  ZoomOut,
+  Bold,
+  Italic,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  Save,
+  ClipboardPaste,
+  Eye,
+  EyeOff,
+  Pointer,
+  Minus,
+  MoveRight,
+  Triangle,
+  Hexagon,
+  Sparkle,
+  StopCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+} from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import type { Store } from "@/lib/graphite/store";
+import type {
+  Element,
+  Notebook,
+  Page,
+  Recording,
+  SavedElement,
+  TemplateId,
+} from "@/lib/graphite/types";
+import {
+  HIGHLIGHT_COLORS,
+  INK_COLORS,
+  PAGE_SIZES,
+  PAPER_COLORS,
+  TAPE_COLORS,
+  uid,
+} from "@/lib/graphite/types";
+import { TEMPLATES, drawPage, drawTemplate, loadImage } from "@/lib/graphite/render";
+import { translate, transform, unionBox, type Box } from "@/lib/graphite/geometry";
+import {
+  compressImage,
+  exportBackup,
+  exportPdf,
+  exportPng,
+  importPdf,
+  renderPageCanvas,
+  toBlob,
+} from "@/lib/graphite/io";
+import { PageCanvas, activeTouches } from "./PageCanvas";
+import { loadTools, saveTools, type ToolState } from "./tools";
+
+type History =
+  | { kind: "els"; pageId: string; before: Element[]; after: Element[] }
+  | { kind: "pages"; before: Page[]; after: Page[] };
+const STICKERS = [
+  "⭐",
+  "✅",
+  "❌",
+  "❗",
+  "❓",
+  "💡",
+  "📌",
+  "🔥",
+  "🫀",
+  "🧠",
+  "🫁",
+  "🩺",
+  "💊",
+  "🧬",
+  "🦠",
+  "🩸",
+  "🦴",
+  "👁️",
+  "🧪",
+  "⚠️",
+  "➡️",
+  "✔️",
+  "🎯",
+  "📝",
+];
+
+export function Editor({
+  store,
+  notebookId,
+  onClose,
+}: {
+  store: Store;
+  notebookId: string;
+  onClose: () => void;
+}) {
+  const [nb, setNb] = useState<Notebook | null>(null);
+  const [pages, setPagesState] = useState<Page[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [tools, setToolsState] = useState<ToolState>(loadTools);
+  const [zoom, setZoom] = useState(1);
+  const [layout, setLayout] = useState<"vertical" | "horizontal">(
+    () => (localStorage.getItem("graphite-layout") as "vertical" | "horizontal") || "vertical",
+  );
+  const [current, setCurrent] = useState(0);
+  const [visible, setVisible] = useState<Set<string>>(new Set());
+  const [sidebar, setSidebar] = useState<
+    null | "pages" | "outline" | "search" | "audio" | "elements"
+  >(null);
+  const [selection, setSelection] = useState<{ pageId: string; ids: string[] } | null>(null);
+  const [editing, setEditing] = useState<{ pageId: string; id: string } | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const [images, setImages] = useState(new Map<string, HTMLImageElement>());
+  const [bgs, setBgs] = useState(new Map<string, HTMLImageElement>());
+  const [pageDialog, setPageDialog] = useState<null | { scope: "new" | "this" | "all" }>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [recording, setRecording] = useState<{
+    rec: string;
+    start: number;
+    mr: MediaRecorder;
+  } | null>(null);
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [playback, setPlayback] = useState<{ rec: string; time: number } | null>(null);
+  const [saved, setSaved] = useState<SavedElement[]>([]);
+  const undo = useRef<History[]>([]);
+  const redo = useRef<History[]>([]);
+  const [, force] = useState(0);
+  const clipboard = useRef<{ elements: Element[] } | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const savedPages = useRef(new Map<string, Page>());
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const imgInput = useRef<HTMLInputElement>(null);
+  const bgInput = useRef<HTMLInputElement>(null);
+  const bgTarget = useRef<"this" | "all">("this");
+
+  const setTools = useCallback(
+    (patch: Partial<ToolState> | ((t: ToolState) => ToolState)) =>
+      setToolsState((t) => {
+        const n = typeof patch === "function" ? patch(t) : { ...t, ...patch };
+        saveTools(n);
+        return n;
+      }),
+    [],
+  );
+  useEffect(() => {
+    localStorage.setItem("graphite-layout", layout);
+  }, [layout]);
+
+  // Load
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const n = await store.notebook(notebookId);
+      if (!live) return;
+      if (!n) {
+        onClose();
+        return;
+      }
+      const ps = await store.pages(notebookId);
+      ps.forEach((p) => savedPages.current.set(p.id, p));
+      setNb({ ...n, openedAt: Date.now() });
+      await store.putNotebook({ ...n, openedAt: Date.now() });
+      setPagesState(ps);
+      setRecordings(await store.recordings(notebookId));
+      setSaved(await store.savedElements());
+      setLoaded(true);
+      const w = scroller.current?.clientWidth ?? 800;
+      const pw = ps[0]?.w ?? 794;
+      setZoom(Math.min(1.25, Math.max(0.35, (w - 32) / pw)));
+    })();
+    return () => {
+      live = false;
+    };
+  }, [store, notebookId, onClose]);
+
+  // Persist changed pages (debounced)
+  useEffect(() => {
+    if (!loaded) return;
+    const t = setTimeout(() => void persist(), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, loaded]);
+  async function persist() {
+    const ps = pagesRef.current;
+    const changed = ps.filter((p) => savedPages.current.get(p.id) !== p);
+    const removed = [...savedPages.current.keys()].filter((id) => !ps.some((p) => p.id === id));
+    if (!changed.length && !removed.length) return;
+    await store.putPages(changed);
+    for (const id of removed) {
+      await store.deletePage(id);
+      savedPages.current.delete(id);
+    }
+    changed.forEach((p) => savedPages.current.set(p.id, p));
+    setNb((n) => {
+      if (!n) return n;
+      const next = { ...n, updatedAt: Date.now(), pageCount: ps.length };
+      void store.putNotebook(next);
+      return next;
+    });
+  }
+  // On leave: save and refresh the library thumbnail.
+  useEffect(
+    () => () => {
+      void persist().then(async () => {
+        const first = pagesRef.current[0];
+        if (!first) return;
+        try {
+          const c = await renderPageCanvas(store, first, 0.32);
+          const blob = await toBlob(c, "image/webp", 0.7);
+          const n = await store.notebook(notebookId);
+          if (!n) return;
+          const id = await store.putAsset(blob);
+          if (n.thumb) await store.deleteAsset(n.thumb);
+          await store.putNotebook({ ...n, thumb: id });
+        } catch {
+          /* thumbnail is optional */
+        }
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Load images & backgrounds for pages
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const needImg = new Set<string>();
+      const needBg = new Set<string>();
+      for (const p of pages) {
+        if (p.bg && !bgs.has(p.bg)) needBg.add(p.bg);
+        for (const e of p.elements)
+          if (e.kind === "image" && !images.has(e.asset)) needImg.add(e.asset);
+      }
+      if (!needImg.size && !needBg.size) return;
+      const ni = new Map(images),
+        nbg = new Map(bgs);
+      for (const id of needImg) {
+        const u = await store.assetUrl(id);
+        if (u) ni.set(id, await loadImage(u).catch(() => new Image()));
+      }
+      for (const id of needBg) {
+        const u = await store.assetUrl(id);
+        if (u) nbg.set(id, await loadImage(u).catch(() => new Image()));
+      }
+      if (live) {
+        if (needImg.size) setImages(ni);
+        if (needBg.size) setBgs(nbg);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [pages, store, images, bgs]);
+
+  // Track which pages are on screen (render only those) and the current page.
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const ratios = new Map<string, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        setVisible((v) => {
+          const n = new Set(v);
+          for (const en of entries) {
+            const id = (en.target as HTMLElement).dataset["pid"]!;
+            if (en.isIntersecting) n.add(id);
+            else n.delete(id);
+            ratios.set(id, en.intersectionRatio);
+          }
+          return n;
+        });
+        let best = -1,
+          bestR = 0;
+        pagesRef.current.forEach((p, i) => {
+          const r = ratios.get(p.id) ?? 0;
+          if (r > bestR) {
+            bestR = r;
+            best = i;
+          }
+        });
+        if (best >= 0) setCurrent(best);
+      },
+      { root, rootMargin: "600px 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    root.querySelectorAll("[data-pid]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [pages.length, layout, zoom, loaded, current, pages]);
+
+  /* ---------- Edits & history ---------- */
+  const setPageElements = useCallback((pageId: string, elements: Element[], before?: Element[]) => {
+    setPagesState((ps) => ps.map((p) => (p.id === pageId ? { ...p, elements } : p)));
+    if (before) {
+      undo.current.push({ kind: "els", pageId, before, after: elements });
+      if (undo.current.length > 200) undo.current.shift();
+      redo.current = [];
+      force((x) => x + 1);
+    }
+  }, []);
+  function commitPages(next: Page[]) {
+    const fixed = next.map((p, i) => (p.index === i ? p : { ...p, index: i }));
+    undo.current.push({ kind: "pages", before: pagesRef.current, after: fixed });
+    redo.current = [];
+    setPagesState(fixed);
+    force((x) => x + 1);
+  }
+  function applyHistory(h: History, dir: "undo" | "redo") {
+    if (h.kind === "els")
+      setPagesState((ps) =>
+        ps.map((p) =>
+          p.id === h.pageId ? { ...p, elements: dir === "undo" ? h.before : h.after } : p,
+        ),
+      );
+    else setPagesState(dir === "undo" ? h.before : h.after);
+    setSelection(null);
+  }
+  const doUndo = () => {
+    const h = undo.current.pop();
+    if (!h) return;
+    applyHistory(h, "undo");
+    redo.current.push(h);
+    force((x) => x + 1);
+  };
+  const doRedo = () => {
+    const h = redo.current.pop();
+    if (!h) return;
+    applyHistory(h, "redo");
+    undo.current.push(h);
+    force((x) => x + 1);
+  };
+
+  const curPage = pages[current] ?? pages[0];
+  function newPage(src?: Partial<Page>): Page {
+    const d = nb!.defaults;
+    const like = curPage;
+    return {
+      id: uid(),
+      notebookId,
+      index: 0,
+      w: like?.w ?? d.w,
+      h: like?.h ?? d.h,
+      template: like?.bg ? d.template : (like?.template ?? d.template),
+      paper: like?.paper ?? d.paper,
+      bg: null,
+      elements: [],
+      ...src,
+    };
+  }
+  function addPage(at = current + 1, src?: Partial<Page>) {
+    const next = [...pages];
+    next.splice(at, 0, newPage(src));
+    commitPages(next);
+    setTimeout(() => goTo(at), 60);
+  }
+  function duplicatePage(i: number) {
+    const p = pages[i]!;
+    const next = [...pages];
+    next.splice(i + 1, 0, {
+      ...p,
+      id: uid(),
+      elements: p.elements.map((e) => ({ ...e, id: uid() })),
+      bookmarked: false,
+    });
+    commitPages(next);
+  }
+  function deletePage(i: number) {
+    if (pages.length <= 1) {
+      commitPages([newPage()]);
+      return;
+    }
+    commitPages(pages.filter((_, j) => j !== i));
+    toast("Page deleted", { action: { label: "Undo", onClick: doUndo } });
+  }
+  function movePage(from: number, to: number) {
+    if (to < 0 || to >= pages.length || from === to) return;
+    const next = [...pages];
+    const [p] = next.splice(from, 1);
+    next.splice(to, 0, p!);
+    commitPages(next);
+  }
+  function patchPage(i: number, patch: Partial<Page>) {
+    commitPages(pages.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  }
+
+  function goTo(i: number) {
+    const idx = Math.max(0, Math.min(pagesRef.current.length - 1, i));
+    setCurrent(idx);
+    if (layout === "vertical")
+      scroller.current
+        ?.querySelector(`[data-pid="${pagesRef.current[idx]?.id}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- Selection actions ---------- */
+  const selPage = selection ? pages.find((p) => p.id === selection.pageId) : undefined;
+  const selected = selPage ? selPage.elements.filter((e) => selection!.ids.includes(e.id)) : [];
+  function deleteSelection() {
+    if (!selPage || !selection) return;
+    setPageElements(
+      selPage.id,
+      selPage.elements.filter((e) => !selection.ids.includes(e.id)),
+      selPage.elements,
+    );
+    setSelection(null);
+  }
+  function copySelection(cut = false) {
+    if (!selected.length) return;
+    clipboard.current = { elements: selected.map((e) => structuredClone(e)) };
+    toast.success(cut ? "Cut" : "Copied");
+    if (cut) deleteSelection();
+  }
+  function paste(target = curPage, at?: { x: number; y: number }) {
+    const c = clipboard.current;
+    if (!c || !target) return;
+    const box = unionBox(c.elements)!;
+    const dx = at ? at.x - box.x : 24,
+      dy = at ? at.y - box.y : 24;
+    const els = c.elements.map((e) => ({ ...transform(e, translate(dx, dy)), id: uid() }));
+    setPageElements(target.id, [...target.elements, ...els], target.elements);
+    setSelection({ pageId: target.id, ids: els.map((e) => e.id) });
+    setTools({ tool: "lasso" });
+    clipboard.current = { elements: els.map((e) => structuredClone(e)) };
+  }
+  function duplicateSelection() {
+    if (!selPage) return;
+    clipboard.current = { elements: selected.map((e) => structuredClone(e)) };
+    paste(selPage);
+  }
+  function recolorSelection(color: string) {
+    if (!selPage || !selection) return;
+    setPageElements(
+      selPage.id,
+      selPage.elements.map((e) =>
+        !selection.ids.includes(e.id)
+          ? e
+          : e.kind === "image"
+            ? e
+            : e.kind === "shape"
+              ? { ...e, color, fill: e.fill ? color : null }
+              : { ...e, color },
+      ),
+      selPage.elements,
+    );
+  }
+  function reorderSelection(front: boolean) {
+    if (!selPage || !selection) return;
+    const ids = new Set(selection.ids);
+    const sel = selPage.elements.filter((e) => ids.has(e.id)),
+      rest = selPage.elements.filter((e) => !ids.has(e.id));
+    setPageElements(selPage.id, front ? [...rest, ...sel] : [...sel, ...rest], selPage.elements);
+  }
+  async function saveSelectionAsElement() {
+    if (!selected.length) return;
+    const box = unionBox(selected)!;
+    const els = selected.map((e) => transform(e, translate(-box.x, -box.y)));
+    const assets: Record<string, Blob> = {};
+    for (const e of els)
+      if (e.kind === "image") {
+        const b = await store.asset(e.asset);
+        if (b) assets[e.asset] = b;
+      }
+    const name = window.prompt("Name this element", "My element") ?? "";
+    if (!name) return;
+    const s: SavedElement = {
+      id: uid(),
+      name,
+      createdAt: Date.now(),
+      elements: els,
+      w: box.w,
+      h: box.h,
+      assets,
+    };
+    await store.putSavedElement(s);
+    setSaved((v) => [...v, s]);
+    toast.success("Saved to Elements");
+  }
+  async function insertSaved(s: SavedElement) {
+    const page = curPage;
+    if (!page) return;
+    const remap = new Map<string, string>();
+    for (const [k, b] of Object.entries(s.assets)) remap.set(k, await store.putAsset(b));
+    const scale = Math.min(1, (page.w * 0.6) / Math.max(1, s.w));
+    const els = s.elements.map((e) => {
+      const m: [number, number, number, number, number, number] = [
+        scale,
+        0,
+        0,
+        scale,
+        page.w / 2 - (s.w * scale) / 2,
+        120,
+      ];
+      const t = transform(e, m, 0, scale);
+      return {
+        ...t,
+        id: uid(),
+        ...(t.kind === "image" ? { asset: remap.get(t.asset) ?? t.asset } : {}),
+      } as Element;
+    });
+    setPageElements(page.id, [...page.elements, ...els], page.elements);
+    setSelection({ pageId: page.id, ids: els.map((e) => e.id) });
+    setTools({ tool: "lasso" });
+  }
+  function insertSticker(emoji: string) {
+    const page = curPage;
+    if (!page) return;
+    const el: Element = {
+      id: uid(),
+      kind: "text",
+      x: page.w / 2 - 40,
+      y: 140,
+      w: 80,
+      h: 80,
+      rotation: 0,
+      text: emoji,
+      size: 56,
+      color: "#000000",
+      font: "sans",
+      bold: false,
+      italic: false,
+      align: "center",
+    };
+    setPageElements(page.id, [...page.elements, el], page.elements);
+    setSelection({ pageId: page.id, ids: [el.id] });
+    setTools({ tool: "lasso" });
+  }
+  async function insertImages(files: FileList | File[]) {
+    const page = curPage;
+    if (!page) return;
+    const els: Element[] = [];
+    for (const f of Array.from(files)) {
+      if (!f.type.startsWith("image/")) continue;
+      const { blob, w, h } = await compressImage(f);
+      const asset = await store.putAsset(blob);
+      const s = Math.min(1, (page.w * 0.7) / w, (page.h * 0.5) / h);
+      const ew = w * s,
+        eh = h * s;
+      els.push({
+        id: uid(),
+        kind: "image",
+        x: (page.w - ew) / 2 + els.length * 20,
+        y: 100 + els.length * 20,
+        w: ew,
+        h: eh,
+        rotation: 0,
+        asset,
+      });
+    }
+    if (!els.length) return;
+    setPageElements(page.id, [...page.elements, ...els], page.elements);
+    setSelection({ pageId: page.id, ids: els.map((e) => e.id) });
+    setTools({ tool: "lasso" });
+  }
+
+  /* ---------- Import / export ---------- */
+  async function addPdf(file: File) {
+    setBusy("Importing PDF…");
+    try {
+      const ps = await importPdf(store, file, notebookId, 0, (d, t) =>
+        setBusy(`Importing PDF… ${d}/${t}`),
+      );
+      const next = [...pages];
+      next.splice(current + 1, 0, ...ps);
+      commitPages(next);
+      toast.success(`Added ${ps.length} pages`);
+    } catch (e) {
+      toast.error(`Couldn't import that PDF. ${(e as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function setBackgroundImage(file: File) {
+    const { blob } = await compressImage(file, 1800, 0.8);
+    const asset = await store.putAsset(blob);
+    if (bgTarget.current === "all")
+      commitPages(pages.map((p) => ({ ...p, bg: asset, template: "blank" as TemplateId })));
+    else patchPage(current, { bg: asset, template: "blank" });
+  }
+  async function doExportPdf(which: "all" | "current" | "bookmarked") {
+    const list =
+      which === "all"
+        ? pages
+        : which === "current"
+          ? curPage
+            ? [curPage]
+            : []
+          : pages.filter((p) => p.bookmarked);
+    if (!list.length) {
+      toast.error("No pages to export.");
+      return;
+    }
+    setBusy("Preparing PDF…");
+    try {
+      await persist();
+      await exportPdf(store, nb!.title, list, (d, t) => setBusy(`Preparing PDF… ${d}/${t}`));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /* ---------- Audio ---------- */
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      const rec = uid();
+      const start = Date.now();
+      mr.ondataavailable = (e) => chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const r: Recording = {
+          id: rec,
+          notebookId,
+          name: `Recording ${new Date(start).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`,
+          createdAt: start,
+          duration: (Date.now() - start) / 1000,
+          blob: new Blob(chunks, { type: mr.mimeType }),
+        };
+        await store.putRecording(r);
+        setRecordings((v) => [...v, r]);
+        toast.success(
+          "Recording saved — play it from the audio panel to replay your writing in sync.",
+        );
+      };
+      mr.start(1000);
+      setRecording({ rec, start, mr });
+    } catch {
+      toast.error("Microphone access is needed to record audio.");
+    }
+  }
+  const stopRecording = () => {
+    recording?.mr.stop();
+    setRecording(null);
+  };
+  const faded = useMemo(
+    () =>
+      playback
+        ? (e: Element) => e.t?.rec === playback.rec && e.t.at > playback.time * 1000
+        : undefined,
+    [playback],
+  );
+
+  /* ---------- Keyboard, paste, zoom gestures ---------- */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement;
+      if (tgt.closest("input, textarea, [contenteditable]")) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          doRedo();
+        } else {
+          doUndo();
+        }
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        doRedo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "c") {
+        copySelection();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "x") {
+        copySelection(true);
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "v" && clipboard.current) {
+        paste();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        duplicateSelection();
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && selection) {
+        deleteSelection();
+        return;
+      }
+      if (e.key === "Escape") {
+        setSelection(null);
+        if (presenting) setPresenting(false);
+        return;
+      }
+      if (mod && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        setZoom((z) => Math.min(4, z * 1.15));
+        return;
+      }
+      if (mod && e.key === "-") {
+        e.preventDefault();
+        setZoom((z) => Math.max(0.25, z / 1.15));
+        return;
+      }
+      if (mod) return;
+      const map: Record<string, ToolState["tool"]> = {
+        p: "pen",
+        h: "highlighter",
+        e: "eraser",
+        l: "lasso",
+        s: "shape",
+        t: "text",
+        k: "tape",
+        x: "laser",
+        " ": "hand",
+      };
+      const tool = map[e.key.toLowerCase()];
+      if (tool && !readOnly) {
+        if (e.key === " ") e.preventDefault();
+        setTools({ tool });
+      }
+      if (e.key === "ArrowRight" || e.key === "PageDown") goTo(current + 1);
+      if (e.key === "ArrowLeft" || e.key === "PageUp") goTo(current - 1);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (files.length) {
+        e.preventDefault();
+        void insertImages(files);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("paste", onPaste);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("paste", onPaste);
+    };
+  });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => Math.max(0.25, Math.min(4, z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))));
+    };
+    let pinch: { d: number; z: number; mx: number; my: number } | null = null;
+    const dist = (t: TouchList) =>
+      Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const ts = (e: TouchEvent) => {
+      if (e.touches.length === 2)
+        pinch = {
+          d: dist(e.touches),
+          z: zoomRef.current,
+          mx: (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2,
+          my: (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2,
+        };
+    };
+    const tm = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const mx = (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2,
+        my = (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2;
+      el.scrollLeft -= mx - pinch.mx;
+      el.scrollTop -= my - pinch.my;
+      pinch.mx = mx;
+      pinch.my = my;
+      setZoom(Math.max(0.25, Math.min(4, pinch.z * (dist(e.touches) / pinch.d))));
+    };
+    const te = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+      if (!e.touches.length) activeTouches.clear();
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("touchstart", ts, { passive: true });
+    el.addEventListener("touchmove", tm, { passive: false });
+    el.addEventListener("touchend", te);
+    el.addEventListener("touchcancel", te);
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", ts);
+      el.removeEventListener("touchmove", tm);
+      el.removeEventListener("touchend", te);
+      el.removeEventListener("touchcancel", te);
+    };
+  }, [loaded]);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const fitWidth = () => {
+    const w = scroller.current?.clientWidth ?? 800;
+    setZoom(Math.max(0.25, (w - 32) / (curPage?.w ?? 794)));
+  };
+  const fitPage = () => {
+    const el = scroller.current;
+    if (!el || !curPage) return;
+    setZoom(Math.min((el.clientWidth - 32) / curPage.w, (el.clientHeight - 32) / curPage.h));
+  };
+
+  useEffect(() => {
+    if (!presenting) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    const exit = () => {
+      if (!document.fullscreenElement) setPresenting(false);
+    };
+    document.addEventListener("fullscreenchange", exit);
+    return () => document.removeEventListener("fullscreenchange", exit);
+  }, [presenting]);
+
+  if (!nb || !loaded)
+    return (
+      <div className="grid min-h-[70vh] place-items-center text-muted-foreground">
+        Opening notebook…
+      </div>
+    );
+
+  const shownPages = layout === "vertical" ? pages : pages.slice(current, current + 1);
+  const bookmarkedPages = pages
+    .map((p, i) => ({ p, i }))
+    .filter((x) => x.p.bookmarked || x.p.title);
+
+  const pageProps = (p: Page) => ({
+    page: p,
+    zoom,
+    visible: layout === "horizontal" || visible.has(p.id),
+    images,
+    bg: p.bg ? (bgs.get(p.bg) ?? null) : null,
+    tools: presenting ? { ...tools, tool: "laser" as const } : tools,
+    readOnly,
+    faded,
+    selection: selection?.pageId === p.id ? selection.ids : [],
+    editingText: editing?.pageId === p.id ? editing.id : null,
+    recording: recording ? { rec: recording.rec, start: recording.start } : null,
+    onSelect: (pageId: string, ids: string[]) => setSelection(ids.length ? { pageId, ids } : null),
+    onChange: setPageElements,
+    onEditText: (pageId: string, id: string | null) => setEditing(id ? { pageId, id } : null),
+    onPen: () => {
+      if (tools.fingerDraw) {
+        setTools({ fingerDraw: false });
+        toast("Stylus detected — fingers now scroll and zoom. Change this in Settings.", {
+          duration: 3500,
+        });
+      }
+    },
+    onFocus: (pageId: string) => {
+      const i = pagesRef.current.findIndex((x) => x.id === pageId);
+      if (i >= 0 && i !== current) setCurrent(i);
+    },
+    renderSelectionMenu: (box: Box) => (
+      <SelectionMenu
+        count={selection?.ids.length ?? 0}
+        onColor={recolorSelection}
+        onCopy={() => copySelection()}
+        onCut={() => copySelection(true)}
+        onDuplicate={duplicateSelection}
+        onDelete={deleteSelection}
+        onFront={() => reorderSelection(true)}
+        onBack={() => reorderSelection(false)}
+        onSave={() => void saveSelectionAsElement()}
+        onDone={() => setSelection(null)}
+        boxW={box.w}
+      />
+    ),
+  });
+
+  return (
+    <div
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col bg-[#e9f1f1] dark:bg-[#0b1516]",
+        presenting && "bg-black",
+      )}
+    >
+      {/* Top bar */}
+      {!presenting && (
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-card px-2">
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => {
+              setSelection(null);
+              onClose();
+            }}
+            aria-label="Back to library"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <Button
+            size="icon"
+            variant={sidebar ? "secondary" : "ghost"}
+            onClick={() => setSidebar((s) => (s ? null : "pages"))}
+            aria-label="Pages"
+          >
+            <PanelLeft className="h-5 w-5" />
+          </Button>
+          <input
+            className="w-28 min-w-0 truncate rounded bg-transparent px-1 font-display text-lg text-primary outline-none focus:bg-secondary sm:w-56"
+            value={nb.title}
+            onChange={(e) => setNb({ ...nb, title: e.target.value })}
+            onBlur={() =>
+              void store.putNotebook({
+                ...nb,
+                title: nb.title.trim() || "Untitled",
+                updatedAt: Date.now(),
+              })
+            }
+            aria-label="Notebook title"
+          />
+          <div className="ml-auto flex items-center gap-0.5">
+            <Button
+              size="icon"
+              variant="ghost"
+              disabled={!undo.current.length}
+              onClick={doUndo}
+              aria-label="Undo"
+            >
+              <Undo2 className="h-5 w-5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              disabled={!redo.current.length}
+              onClick={doRedo}
+              aria-label="Redo"
+            >
+              <Redo2 className="h-5 w-5" />
+            </Button>
+            <Button
+              size="icon"
+              variant={sidebar === "search" ? "secondary" : "ghost"}
+              onClick={() => setSidebar((s) => (s === "search" ? null : "search"))}
+              aria-label="Search"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => curPage && patchPage(current, { bookmarked: !curPage.bookmarked })}
+              aria-label="Bookmark page"
+            >
+              {curPage?.bookmarked ? (
+                <BookmarkCheck className="h-5 w-5 text-accent" />
+              ) : (
+                <Bookmark className="h-5 w-5" />
+              )}
+            </Button>
+            {recording ? (
+              <Button size="sm" variant="destructive" onClick={stopRecording} className="gap-1">
+                <StopCircle className="h-4 w-4" />
+                <RecTimer start={recording.start} />
+              </Button>
+            ) : (
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => void startRecording()}
+                aria-label="Record audio"
+              >
+                <Mic className="h-5 w-5" />
+              </Button>
+            )}
+            <Button size="icon" variant="ghost" onClick={() => addPage()} aria-label="Add page">
+              <Plus className="h-5 w-5" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" aria-label="More">
+                  <MoreHorizontal className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel>
+                  Page {current + 1} of {pages.length}
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => addPage(current)}>
+                  <Plus /> Add page before
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => addPage(current + 1)}>
+                  <Plus /> Add page after
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPageDialog({ scope: "this" })}>
+                  <LayoutGrid /> Change template…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => duplicatePage(current)}>
+                  <Copy /> Duplicate page
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const t = window.prompt(
+                      "Page title (shows in the outline)",
+                      curPage?.title ?? "",
+                    );
+                    if (t !== null) patchPage(current, { title: t.trim() });
+                  }}
+                >
+                  <Type /> Rename page
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    bgTarget.current = "this";
+                    bgInput.current?.click();
+                  }}
+                >
+                  <FileImage /> Image as page background…
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => curPage && setPageElements(curPage.id, [], curPage.elements)}
+                >
+                  <Eraser /> Clear page
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" onClick={() => deletePage(current)}>
+                  <Trash2 /> Delete page
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => pdfInput.current?.click()}>
+                  <FileText /> Insert PDF pages…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => imgInput.current?.click()}>
+                  <ImagePlus /> Insert image…
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    curPage &&
+                    setPageElements(
+                      curPage.id,
+                      curPage.elements.map((e) =>
+                        e.kind === "tape" ? { ...e, revealed: true } : e,
+                      ),
+                      curPage.elements,
+                    )
+                  }
+                >
+                  <Eye /> Reveal all tape
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    curPage &&
+                    setPageElements(
+                      curPage.id,
+                      curPage.elements.map((e) =>
+                        e.kind === "tape" ? { ...e, revealed: false } : e,
+                      ),
+                      curPage.elements,
+                    )
+                  }
+                >
+                  <EyeOff /> Hide all tape
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => void doExportPdf("all")}>
+                  <Download /> Export notebook as PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void doExportPdf("current")}>
+                  <Download /> Export this page as PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void doExportPdf("bookmarked")}>
+                  <Download /> Export bookmarked pages
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => curPage && void exportPng(store, nb.title, curPage)}
+                >
+                  <FileImage /> Export page as image
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => void persist().then(() => exportBackup(store, [nb.id]))}
+                >
+                  <Save /> Share as Graphite file
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setPresenting(true)}>
+                  <Presentation /> Presentation mode
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setReadOnly((r) => !r)}>
+                  {readOnly ? <Unlock /> : <Lock />}{" "}
+                  {readOnly ? "Turn off read-only" : "Read-only mode"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <SettingsPopover
+              tools={tools}
+              setTools={setTools}
+              layout={layout}
+              setLayout={setLayout}
+              onAllTemplate={() => setPageDialog({ scope: "all" })}
+              onAllBg={() => {
+                bgTarget.current = "all";
+                bgInput.current?.click();
+              }}
+            />
+          </div>
+        </header>
+      )}
+
+      {/* Toolbar */}
+      {!presenting && !readOnly && (
+        <Toolbar
+          tools={tools}
+          setTools={setTools}
+          onImage={() => imgInput.current?.click()}
+          onSticker={insertSticker}
+          onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
+          canPaste={!!clipboard.current}
+          onPaste={() => paste()}
+        />
+      )}
+      {readOnly && !presenting && (
+        <div className="flex items-center justify-center gap-2 border-b bg-secondary py-1.5 text-xs text-muted-foreground">
+          <Lock className="h-3.5 w-3.5" /> Read-only — tap tape to reveal it.{" "}
+          <button className="font-semibold text-accent" onClick={() => setReadOnly(false)}>
+            Edit
+          </button>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        {sidebar && !presenting && (
+          <aside className="flex w-60 shrink-0 flex-col border-r bg-card sm:w-64">
+            <div className="flex gap-1 border-b p-1.5 text-xs">
+              {(["pages", "outline", "search", "audio", "elements"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setSidebar(t)}
+                  className={cn(
+                    "flex-1 rounded px-1 py-1 font-semibold capitalize",
+                    sidebar === t ? "bg-secondary text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {t === "outline" ? "Marks" : t}
+                </button>
+              ))}
+              <button onClick={() => setSidebar(null)} aria-label="Close">
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {sidebar === "pages" && (
+                <PageList
+                  pages={pages}
+                  current={current}
+                  bgs={bgs}
+                  images={images}
+                  onGo={goTo}
+                  onMove={movePage}
+                  onDuplicate={duplicatePage}
+                  onDelete={deletePage}
+                  onBookmark={(i) => patchPage(i, { bookmarked: !pages[i]!.bookmarked })}
+                  onAdd={() => addPage(pages.length)}
+                />
+              )}
+              {sidebar === "outline" &&
+                (bookmarkedPages.length ? (
+                  bookmarkedPages.map(({ p, i }) => (
+                    <button
+                      key={p.id}
+                      onClick={() => goTo(i)}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-secondary"
+                    >
+                      {p.bookmarked ? (
+                        <BookmarkCheck className="h-4 w-4 shrink-0 text-accent" />
+                      ) : (
+                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      )}
+                      <span className="truncate">{p.title || `Page ${i + 1}`}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{i + 1}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="p-2 text-sm text-muted-foreground">
+                    Bookmark or rename pages to build an outline.
+                  </p>
+                ))}
+              {sidebar === "search" && <SearchPanel pages={pages} onGo={goTo} />}
+              {sidebar === "audio" && (
+                <AudioPanel
+                  recordings={recordings}
+                  recording={!!recording}
+                  onStart={() => void startRecording()}
+                  onStop={stopRecording}
+                  onPlayback={setPlayback}
+                  onDelete={async (id) => {
+                    await store.deleteRecording(id);
+                    setRecordings((v) => v.filter((r) => r.id !== id));
+                  }}
+                  onRename={async (r, name) => {
+                    const n = { ...r, name };
+                    await store.putRecording(n);
+                    setRecordings((v) => v.map((x) => (x.id === r.id ? n : x)));
+                  }}
+                />
+              )}
+              {sidebar === "elements" && (
+                <ElementsPanel
+                  saved={saved}
+                  onInsert={(s) => void insertSaved(s)}
+                  onSticker={insertSticker}
+                  onDelete={async (id) => {
+                    await store.deleteSavedElement(id);
+                    setSaved((v) => v.filter((s) => s.id !== id));
+                  }}
+                />
+              )}
+            </div>
+          </aside>
+        )}
+
+        <div
+          ref={scroller}
+          data-graphite-scroller
+          className={cn(
+            "relative min-w-0 flex-1 overflow-auto overscroll-contain",
+            presenting && "grid place-items-center",
+          )}
+        >
+          <div
+            className="flex min-w-fit flex-col items-center gap-5 px-4 py-5"
+            style={{ width: "max-content", minWidth: "100%" }}
+          >
+            {shownPages.map((p) => {
+              const i = pages.indexOf(p);
+              return (
+                <div key={p.id} data-pid={p.id} className="relative">
+                  <PageCanvas {...pageProps(p)} />
+                  {!presenting && (
+                    <span className="pointer-events-none absolute -bottom-4 right-0 text-[10px] text-muted-foreground">
+                      {p.bookmarked && "★ "}
+                      {i + 1} / {pages.length}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+            {layout === "vertical" && !presenting && !readOnly && (
+              <button
+                onClick={() => addPage(pages.length)}
+                className="mb-10 flex items-center gap-2 rounded-full border border-dashed border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-secondary"
+              >
+                <Plus className="h-4 w-4" /> Add page
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer: page nav + zoom */}
+      <footer
+        className={cn(
+          "flex h-10 shrink-0 items-center gap-1 border-t bg-card px-2 text-xs",
+          presenting && "absolute inset-x-0 bottom-0 border-0 bg-black/50 text-white",
+        )}
+      >
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8"
+          disabled={current === 0}
+          onClick={() => goTo(current - 1)}
+          aria-label="Previous page"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="min-w-16 text-center tabular-nums">
+          {current + 1} / {pages.length}
+        </span>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8"
+          disabled={current >= pages.length - 1}
+          onClick={() => goTo(current + 1)}
+          aria-label="Next page"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        {presenting && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-2 text-white"
+            onClick={() => setPresenting(false)}
+          >
+            <X className="h-4 w-4" /> Exit
+          </Button>
+        )}
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            onClick={() => setZoom((z) => Math.max(0.25, z / 1.2))}
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </Button>
+          <button className="w-12 tabular-nums" onClick={fitWidth} title="Fit width">
+            {Math.round(zoom * 100)}%
+          </button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            onClick={() => setZoom((z) => Math.min(4, z * 1.2))}
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={fitPage}>
+            Fit page
+          </Button>
+        </div>
+      </footer>
+
+      {busy && (
+        <div className="absolute inset-0 z-[60] grid place-items-center bg-black/30">
+          <div className="rounded-xl bg-card px-6 py-4 font-semibold text-primary shadow-lg">
+            {busy}
+          </div>
+        </div>
+      )}
+
+      <input
+        ref={pdfInput}
+        type="file"
+        accept="application/pdf"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void addPdf(f);
+        }}
+      />
+      <input
+        ref={imgInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const f = e.target.files;
+          if (f) void insertImages(Array.from(f));
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={bgInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void setBackgroundImage(f);
+        }}
+      />
+
+      <PageSetupDialog
+        open={!!pageDialog}
+        scope={pageDialog?.scope ?? "this"}
+        page={curPage}
+        onClose={() => setPageDialog(null)}
+        onApply={(patch, scope) => {
+          if (scope === "all")
+            commitPages(
+              pages.map((p) => ({
+                ...p,
+                ...patch,
+                ...(patch.template ? { bg: p.bg && patch.template === "blank" ? p.bg : p.bg } : {}),
+              })),
+            );
+          else patchPage(current, patch);
+          const d = {
+            ...nb.defaults,
+            ...(patch.template ? { template: patch.template } : {}),
+            ...(patch.paper ? { paper: patch.paper } : {}),
+          };
+          const n = { ...nb, defaults: d };
+          setNb(n);
+          void store.putNotebook(n);
+          setPageDialog(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function RecTimer({ start }: { start: number }) {
+  const [, t] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => t((x) => x + 1), 1000);
+    return () => clearInterval(i);
+  }, []);
+  const s = Math.floor((Date.now() - start) / 1000);
+  return (
+    <span className="tabular-nums">
+      {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
+    </span>
+  );
+}
+
+/* ---------------- Toolbar ---------------- */
+function ToolButton({
+  active,
+  onClick,
+  label,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors",
+        active
+          ? "bg-primary text-primary-foreground shadow-sm"
+          : "text-foreground/80 hover:bg-secondary",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+function Swatch({
+  color,
+  active,
+  onClick,
+  size = 22,
+}: {
+  color: string;
+  active?: boolean;
+  onClick: () => void;
+  size?: number;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={`Colour ${color}`}
+      className={cn(
+        "shrink-0 rounded-full ring-offset-2 ring-offset-card transition",
+        active ? "ring-2 ring-primary" : "ring-1 ring-black/15",
+      )}
+      style={{ width: size, height: size, background: color }}
+    />
+  );
+}
+function ColorPicker({
+  value,
+  colors,
+  onChange,
+}: {
+  value: string;
+  colors: string[];
+  onChange: (c: string) => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          className="h-6 w-6 shrink-0 rounded-full ring-2 ring-offset-2 ring-primary/40"
+          style={{ background: value }}
+          aria-label="More colours"
+        />
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-3">
+        <div className="grid grid-cols-6 gap-2">
+          {colors.map((c) => (
+            <Swatch key={c} color={c} active={c === value} onClick={() => onChange(c)} />
+          ))}
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          Custom{" "}
+          <input
+            type="color"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="h-7 w-12 cursor-pointer rounded border"
+          />
+        </label>
+      </PopoverContent>
+    </Popover>
+  );
+}
+function Widths({
+  value,
+  options,
+  onChange,
+}: {
+  value: number;
+  options: number[];
+  onChange: (w: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      {options.map((w) => (
+        <button
+          key={w}
+          onClick={() => onChange(w)}
+          className={cn(
+            "grid h-7 w-7 place-items-center rounded-md",
+            Math.abs(value - w) < 0.01
+              ? "bg-secondary ring-1 ring-primary/40"
+              : "hover:bg-secondary",
+          )}
+          aria-label={`Width ${w}`}
+        >
+          <span
+            className="rounded-full bg-foreground"
+            style={{
+              width: Math.min(18, Math.max(3, w * (options[0]! > 6 ? 0.6 : 1.6))),
+              height: Math.min(18, Math.max(3, w * (options[0]! > 6 ? 0.6 : 1.6))),
+            }}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Toolbar({
+  tools,
+  setTools,
+  onImage,
+  onSticker,
+  onElements,
+  canPaste,
+  onPaste,
+}: {
+  tools: ToolState;
+  setTools: (p: Partial<ToolState> | ((t: ToolState) => ToolState)) => void;
+  onImage: () => void;
+  onSticker: (s: string) => void;
+  onElements: () => void;
+  canPaste: boolean;
+  onPaste: () => void;
+}) {
+  const t = tools.tool;
+  const sub = (
+    k: "pen" | "highlighter" | "eraser" | "lasso" | "shape" | "tape" | "text" | "laser",
+    patch: object,
+  ) => setTools((s) => ({ ...s, [k]: { ...s[k], ...patch } }));
+  return (
+    <div className="shrink-0 border-b bg-card">
+      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-2 py-1">
+        <ToolButton active={t === "pen"} onClick={() => setTools({ tool: "pen" })} label="Pen (P)">
+          <Pen className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "highlighter"}
+          onClick={() => setTools({ tool: "highlighter" })}
+          label="Highlighter (H)"
+        >
+          <Highlighter className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "eraser"}
+          onClick={() => setTools({ tool: "eraser" })}
+          label="Eraser (E)"
+        >
+          <Eraser className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "lasso"}
+          onClick={() => setTools({ tool: "lasso" })}
+          label="Lasso (L)"
+        >
+          <Lasso className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "shape"}
+          onClick={() => setTools({ tool: "shape" })}
+          label="Shapes (S)"
+        >
+          <Shapes className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "text"}
+          onClick={() => setTools({ tool: "text" })}
+          label="Text (T)"
+        >
+          <Type className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "tape"}
+          onClick={() => setTools({ tool: "tape" })}
+          label="Study tape (K)"
+        >
+          <Minus className="h-5 w-5 stroke-[5]" />
+        </ToolButton>
+        <ToolButton active={false} onClick={onImage} label="Insert image">
+          <ImagePlus className="h-5 w-5" />
+        </ToolButton>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-secondary"
+              aria-label="Stickers"
+            >
+              <Sticker className="h-5 w-5" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-2">
+            <div className="grid grid-cols-6 gap-1">
+              {STICKERS.map((s) => (
+                <button
+                  key={s}
+                  className="rounded p-1 text-2xl hover:bg-secondary"
+                  onClick={() => onSticker(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={onElements}>
+              My elements…
+            </Button>
+          </PopoverContent>
+        </Popover>
+        <ToolButton
+          active={t === "laser"}
+          onClick={() => setTools({ tool: "laser" })}
+          label="Laser pointer (X)"
+        >
+          <Pointer className="h-5 w-5" />
+        </ToolButton>
+        <ToolButton
+          active={t === "hand"}
+          onClick={() => setTools({ tool: "hand" })}
+          label="Scroll / read (Space)"
+        >
+          <Hand className="h-5 w-5" />
+        </ToolButton>
+        {canPaste && (
+          <ToolButton active={false} onClick={onPaste} label="Paste">
+            <ClipboardPaste className="h-5 w-5" />
+          </ToolButton>
+        )}
+        <span className="mx-1 h-6 w-px shrink-0 bg-border" />
+        {/* Tool options */}
+        {t === "pen" && (
+          <>
+            <select
+              value={tools.pen.style}
+              onChange={(e) => sub("pen", { style: e.target.value })}
+              className="h-8 rounded-md border bg-card px-1 text-xs"
+              aria-label="Pen type"
+            >
+              <option value="fountain">Fountain pen</option>
+              <option value="ball">Ball pen</option>
+              <option value="brush">Brush pen</option>
+            </select>
+            {tools.penFavorites.map((c, i) => (
+              <Swatch
+                key={i}
+                color={c}
+                active={tools.pen.color === c}
+                onClick={() => sub("pen", { color: c })}
+              />
+            ))}
+            <ColorPicker
+              value={tools.pen.color}
+              colors={INK_COLORS}
+              onChange={(c) =>
+                setTools((s) => ({
+                  ...s,
+                  pen: { ...s.pen, color: c },
+                  penFavorites: s.penFavorites.includes(c)
+                    ? s.penFavorites
+                    : [c, ...s.penFavorites.slice(0, 2)],
+                }))
+              }
+            />
+            <Widths
+              value={tools.pen.width}
+              options={[1.2, 2.4, 4.5]}
+              onChange={(w) => sub("pen", { width: w })}
+            />
+            <WidthSlider
+              value={tools.pen.width}
+              min={0.5}
+              max={12}
+              onChange={(w) => sub("pen", { width: w })}
+            />
+          </>
+        )}
+        {t === "highlighter" && (
+          <>
+            {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.highlighter.color === c}
+                onClick={() => sub("highlighter", { color: c })}
+              />
+            ))}
+            <ColorPicker
+              value={tools.highlighter.color}
+              colors={HIGHLIGHT_COLORS}
+              onChange={(c) => sub("highlighter", { color: c })}
+            />
+            <Widths
+              value={tools.highlighter.width}
+              options={[10, 16, 26]}
+              onChange={(w) => sub("highlighter", { width: w })}
+            />
+            <label className="flex shrink-0 items-center gap-1 text-xs">
+              <Switch
+                checked={tools.highlighter.straight}
+                onCheckedChange={(v) => sub("highlighter", { straight: v })}
+              />{" "}
+              Straight line
+            </label>
+          </>
+        )}
+        {t === "eraser" && (
+          <>
+            <select
+              value={tools.eraser.mode}
+              onChange={(e) => sub("eraser", { mode: e.target.value })}
+              className="h-8 rounded-md border bg-card px-1 text-xs"
+              aria-label="Eraser type"
+            >
+              <option value="precise">Precise eraser</option>
+              <option value="stroke">Stroke eraser</option>
+            </select>
+            <Widths
+              value={tools.eraser.size}
+              options={[6, 12, 30]}
+              onChange={(w) => sub("eraser", { size: w })}
+            />
+            <label className="flex shrink-0 items-center gap-1 text-xs">
+              <Switch
+                checked={tools.eraser.highlighterOnly}
+                onCheckedChange={(v) => sub("eraser", { highlighterOnly: v })}
+              />{" "}
+              Highlighter only
+            </label>
+          </>
+        )}
+        {t === "lasso" && (
+          <>
+            {(["ink", "images", "text"] as const).map((k) => (
+              <label key={k} className="flex shrink-0 items-center gap-1 text-xs capitalize">
+                <Switch
+                  checked={tools.lasso[k]}
+                  onCheckedChange={(v) => sub("lasso", { [k]: v })}
+                />{" "}
+                {k === "ink" ? "Handwriting & shapes" : k}
+              </label>
+            ))}
+          </>
+        )}
+        {t === "shape" && (
+          <>
+            {(
+              [
+                ["auto", Sparkle, "Draw & auto-shape"],
+                ["line", Minus, "Line"],
+                ["arrow", MoveRight, "Arrow"],
+                ["rect", Square, "Rectangle"],
+                ["ellipse", Circle, "Ellipse"],
+                ["triangle", Triangle, "Triangle"],
+              ] as const
+            ).map(([k, I, l]) => (
+              <ToolButton
+                key={k}
+                active={tools.shape.kind === k}
+                onClick={() => sub("shape", { kind: k })}
+                label={l}
+              >
+                <I className="h-4 w-4" />
+              </ToolButton>
+            ))}
+            <ColorPicker
+              value={tools.shape.color}
+              colors={INK_COLORS}
+              onChange={(c) => sub("shape", { color: c })}
+            />
+            <Widths
+              value={tools.shape.width}
+              options={[1.2, 2.4, 4.5]}
+              onChange={(w) => sub("shape", { width: w })}
+            />
+            <label className="flex shrink-0 items-center gap-1 text-xs">
+              <Switch
+                checked={tools.shape.fill}
+                onCheckedChange={(v) => sub("shape", { fill: v })}
+              />{" "}
+              Fill
+            </label>
+          </>
+        )}
+        {t === "tape" && (
+          <>
+            {TAPE_COLORS.map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.tape.color === c}
+                onClick={() => sub("tape", { color: c })}
+              />
+            ))}
+            <Widths
+              value={tools.tape.width}
+              options={[14, 22, 34]}
+              onChange={(w) => sub("tape", { width: w })}
+            />
+            <span className="shrink-0 text-xs text-muted-foreground">
+              Cover answers · tap to reveal
+            </span>
+          </>
+        )}
+        {t === "text" && (
+          <>
+            <select
+              value={tools.text.font}
+              onChange={(e) => sub("text", { font: e.target.value })}
+              className="h-8 rounded-md border bg-card px-1 text-xs"
+              aria-label="Font"
+            >
+              <option value="sans">Sans</option>
+              <option value="serif">Serif</option>
+              <option value="mono">Mono</option>
+              <option value="hand">Handwritten</option>
+            </select>
+            <select
+              value={tools.text.size}
+              onChange={(e) => sub("text", { size: Number(e.target.value) })}
+              className="h-8 rounded-md border bg-card px-1 text-xs"
+              aria-label="Size"
+            >
+              {[12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <ColorPicker
+              value={tools.text.color}
+              colors={INK_COLORS}
+              onChange={(c) => sub("text", { color: c })}
+            />
+            <ToolButton
+              active={tools.text.bold}
+              onClick={() => sub("text", { bold: !tools.text.bold })}
+              label="Bold"
+            >
+              <Bold className="h-4 w-4" />
+            </ToolButton>
+            <ToolButton
+              active={tools.text.italic}
+              onClick={() => sub("text", { italic: !tools.text.italic })}
+              label="Italic"
+            >
+              <Italic className="h-4 w-4" />
+            </ToolButton>
+            {(
+              [
+                ["left", AlignLeft],
+                ["center", AlignCenter],
+                ["right", AlignRight],
+              ] as const
+            ).map(([a, I]) => (
+              <ToolButton
+                key={a}
+                active={tools.text.align === a}
+                onClick={() => sub("text", { align: a })}
+                label={`Align ${a}`}
+              >
+                <I className="h-4 w-4" />
+              </ToolButton>
+            ))}
+          </>
+        )}
+        {t === "laser" && (
+          <>
+            {["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"].map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.laser.color === c}
+                onClick={() => sub("laser", { color: c })}
+              />
+            ))}
+            <select
+              value={tools.laser.mode}
+              onChange={(e) => sub("laser", { mode: e.target.value })}
+              className="h-8 rounded-md border bg-card px-1 text-xs"
+            >
+              <option value="trail">Trail</option>
+              <option value="dot">Dot</option>
+            </select>
+          </>
+        )}
+        {t === "hand" && (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            Drag to scroll · tap tape to reveal
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+function WidthSlider({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className="shrink-0 rounded-md px-1.5 py-1 text-xs tabular-nums text-muted-foreground hover:bg-secondary">
+          {value.toFixed(1)}
+          <ChevronDown className="ml-0.5 inline h-3 w-3" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-52 p-3">
+        <Slider
+          min={min}
+          max={max}
+          step={0.1}
+          value={[value]}
+          onValueChange={(v) => onChange(v[0]!)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SelectionMenu(p: {
+  count: number;
+  boxW: number;
+  onColor: (c: string) => void;
+  onCopy: () => void;
+  onCut: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onFront: () => void;
+  onBack: () => void;
+  onSave: () => void;
+  onDone: () => void;
+}) {
+  const btn = "grid h-8 w-8 place-items-center rounded-md hover:bg-white/15";
+  return (
+    <div
+      className="flex items-center gap-0.5 rounded-xl bg-[#0b3a3c] px-1.5 py-1 text-white shadow-lg"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Popover>
+        <PopoverTrigger asChild>
+          <button className={btn} aria-label="Colour">
+            <span className="h-4 w-4 rounded-full bg-gradient-to-br from-red-500 via-teal-400 to-blue-600" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-52 p-2">
+          <div className="grid grid-cols-6 gap-2">
+            {[...INK_COLORS, ...HIGHLIGHT_COLORS.slice(0, 6)].map((c) => (
+              <Swatch key={c} color={c} onClick={() => p.onColor(c)} />
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <button className={btn} onClick={p.onCopy} aria-label="Copy" title="Copy">
+        <Copy className="h-4 w-4" />
+      </button>
+      <button className={btn} onClick={p.onCut} aria-label="Cut" title="Cut">
+        <Scissors className="h-4 w-4" />
+      </button>
+      <button className={btn} onClick={p.onDuplicate} aria-label="Duplicate" title="Duplicate">
+        <Hexagon className="h-4 w-4" />
+      </button>
+      <button
+        className={btn}
+        onClick={p.onFront}
+        aria-label="Bring to front"
+        title="Bring to front"
+      >
+        <ArrowUpToLine className="h-4 w-4" />
+      </button>
+      <button className={btn} onClick={p.onBack} aria-label="Send to back" title="Send to back">
+        <ArrowDownToLine className="h-4 w-4" />
+      </button>
+      <button
+        className={btn}
+        onClick={p.onSave}
+        aria-label="Save as element"
+        title="Save as element"
+      >
+        <Save className="h-4 w-4" />
+      </button>
+      <button className={btn} onClick={p.onDelete} aria-label="Delete" title="Delete">
+        <Trash2 className="h-4 w-4 text-red-300" />
+      </button>
+      <span className="px-1 text-[10px] text-white/70">{p.count}</span>
+    </div>
+  );
+}
+
+function SettingsPopover({
+  tools,
+  setTools,
+  layout,
+  setLayout,
+  onAllTemplate,
+  onAllBg,
+}: {
+  tools: ToolState;
+  setTools: (p: Partial<ToolState>) => void;
+  layout: "vertical" | "horizontal";
+  setLayout: (l: "vertical" | "horizontal") => void;
+  onAllTemplate: () => void;
+  onAllBg: () => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button size="icon" variant="ghost" aria-label="Settings">
+          <Settings2 className="h-5 w-5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 space-y-3 p-4 text-sm">
+        <p className="font-display text-lg text-primary">Notebook settings</p>
+        <label className="flex items-center justify-between gap-3">
+          Draw with finger
+          <Switch checked={tools.fingerDraw} onCheckedChange={(v) => setTools({ fingerDraw: v })} />
+        </label>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          Off: only a stylus or mouse draws; fingers scroll and pinch-zoom (palm rejection).
+        </p>
+        <label className="flex items-center justify-between gap-3">
+          Draw & hold to snap shapes
+          <Switch checked={tools.holdToSnap} onCheckedChange={(v) => setTools({ holdToSnap: v })} />
+        </label>
+        <div className="flex items-center justify-between gap-3">
+          Scroll direction
+          <select
+            value={layout}
+            onChange={(e) => setLayout(e.target.value as "vertical" | "horizontal")}
+            className="h-8 rounded-md border bg-card px-2 text-xs"
+          >
+            <option value="vertical">Vertical (continuous)</option>
+            <option value="horizontal">Page by page</option>
+          </select>
+        </div>
+        <Button variant="outline" size="sm" className="w-full" onClick={onAllTemplate}>
+          Change template for all pages…
+        </Button>
+        <Button variant="outline" size="sm" className="w-full" onClick={onAllBg}>
+          Image background for all pages…
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Shortcuts: P pen · H highlighter · E eraser · L lasso · S shapes · T text · K tape · X
+          laser · Space scroll · ⌘/Ctrl+Z undo · ⌘/Ctrl+C/X/V/D · ⌘/Ctrl +/− zoom.
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* ---------------- Side panels ---------------- */
+function Thumb({
+  page,
+  bg,
+  images,
+}: {
+  page: Page;
+  bg: HTMLImageElement | null;
+  images: Map<string, HTMLImageElement>;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const s = 150 / page.w;
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = 150 * 2;
+    c.height = Math.round(page.h * s * 2);
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(s * 2, 0, 0, s * 2, 0, 0);
+    drawPage(ctx, page, bg, { images, paper: page.paper });
+  }, [page, bg, images, s]);
+  return (
+    <canvas
+      ref={ref}
+      style={{ width: 150, height: page.h * s }}
+      className="rounded-sm bg-white shadow ring-1 ring-black/10"
+    />
+  );
+}
+function PageList({
+  pages,
+  current,
+  bgs,
+  images,
+  onGo,
+  onMove,
+  onDuplicate,
+  onDelete,
+  onBookmark,
+  onAdd,
+}: {
+  pages: Page[];
+  current: number;
+  bgs: Map<string, HTMLImageElement>;
+  images: Map<string, HTMLImageElement>;
+  onGo: (i: number) => void;
+  onMove: (a: number, b: number) => void;
+  onDuplicate: (i: number) => void;
+  onDelete: (i: number) => void;
+  onBookmark: (i: number) => void;
+  onAdd: () => void;
+}) {
+  const [drag, setDrag] = useState<number | null>(null);
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {pages.map((p, i) => (
+        <div
+          key={p.id}
+          draggable
+          onDragStart={() => setDrag(i)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={() => {
+            if (drag !== null) onMove(drag, i);
+            setDrag(null);
+          }}
+          className={cn(
+            "group relative rounded-md p-1.5",
+            i === current ? "bg-secondary ring-2 ring-primary/50" : "hover:bg-secondary/60",
+          )}
+        >
+          <button onClick={() => onGo(i)} className="block">
+            <Thumb page={p} bg={p.bg ? (bgs.get(p.bg) ?? null) : null} images={images} />
+          </button>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+            <span className="truncate">
+              {p.bookmarked && "★ "}
+              {p.title || `Page ${i + 1}`}
+            </span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="rounded p-0.5 hover:bg-card" aria-label="Page options">
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => onBookmark(i)}>
+                  <Bookmark /> {p.bookmarked ? "Remove bookmark" : "Bookmark"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDuplicate(i)}>
+                  <Copy /> Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={i === 0} onClick={() => onMove(i, i - 1)}>
+                  <ArrowUpToLine /> Move up
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={i === pages.length - 1}
+                  onClick={() => onMove(i, i + 1)}
+                >
+                  <ArrowDownToLine /> Move down
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" onClick={() => onDelete(i)}>
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      ))}
+      <button
+        onClick={onAdd}
+        className="flex h-20 w-[150px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground hover:bg-secondary"
+      >
+        <Plus className="mr-1 h-4 w-4" /> Page
+      </button>
+      <p className="px-2 text-center text-[10px] text-muted-foreground">
+        Drag thumbnails to reorder.
+      </p>
+    </div>
+  );
+}
+function SearchPanel({ pages, onGo }: { pages: Page[]; onGo: (i: number) => void }) {
+  const [q, setQ] = useState("");
+  const hits = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (s.length < 2) return [];
+    const out: { i: number; text: string }[] = [];
+    pages.forEach((p, i) => {
+      if (p.title?.toLowerCase().includes(s)) out.push({ i, text: p.title });
+      for (const e of p.elements)
+        if (e.kind === "text" && e.text.toLowerCase().includes(s)) out.push({ i, text: e.text });
+    });
+    return out;
+  }, [q, pages]);
+  return (
+    <div className="space-y-2">
+      <Input
+        autoFocus
+        placeholder="Search typed text & page titles"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {hits.map((h, k) => (
+        <button
+          key={k}
+          onClick={() => onGo(h.i)}
+          className="block w-full rounded-md p-2 text-left text-sm hover:bg-secondary"
+        >
+          <span className="text-xs font-semibold text-accent">Page {h.i + 1}</span>
+          <span className="line-clamp-2 block">{h.text}</span>
+        </button>
+      ))}
+      {q.trim().length >= 2 && !hits.length && (
+        <p className="text-sm text-muted-foreground">No matches.</p>
+      )}
+    </div>
+  );
+}
+function AudioPanel({
+  recordings,
+  recording,
+  onStart,
+  onStop,
+  onPlayback,
+  onDelete,
+  onRename,
+}: {
+  recordings: Recording[];
+  recording: boolean;
+  onStart: () => void;
+  onStop: () => void;
+  onPlayback: (p: { rec: string; time: number } | null) => void;
+  onDelete: (id: string) => void;
+  onRename: (r: Recording, name: string) => void;
+}) {
+  const [playing, setPlaying] = useState<string | null>(null);
+  const urls = useMemo(
+    () => new Map(recordings.map((r) => [r.id, URL.createObjectURL(r.blob)])),
+    [recordings],
+  );
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  return (
+    <div className="space-y-3">
+      <Button
+        className="w-full gap-2"
+        variant={recording ? "destructive" : "default"}
+        onClick={recording ? onStop : onStart}
+      >
+        {recording ? (
+          <>
+            <StopCircle className="h-4 w-4" /> Stop recording
+          </>
+        ) : (
+          <>
+            <Mic className="h-4 w-4" /> Record lecture
+          </>
+        )}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        While you record, your writing is time-stamped. On playback, ink written later stays faded
+        until the audio reaches it.
+      </p>
+      {recordings
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((r) => (
+          <div key={r.id} className="rounded-lg border p-2">
+            <div className="flex items-center gap-1">
+              <input
+                defaultValue={r.name}
+                onBlur={(e) =>
+                  e.target.value.trim() &&
+                  e.target.value !== r.name &&
+                  onRename(r, e.target.value.trim())
+                }
+                className="min-w-0 flex-1 truncate bg-transparent text-sm font-semibold outline-none"
+              />
+              <a
+                href={urls.get(r.id)}
+                download={`${r.name}.webm`}
+                className="rounded p-1 hover:bg-secondary"
+                aria-label="Download"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </a>
+              <button
+                className="rounded p-1 hover:bg-secondary"
+                onClick={() => onDelete(r.id)}
+                aria-label="Delete"
+              >
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+              </button>
+            </div>
+            <audio
+              src={urls.get(r.id)}
+              controls
+              className="mt-1 h-8 w-full"
+              onPlay={() => setPlaying(r.id)}
+              onPause={(e) => {
+                onPlayback(null);
+                setPlaying(null);
+                void e;
+              }}
+              onEnded={() => {
+                onPlayback(null);
+                setPlaying(null);
+              }}
+              onTimeUpdate={(e) =>
+                playing === r.id &&
+                onPlayback({ rec: r.id, time: (e.target as HTMLAudioElement).currentTime })
+              }
+            />
+            {playing === r.id ? (
+              <span className="text-[10px] text-accent">
+                <Play className="inline h-3 w-3" /> Replaying notes
+              </span>
+            ) : (
+              <span className="text-[10px] text-muted-foreground">
+                <Pause className="inline h-3 w-3" /> {Math.round(r.duration / 60)} min
+              </span>
+            )}
+          </div>
+        ))}
+    </div>
+  );
+}
+function ElementsPanel({
+  saved,
+  onInsert,
+  onSticker,
+  onDelete,
+}: {
+  saved: SavedElement[];
+  onInsert: (s: SavedElement) => void;
+  onSticker: (s: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Stickers
+      </p>
+      <div className="grid grid-cols-6 gap-1">
+        {STICKERS.map((s) => (
+          <button
+            key={s}
+            className="rounded p-1 text-xl hover:bg-secondary"
+            onClick={() => onSticker(s)}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        My elements
+      </p>
+      {!saved.length && (
+        <p className="text-xs text-muted-foreground">
+          Select anything with the lasso and tap Save to reuse it — diagrams, labels, mnemonics.
+        </p>
+      )}
+      {saved.map((s) => (
+        <div key={s.id} className="flex items-center gap-2 rounded-md border p-2">
+          <button
+            className="min-w-0 flex-1 truncate text-left text-sm font-semibold hover:text-accent"
+            onClick={() => onInsert(s)}
+          >
+            {s.name}
+          </button>
+          <span className="text-[10px] text-muted-foreground">{s.elements.length} items</span>
+          <button onClick={() => onDelete(s.id)} aria-label="Delete">
+            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- Page setup ---------------- */
+export function TemplatePreview({
+  template,
+  paper,
+  w = 794,
+  h = 1123,
+  size = 64,
+}: {
+  template: TemplateId;
+  paper: string;
+  w?: number;
+  h?: number;
+  size?: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const s = size / w;
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = size * 2;
+    c.height = Math.round(h * s * 2);
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(s * 2, 0, 0, s * 2, 0, 0);
+    drawTemplate(ctx, template, w, h, paper);
+  }, [template, paper, w, h, s, size]);
+  return (
+    <canvas
+      ref={ref}
+      style={{ width: size, height: h * s }}
+      className="rounded-sm shadow-sm ring-1 ring-black/10"
+    />
+  );
+}
+function PageSetupDialog({
+  open,
+  scope,
+  page,
+  onClose,
+  onApply,
+}: {
+  open: boolean;
+  scope: "new" | "this" | "all";
+  page: Page | undefined;
+  onClose: () => void;
+  onApply: (patch: Partial<Page>, scope: "this" | "all") => void;
+}) {
+  const [template, setTemplate] = useState<TemplateId>(page?.template ?? "ruled-narrow");
+  const [paper, setPaper] = useState(page?.paper ?? "#ffffff");
+  const [size, setSize] = useState<string>("");
+  const [applyAll, setApplyAll] = useState(scope === "all");
+  useEffect(() => {
+    if (open) {
+      setTemplate(page?.template ?? "ruled-narrow");
+      setPaper(page?.paper ?? "#ffffff");
+      setSize("");
+      setApplyAll(scope === "all");
+    }
+  }, [open, page, scope]);
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Page template</DialogTitle>
+        </DialogHeader>
+        <div className="grid grid-cols-4 gap-3">
+          {TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTemplate(t.id)}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-lg p-1.5 text-[11px]",
+                template === t.id ? "bg-secondary ring-2 ring-primary" : "hover:bg-secondary/60",
+              )}
+            >
+              <TemplatePreview template={t.id} paper={paper} size={60} />
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">Paper</span>
+          {PAPER_COLORS.map((c) => (
+            <Swatch
+              key={c.id}
+              color={c.id}
+              active={paper === c.id}
+              onClick={() => setPaper(c.id)}
+            />
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          Size
+          <select
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            className="h-9 flex-1 rounded-md border bg-card px-2 font-normal"
+          >
+            <option value="">Keep current</option>
+            {Object.keys(PAGE_SIZES).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={applyAll} onCheckedChange={setApplyAll} /> Apply to all pages
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              const sz = size ? PAGE_SIZES[size as keyof typeof PAGE_SIZES] : null;
+              onApply(
+                { template, paper, ...(sz ? { w: sz.w, h: sz.h } : {}) },
+                applyAll ? "all" : "this",
+              );
+            }}
+          >
+            Apply
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

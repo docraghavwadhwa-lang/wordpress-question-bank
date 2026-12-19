@@ -19,7 +19,7 @@ function About() {
   return (
     <PublicPage crumbs={[{ name: "About", to: "/about" }]} eyebrow="About us" title="About Elixir" intro={<p>Elixir by Nirmaya Care is a medical MCQ question bank built for NEET PG, INI-CET and FMGE aspirants and MBBS students.</p>}>
       <Section title="What Elixir does">
-        <p>Elixir brings together {QUESTIONS_HEADLINE} MCQs across all 19 MBBS subjects, organised chapter by chapter, each with a detailed explanation. Students practise in Quiz or Test mode, revise their mistakes, bookmark questions, take the Daily Blitz and track their accuracy and streaks.</p>
+        <p>Elixir brings together {QUESTIONS_HEADLINE} MCQs across all 19 MBBS subjects, organised chapter by chapter, each with a detailed explanation. Students practise in Quiz or Test mode, revise their mistakes, bookmark questions, take Beat the Clock and track their accuracy and streaks.</p>
         <p>Beyond questions, Elixir includes focus sessions, Study Rooms with batchmates, ambient sounds for study and an Android app that works offline.</p>
       </Section>
       <Section title="How we keep questions accurate">

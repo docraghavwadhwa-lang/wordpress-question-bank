@@ -65,7 +65,7 @@ function Privacy() {
       <h2>2. How we use your data</h2>
       <ul>
         <li>To create and secure your account and keep your progress in sync across your devices.</li>
-        <li>To provide Q-banks, reviews, streaks, statistics, Daily Blitz rankings and other study features.</li>
+        <li>To provide Q-banks, reviews, streaks, statistics, Beat the Clock rankings and other study features.</li>
         <li>To give you access to the subjects included in your plan or trial.</li>
         <li>To answer your Elixir AI (Beta) questions.</li>
         <li>To respond to support requests and question reports, and to improve our content.</li>

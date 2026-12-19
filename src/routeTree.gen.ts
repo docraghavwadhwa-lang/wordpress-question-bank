@@ -33,6 +33,7 @@ import { Route as ShippingPolicyRouteImport } from './routes/shipping-policy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
+import { Route as AuthenticatedGraphiteRouteImport } from './routes/_authenticated/graphite'
 import { Route as AuthenticatedHomiesRouteImport } from './routes/_authenticated/homies'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -167,6 +168,11 @@ const AuthenticatedFriendsRoute = AuthenticatedFriendsRouteImport.update({
   path: '/friends',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGraphiteRoute = AuthenticatedGraphiteRouteImport.update({
+  id: '/graphite',
+  path: '/graphite',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHomiesRoute = AuthenticatedHomiesRouteImport.update({
   id: '/homies',
   path: '/homies',
@@ -265,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/friends': typeof AuthenticatedFriendsRoute
+  '/graphite': typeof AuthenticatedGraphiteRoute
   '/homies': typeof AuthenticatedHomiesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -304,6 +311,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/friends': typeof AuthenticatedFriendsRoute
+  '/graphite': typeof AuthenticatedGraphiteRoute
   '/homies': typeof AuthenticatedHomiesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -345,6 +353,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/friends': typeof AuthenticatedFriendsRoute
+  '/_authenticated/graphite': typeof AuthenticatedGraphiteRoute
   '/_authenticated/homies': typeof AuthenticatedHomiesRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -386,6 +395,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/friends'
+    | '/graphite'
     | '/homies'
     | '/library'
     | '/profile'
@@ -425,6 +435,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/friends'
+    | '/graphite'
     | '/homies'
     | '/library'
     | '/profile'
@@ -465,6 +476,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/friends'
+    | '/_authenticated/graphite'
     | '/_authenticated/homies'
     | '/_authenticated/library'
     | '/_authenticated/profile'
@@ -684,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFriendsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/graphite': {
+      id: '/_authenticated/graphite'
+      path: '/graphite'
+      fullPath: '/graphite'
+      preLoaderRoute: typeof AuthenticatedGraphiteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/homies': {
       id: '/_authenticated/homies'
       path: '/homies'
@@ -788,6 +807,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
+  AuthenticatedGraphiteRoute: typeof AuthenticatedGraphiteRoute
   AuthenticatedHomiesRoute: typeof AuthenticatedHomiesRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -799,6 +819,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
+  AuthenticatedGraphiteRoute: AuthenticatedGraphiteRoute,
   AuthenticatedHomiesRoute: AuthenticatedHomiesRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,

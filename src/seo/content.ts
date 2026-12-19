@@ -73,7 +73,7 @@ export const EXAMS: ExamPage[] = [
       "Use Quiz mode while learning a chapter: you see the answer and explanation after each question.",
       "Switch to Test mode with a timer closer to the exam to practise speed and accuracy.",
       "Clear your Mistake Vault every week so wrong answers turn into right ones.",
-      "Take the Daily Blitz to keep all subjects warm and compare your rank.",
+      "Take Beat the Clock to keep all subjects warm and compare your rank.",
     ],
     officialSite: { label: "NBEMS (natboard.edu.in)", url: "https://natboard.edu.in" },
     faqs: [

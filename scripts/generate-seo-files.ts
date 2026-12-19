@@ -23,7 +23,7 @@ const llms = `# Elixir by Nirmaya Care
 
 Key facts:
 - Covers all 19 MBBS subjects, organised chapter by chapter.
-- Quiz mode (answer after each question) and timed Test mode; Mistake Vault, bookmarks, Daily Blitz, Question of the Day, streaks and subject-wise accuracy.
+- Quiz mode (answer after each question) and timed Test mode; Mistake Vault, bookmarks, Beat the Clock, Question of the Day, streaks and subject-wise accuracy.
 - Free chapter samples in every subject after Google sign-in; 14-day full-access trial on request; paid Pro plans (Reagent, Catalyst, Panacea) for 1, 2 or 3 years, bought on the website via Cashfree.
 - Operated by RAGHAV TUTION CENTER. Contact: elixir@nirmayacare.com, +91 9108630772.
 

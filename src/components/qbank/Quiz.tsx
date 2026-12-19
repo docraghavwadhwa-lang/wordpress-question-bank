@@ -203,7 +203,7 @@ export function Quiz({
     const pct = answered ? Math.round((100 * score) / answered) : 0;
     return (
       <div className="mx-auto max-w-lg rounded-2xl border bg-card p-8 text-center shadow-sm">
-        <h2 className="text-3xl text-primary">{review ? "Review complete" : mode === "blitz" ? "Blitz complete" : "Session complete"}</h2>
+        <h2 className="text-3xl text-primary">{review ? "Review complete" : mode === "blitz" ? "Beat the Clock complete" : "Session complete"}</h2>
         {!review && (
           <>
             <p className="mt-6 text-5xl font-semibold text-primary">{pct}%</p>
@@ -239,7 +239,7 @@ export function Quiz({
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="font-semibold text-primary">
-          {mode === "blitz" && "Daily Blitz · "}{review && "Reading · "}{test && "Test · "}<>Question {i + 1} of {questions.length}</>
+          {mode === "blitz" && "Beat the Clock · "}{review && "Reading · "}{test && "Test · "}<>Question {i + 1} of {questions.length}</>
         </span>
         {timer > 0 && !review && (
           <span className={cn("inline-flex items-center gap-1 font-semibold", left <= 10 && "text-destructive")}>

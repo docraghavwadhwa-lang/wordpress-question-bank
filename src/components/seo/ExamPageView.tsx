@@ -30,7 +30,7 @@ export function ExamPageView({ exam }: { exam: ExamPage }) {
   return (
     <PublicPage crumbs={[{ name: exam.h1, to: `/${exam.slug}` }]} eyebrow={`${exam.exam} preparation`} title={exam.h1} intro={<p>{exam.intro}</p>}>
       <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        {[`${QUESTIONS_HEADLINE} MCQs with explanations`, "All 19 MBBS subjects, chapter by chapter", "Quiz mode and timed Test mode", "Image-based question practice", "Mistake Vault, bookmarks and Daily Blitz", "Android app with offline practice"].map((f) => (
+        {[`${QUESTIONS_HEADLINE} MCQs with explanations`, "All 19 MBBS subjects, chapter by chapter", "Quiz mode and timed Test mode", "Image-based question practice", "Mistake Vault, bookmarks and Beat the Clock", "Android app with offline practice"].map((f) => (
           <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />{f}</li>
         ))}
       </ul>
