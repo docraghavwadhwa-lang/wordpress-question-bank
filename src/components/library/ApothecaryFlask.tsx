@@ -13,6 +13,13 @@ interface ApothecaryFlaskProps {
   pouring?: boolean;
 }
 
+const SHEEN: Record<FlaskTier["type"], string> = {
+  vial: "M 49,46 Q 47.5,82 49,120",
+  erlenmeyer: "M 56,58 L 34,116",
+  florence: "M 33,86 A 28,28 0 0,0 42,121",
+  phial: "M 51,55 Q 33,76 32,100",
+};
+
 export function ApothecaryFlask({
   fillPercent,
   durationMinutes,
@@ -58,7 +65,9 @@ export function ApothecaryFlask({
         viewBox="0 0 120 150"
         width={size}
         height={size}
-        className="relative overflow-visible drop-shadow-md select-none"
+        className={`relative overflow-visible drop-shadow-md select-none ${
+          status === "running" && pouring ? "flask-float" : isSealed ? "flask-sealed" : ""
+        }`}
       >
         <defs>
           {/* Liquid gradient */}
@@ -233,13 +242,47 @@ export function ApothecaryFlask({
           </g>
         )}
 
-        {/* 3. Glass Highlights / Specular sheen */}
-        <path
-          d="M 46,38 L 46,120"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        {/* 3. Glass highlights: a soft curved sheen that follows each flask's own
+            wall (clipped inside the glass), plus a light sweep while brewing. */}
+        <g clipPath={`url(#flask-clip-${tier.type}-${uid})`} pointerEvents="none">
+          <path
+            d={SHEEN[tier.type]}
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity="0.28"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          {(status === "running" || isSealed) && !isCracked && (
+            <rect x="-40" y="0" width="14" height="160" fill="#ffffff" opacity="0.16" transform="skewX(-18)">
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                values="-20 0; 160 0; 160 0"
+                keyTimes="0; 0.45; 1"
+                dur={isSealed ? "3.2s" : "5s"}
+                repeatCount="indefinite"
+                additive="sum"
+              />
+            </rect>
+          )}
+        </g>
+
+        {/* Sparkles drifting up from the neck while a session is brewing */}
+        {status === "running" && !isCracked && clampedFill > 0 && (
+          <g pointerEvents="none" fill={accentLiquidColor}>
+            {[
+              [54, 0],
+              [66, 1.1],
+              [60, 2.2],
+            ].map(([x, b]) => (
+              <path key={x} d={`M ${x} 20 l 1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2 Z`} opacity="0">
+                <animateTransform attributeName="transform" type="translate" values="0 0; 0 -22" dur="3.3s" begin={`${b}s`} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0;0.9;0" dur="3.3s" begin={`${b}s`} repeatCount="indefinite" />
+              </path>
+            ))}
+          </g>
+        )}
 
         {/* 4. Stopper / Seal on completion */}
         {isSealed && (

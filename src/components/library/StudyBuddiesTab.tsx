@@ -201,12 +201,12 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0e4547] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
         <div>
-          <h3 className="font-display font-bold text-xl text-[#5fcfcb] flex items-center gap-2">
+          <h3 className="font-display font-bold text-xl text-accent flex items-center gap-2">
             <Users className="h-5 w-5" /> My Friends
           </h3>
-          <p className="text-xs text-[#f3fbfb]/70">
+          <p className="text-xs text-foreground/70">
             Connect with batchmates, hold each other accountable, and track live focus sessions.
           </p>
         </div>
@@ -215,7 +215,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* Live Autocomplete Search Bar */}
       <div className="relative" ref={dropdownRef}>
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#f3fbfb]/40" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/40" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -223,18 +223,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               if (searchResults.length > 0) setIsDropdownOpen(true);
             }}
             placeholder="Search students by @handle, name, or medical college..."
-            className="pl-10 pr-10 h-10 text-xs bg-[#072a2b] border-[#0e4547] text-[#f3fbfb] placeholder:text-[#f3fbfb]/40 rounded-xl focus:border-[#5fcfcb]"
+            className="pl-10 pr-10 h-10 text-xs bg-background border-border text-foreground placeholder:text-foreground/40 rounded-xl focus:border-accent"
           />
           {isSearching && (
             <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
-              <span className="h-3.5 w-3.5 rounded-full border-2 border-[#5fcfcb] border-t-transparent animate-spin block" />
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-accent border-t-transparent animate-spin block" />
             </div>
           )}
         </div>
 
         {/* Live Autocomplete Dropdown */}
         {isDropdownOpen && searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-[#0e4547] bg-[#072a2b] shadow-2xl divide-y divide-[#0e4547]">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border bg-background shadow-2xl divide-y divide-border">
             {searchResults.map((user) => {
               const targetId = user.user_id;
               const isSelf = targetId === currentUserId;
@@ -252,20 +252,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               return (
                 <div
                   key={targetId}
-                  className="flex items-center justify-between gap-3 p-3 hover:bg-[#0e4547]/50 transition-colors"
+                  className="flex items-center justify-between gap-3 p-3 hover:bg-secondary/60 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <UserAvatar src={user.avatar_url} name={user.full_name} size={36} />
                     <div className="min-w-0">
-                      <p className="font-semibold text-xs text-[#f3fbfb] truncate">
+                      <p className="font-semibold text-xs text-foreground truncate">
                         {user.full_name || "Doctor"}
                       </p>
                       {user.handle && (
-                        <p className="font-mono text-[11px] text-[#5fcfcb] truncate">
+                        <p className="font-mono text-[11px] text-accent truncate">
                           @{user.handle}
                         </p>
                       )}
-                      <p className="text-[10px] text-[#f3fbfb]/60 truncate">
+                      <p className="text-[10px] text-foreground/60 truncate">
                         {user.college || user.study_year || "NEET-PG Aspirant"}
                       </p>
                     </div>
@@ -274,11 +274,11 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   {!isSelf && (
                     <div className="shrink-0">
                       {isAlreadyBuddy ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
                           <Check className="h-3 w-3" /> Friend ✓
                         </span>
                       ) : isPending ? (
-                        <span className="text-[11px] font-medium text-[#f3fbfb]/60 bg-[#0e4547] px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-medium text-foreground/60 bg-secondary px-2 py-0.5 rounded-full">
                           Pending
                         </span>
                       ) : (
@@ -286,9 +286,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                           size="sm"
                           disabled={addBuddyMutation.isPending}
                           onClick={() => addBuddyMutation.mutate(targetId)}
-                          className="h-7 text-xs font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2.5 shadow-sm"
+                          className="h-7 text-xs font-semibold text-accent border border-accent/30 bg-accent/10 hover:bg-accent/20 px-2.5 shadow-sm"
                         >
-                          <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Friend
+                          <UserPlus className="mr-1 h-3 w-3 text-accent" /> Add Friend
                         </Button>
                       )}
                     </div>
@@ -302,15 +302,15 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
 
       {/* Pending Friend Requests (Received) */}
       {pendingReceived.length > 0 && (
-        <div className="rounded-2xl border border-[#5fcfcb]/40 bg-[#5fcfcb]/5 p-4 space-y-3">
-          <h4 className="font-display font-semibold text-xs text-[#5fcfcb] uppercase tracking-wider flex items-center gap-1.5">
+        <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4 space-y-3">
+          <h4 className="font-display font-semibold text-xs text-accent uppercase tracking-wider flex items-center gap-1.5">
             <UserPlus className="h-3.5 w-3.5" /> Pending Friend Requests ({pendingReceived.length})
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {pendingReceived.map((req) => (
               <div
                 key={req.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#072a2b] border border-[#0e4547] p-3 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl bg-background border border-border p-3 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <UserAvatar
@@ -319,15 +319,15 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                     size={36}
                   />
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#f3fbfb] truncate">
+                    <p className="font-semibold text-foreground truncate">
                       {req.other_user?.full_name || "Doctor"}
                     </p>
                     {req.other_user?.handle && (
-                      <p className="font-mono text-[11px] text-[#5fcfcb] truncate">
+                      <p className="font-mono text-[11px] text-accent truncate">
                         @{req.other_user?.handle}
                       </p>
                     )}
-                    <p className="text-[10px] text-[#f3fbfb]/60 truncate">
+                    <p className="text-[10px] text-foreground/60 truncate">
                       {req.other_user?.college || "Medical Aspirant"}
                     </p>
                   </div>
@@ -336,7 +336,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Button
                     size="sm"
-                    className="h-7 px-2.5 bg-[#5fcfcb] text-[#072a2b] font-bold hover:bg-[#5fcfcb]/90"
+                    className="h-7 px-2.5 bg-accent text-accent-foreground font-bold hover:bg-accent/90"
                     onClick={() => respondMutation.mutate({ id: req.id, status: "accepted" })}
                     disabled={respondMutation.isPending}
                   >
@@ -345,7 +345,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-[#f3fbfb]/60 hover:text-red-400"
+                    className="h-7 px-2 text-foreground/60 hover:text-destructive"
                     onClick={() => respondMutation.mutate({ id: req.id, status: "declined" })}
                     disabled={respondMutation.isPending}
                   >
@@ -361,18 +361,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* 1. Active Friends Section (Displayed at the top of friends content) */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h4 className="font-display font-semibold text-xs text-[#eaf6f6]/90 uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="h-3.5 w-3.5 text-[#5fcfcb]" /> Active Friends ({activeBuddies.length})
+          <h4 className="font-display font-semibold text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <UserCheck className="h-3.5 w-3.5 text-accent" /> Active Friends ({activeBuddies.length})
           </h4>
         </div>
 
         {isLoading ? (
-          <div className="text-center py-10 text-xs text-[#f3fbfb]/60">Loading friends...</div>
+          <div className="text-center py-10 text-xs text-foreground/60">Loading friends...</div>
         ) : activeBuddies.length === 0 ? (
-          <div className="text-center py-12 rounded-2xl border border-dashed border-[#0e4547] bg-[#072a2b]/40 p-6 space-y-2">
-            <Users className="h-8 w-8 text-[#5fcfcb]/60 mx-auto" />
-            <h5 className="font-display font-semibold text-sm text-[#f3fbfb]">No friends yet</h5>
-            <p className="text-xs text-[#f3fbfb]/70 max-w-sm mx-auto">
+          <div className="text-center py-12 rounded-2xl border border-dashed border-border bg-card/70 p-6 space-y-2">
+            <Users className="h-8 w-8 text-accent/60 mx-auto" />
+            <h5 className="font-display font-semibold text-sm text-foreground">No friends yet</h5>
+            <p className="text-xs text-foreground/70 max-w-sm mx-auto">
               Search by handle or college above to connect with fellow NEET-PG aspirants, track each other's focus hours, and send silent cheers.
             </p>
           </div>
@@ -388,7 +388,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
               return (
                 <div
                   key={buddy.id}
-                  className="rounded-xl border border-[#0e4547] bg-[#072a2b] p-3.5 shadow-sm space-y-3 transition-all hover:border-[#2aa3a4]/60"
+                  className="rounded-xl border border-border bg-background p-3.5 shadow-sm space-y-3 transition-all hover:border-accent/60"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -396,30 +396,30 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                         <UserAvatar src={u?.avatar_url} name={u?.full_name} size={40} />
                         {isStudyingNow ? (
                           <span
-                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-[#072a2b] animate-pulse"
+                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-background animate-pulse"
                             title="Studying now"
                           />
                         ) : isOnline ? (
                           <span
-                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-[#072a2b]"
+                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-background"
                             title="Online"
                           />
                         ) : null}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-semibold text-xs text-[#f3fbfb] truncate">{u?.full_name || "Doctor"}</p>
+                          <p className="font-semibold text-xs text-foreground truncate">{u?.full_name || "Doctor"}</p>
                           {isOnline ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                               Online
                             </span>
                           ) : (
-                            <span className="text-[10px] text-[#f3fbfb]/40">Offline</span>
+                            <span className="text-[10px] text-foreground/40">Offline</span>
                           )}
                         </div>
-                        {u?.handle && <p className="font-mono text-[11px] text-[#5fcfcb]">@{u.handle}</p>}
-                        <p className="text-[11px] text-[#f3fbfb]/60 truncate">{u?.college || "MBBS"}</p>
+                        {u?.handle && <p className="font-mono text-[11px] text-accent">@{u.handle}</p>}
+                        <p className="text-[11px] text-foreground/60 truncate">{u?.college || "MBBS"}</p>
                       </div>
                     </div>
 
@@ -427,7 +427,7 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs text-[#f3fbfb]/50 hover:text-rose-400 hover:bg-[#0e4547] shrink-0"
+                      className="h-7 px-2 text-xs text-foreground/50 hover:text-destructive hover:bg-secondary shrink-0"
                       onClick={() =>
                         setUnfriendTarget({
                           id: buddy.id,
@@ -441,20 +441,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   </div>
 
                   {/* Status & Live Study Presence */}
-                  <div className="space-y-1.5 pt-1 border-t border-[#0e4547]/70 text-xs">
+                  <div className="space-y-1.5 pt-1 border-t border-border text-xs">
                     {u?.todays_mood && (
-                      <p className="text-[11px] text-[#f3fbfb]/80 italic">"{u.todays_mood}"</p>
+                      <p className="text-[11px] text-foreground/80 italic">"{u.todays_mood}"</p>
                     )}
 
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#f3fbfb]/60">Today's Focus:</span>
-                      <span className="font-mono font-medium text-[#5fcfcb]">
+                      <span className="text-foreground/60">Today's Focus:</span>
+                      <span className="font-mono font-medium text-accent">
                         {visibleHours > 0 ? `${visibleHours.toFixed(1)} hrs` : "Hidden or 0h"}
                       </span>
                     </div>
 
                     {isStudyingNow ? (
-                      <div className="flex items-center justify-between rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-emerald-400">
+                      <div className="flex items-center justify-between rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-emerald-600 dark:text-emerald-400">
                         <span className="flex items-center gap-1.5 font-medium">
                           <Radio className="h-3 w-3 animate-pulse" />
                           Studying {subjectLabel(u?.active_subject || "Focus")}
@@ -487,12 +487,12 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                         </div>
                       </div>
                     ) : isOnline ? (
-                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium bg-emerald-500/5 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
+                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/5 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
                         <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse inline-block" />
                         <span>Online (app open) • Not studying right now</span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-[#f3fbfb]/50 italic">
+                      <div className="text-[11px] text-foreground/50 italic">
                         Offline / not studying right now
                       </div>
                     )}
@@ -506,9 +506,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
 
       {/* 2. Suggestions Section (Below Active Friends, capped to 5, prioritized by batch) */}
       {currentProfile?.college && collegeSuggestions.length > 0 && (
-        <div className="rounded-2xl border border-[#0e4547] bg-[#072a2b]/80 p-4 space-y-3">
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="font-display font-semibold text-xs text-[#5fcfcb] uppercase tracking-wider flex items-center gap-1.5">
+            <h4 className="font-display font-semibold text-xs text-accent uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" /> Suggestions
             </h4>
           </div>
@@ -517,20 +517,20 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
             {collegeSuggestions.slice(0, 5).map((peer) => (
               <div
                 key={peer.user_id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#0e4547]/30 border border-[#0e4547] p-2.5 text-xs hover:bg-[#0e4547]/50 transition-colors"
+                className="flex items-center justify-between gap-2 rounded-xl bg-secondary/40 border border-border p-2.5 text-xs hover:bg-secondary/60 transition-colors"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <UserAvatar src={peer.avatar_url} name={peer.full_name} size={32} />
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#f3fbfb] truncate">
+                    <p className="font-semibold text-foreground truncate">
                       {peer.full_name || "Batchmate"}
                     </p>
                     {peer.handle && (
-                      <p className="font-mono text-[10px] text-[#5fcfcb] truncate">
+                      <p className="font-mono text-[10px] text-accent truncate">
                         @{peer.handle}
                       </p>
                     )}
-                    <p className="text-[10px] text-[#f3fbfb]/60 truncate">
+                    <p className="text-[10px] text-foreground/60 truncate">
                       {peer.study_year || "MBBS"}
                     </p>
                   </div>
@@ -540,9 +540,9 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
                   size="sm"
                   disabled={addBuddyMutation.isPending}
                   onClick={() => addBuddyMutation.mutate(peer.user_id)}
-                  className="h-7 text-[11px] font-semibold text-[#0e4547] border border-[#0e4547]/30 bg-[#eaf6f6] hover:bg-[#d3ecec] px-2 shrink-0 shadow-sm"
+                  className="h-7 text-[11px] font-semibold text-accent border border-accent/30 bg-accent/10 hover:bg-accent/20 px-2 shrink-0 shadow-sm"
                 >
-                  <UserPlus className="mr-1 h-3 w-3 text-[#0e4547]" /> Add Friend
+                  <UserPlus className="mr-1 h-3 w-3 text-accent" /> Add Friend
                 </Button>
               </div>
             ))}
@@ -553,18 +553,18 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
       {/* Outgoing Pending Requests */}
       {pendingSent.length > 0 && (
         <div className="pt-2">
-          <p className="text-[11px] font-mono text-[#f3fbfb]/50 uppercase tracking-wider mb-2">
+          <p className="text-[11px] font-mono text-foreground/50 uppercase tracking-wider mb-2">
             Outgoing Requests ({pendingSent.length})
           </p>
           <div className="flex flex-wrap gap-2">
             {pendingSent.map((req) => (
               <span
                 key={req.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0e4547]/60 border border-[#0e4547] px-3 py-1 text-xs text-[#f3fbfb]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 border border-border px-3 py-1 text-xs text-foreground"
               >
                 <UserAvatar src={req.other_user?.avatar_url} name={req.other_user?.full_name} size={18} />
                 <span>{req.other_user?.full_name || "Doctor"}</span>
-                <span className="text-[10px] text-[#5fcfcb]">(Pending)</span>
+                <span className="text-[10px] text-accent">(Pending)</span>
               </span>
             ))}
           </div>
@@ -578,17 +578,17 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
           if (!open) setUnfriendTarget(null);
         }}
       >
-        <AlertDialogContent className="bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] max-w-sm">
+        <AlertDialogContent className="bg-background border border-border text-foreground max-w-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[#5fcfcb] font-display text-lg">
+            <AlertDialogTitle className="text-accent font-display text-lg">
               Unfriend {unfriendTarget?.name}?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-[#f3fbfb]/70">
+            <AlertDialogDescription className="text-xs text-foreground/70">
               Are you sure you want to remove {unfriendTarget?.name} from your Friends? You can always send them a request again later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="bg-[#0e4547] text-[#f3fbfb] border-[#0e4547] hover:bg-[#127a7c]">
+            <AlertDialogCancel className="bg-secondary text-foreground border-border hover:bg-accent/15">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

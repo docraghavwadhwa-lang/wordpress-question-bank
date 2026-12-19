@@ -699,32 +699,32 @@ function Index() {
               {/* Quick actions: To-do, Study Together, Elixir AI, Friends live — one family of teal pills */}
               <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
                 <Link to="/todo" className="home-pill" style={{ animationDelay: "0ms" }}>
-                  <span className="home-pill-icon bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                  <span className="home-pill-icon">
                     <ListChecks className="h-3.5 w-3.5" />
                   </span>
                   <span>To-do</span>
                   {pendingTasks > 0 && (
-                    <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold leading-4 text-accent-foreground">{pendingTasks}</span>
+                    <span className="rounded-full bg-[#178C8E] px-1.5 text-[10px] font-bold leading-4 text-white">{pendingTasks}</span>
                   )}
                 </Link>
                 <Link to="/friends" search={{ tab: "rooms" }} className="home-pill" style={{ animationDelay: "60ms" }}>
-                  <span className="home-pill-icon bg-accent/15 text-accent">
+                  <span className="home-pill-icon">
                     <Flame className="h-3.5 w-3.5" />
                   </span>
                   <span>Study Together</span>
                 </Link>
                 <Link to="/ai" className="home-pill home-pill-dark" style={{ animationDelay: "120ms" }}>
-                  <span className="home-pill-icon bg-white/15 text-[#5fcfcb]">
+                  <span className="home-pill-icon">
                     <Sparkles className="h-3.5 w-3.5" />
                   </span>
                   <span>Elixir AI</span>
                 </Link>
                 <Link to="/friends" search={{ tab: "friends" }} className="home-pill" style={{ animationDelay: "180ms" }}>
-                  <span className="home-pill-icon bg-accent/15 text-accent">
+                  <span className="home-pill-icon">
                     <Users className="h-3.5 w-3.5" />
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", liveFriends ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/40")} />
+                    <span className={cn("h-1.5 w-1.5 rounded-full", liveFriends ? "bg-[#22c55e] shadow-[0_0_0_3px_rgba(34,197,94,0.2)] animate-pulse" : "bg-[#178C8E]/30")} />
                     {liveFriends} friends live
                   </span>
                 </Link>

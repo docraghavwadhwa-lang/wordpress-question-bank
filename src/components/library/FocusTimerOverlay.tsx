@@ -377,7 +377,18 @@ export function FocusTimerOverlay() {
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
                 strokeDashoffset={strokeDashoffset}
+                style={{
+                  transition: "stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)",
+                  filter: timerState.isRunning ? "drop-shadow(0 0 6px rgba(95,207,203,0.55))" : undefined,
+                }}
               />
+              {/* Breathing halo while a session runs */}
+              {timerState.isRunning && !timerState.isPaused && (
+                <circle cx={140} cy={140} r={ringRadius - 20} fill="none" stroke="#5fcfcb" strokeOpacity="0.18" strokeWidth={1.5} strokeDasharray="2 10">
+                  <animateTransform attributeName="transform" type="rotate" from="0 140 140" to="360 140 140" dur="40s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-opacity" values="0.08;0.3;0.08" dur="4s" repeatCount="indefinite" />
+                </circle>
+              )}
 
               {/* Thumb knob locked on the leading tip of the yellow arc */}
               <circle
@@ -389,6 +400,12 @@ export function FocusTimerOverlay() {
                 strokeWidth={3}
                 className={timerState.isRunning ? "shadow-lg pointer-events-none" : "cursor-grab active:cursor-grabbing shadow-lg"}
               />
+              {timerState.isRunning && !timerState.isPaused && (
+                <circle cx={thumbX} cy={thumbY} r={12} fill="none" stroke="#5fcfcb" strokeWidth={2} pointerEvents="none">
+                  <animate attributeName="r" values="12;22" dur="1.8s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-opacity" values="0.7;0" dur="1.8s" repeatCount="indefinite" />
+                </circle>
+              )}
             </svg>
 
             {/* Inner Alembic Flask & Time Display */}

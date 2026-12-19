@@ -52,30 +52,31 @@ function FriendsRouteComponent() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#072a2b] text-[#f3fbfb] flex flex-col pb-28">
+    <div className="min-h-screen bg-background text-foreground flex flex-col pb-28">
       <AppHeader />
 
       <main className="mx-auto max-w-4xl w-full px-4 py-5 sm:py-8 space-y-6 flex-1">
         {/* Navigation Tabs Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0e4547] pb-4">
-          <div>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#5fcfcb] tracking-tight">
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden rounded-3xl border border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c] via-[#0e4c4e] to-[#178C8E] p-5 text-white shadow-lg shadow-black/15 animate-in fade-in slide-in-from-bottom-3 duration-500 sm:p-6">
+          <span className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#5fcfcb]/25 blur-3xl animate-pulse" />
+          <div className="relative">
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">
               Friends & Study Together
             </h1>
-            <p className="text-xs text-[#f3fbfb]/70 mt-1">
+            <p className="text-xs text-white/75 mt-1">
               Live accountability, peer study rooms, and medical college leaderboards.
             </p>
           </div>
 
           {/* Segmented Filter Control - 3 Equal Width Tabs (Friends -> Study Rooms -> Leaderboards) */}
-          <div className="grid grid-cols-3 w-full sm:w-96 gap-1 p-1 rounded-xl bg-[#0e4547]/50 border border-[#0e4547]">
+          <div className="relative grid grid-cols-3 w-full sm:w-96 gap-1 p-1 rounded-2xl bg-white/10 border border-white/15 backdrop-blur">
             <button
               type="button"
               onClick={() => setActiveTab("friends")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "friends"
-                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
-                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
+                  ? "bg-white text-[#0b3a3c] shadow-md font-bold"
+                  : "text-white/75 hover:text-white hover:bg-white/10"
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -87,8 +88,8 @@ function FriendsRouteComponent() {
               onClick={() => setActiveTab("rooms")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "rooms"
-                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
-                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
+                  ? "bg-white text-[#0b3a3c] shadow-md font-bold"
+                  : "text-white/75 hover:text-white hover:bg-white/10"
               }`}
             >
               <Flame className="h-3.5 w-3.5" />
@@ -100,8 +101,8 @@ function FriendsRouteComponent() {
               onClick={() => setActiveTab("leaderboard")}
               className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === "leaderboard"
-                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-sm font-bold"
-                  : "text-[#f3fbfb]/70 hover:text-[#f3fbfb] hover:bg-[#0e4547]"
+                  ? "bg-white text-[#0b3a3c] shadow-md font-bold"
+                  : "text-white/75 hover:text-white hover:bg-white/10"
               }`}
             >
               <Trophy className="h-3.5 w-3.5" />
@@ -112,7 +113,7 @@ function FriendsRouteComponent() {
 
         {/* Tab Content */}
         {activeTab === "friends" && (
-          <StudyBuddiesTab currentUserId={user.id} />
+          <div key="f" className="animate-in fade-in slide-in-from-bottom-2 duration-300"><StudyBuddiesTab currentUserId={user.id} /></div>
         )}
 
         {activeTab === "rooms" && (

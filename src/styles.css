@@ -342,3 +342,74 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 .quiz-opt-wrong { animation: quiz-shake .4s ease-in-out both; }
 .quiz-exp-in { animation: quiz-up .45s cubic-bezier(.2,.8,.2,1) .08s both; }
 @media (prefers-reduced-motion: reduce) { .quiz-stem-in, .quiz-opt, .quiz-opt-right, .quiz-opt-wrong, .quiz-exp-in { animation: none; } }
+
+/* ---------- Home quick-action pills ---------- */
+.home-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, #178c8e 22%, transparent);
+  background: linear-gradient(180deg, #ffffff, #f1f9f9);
+  padding: 0.4rem 0.95rem 0.4rem 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0b3a3c;
+  box-shadow: 0 1px 2px rgb(11 58 60 / 0.06), 0 4px 14px -6px rgb(23 140 142 / 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  animation: home-pill-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.home-pill:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, #178c8e 45%, transparent);
+  box-shadow: 0 2px 4px rgb(11 58 60 / 0.08), 0 10px 22px -8px rgb(23 140 142 / 0.4);
+}
+.home-pill:active { transform: scale(0.96); }
+.home-pill-icon {
+  display: grid;
+  place-items: center;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #178c8e, #0e5f61);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.home-pill-dark {
+  border-color: #0e4c4e;
+  background: linear-gradient(135deg, #0b3a3c, #136f71);
+  color: #ffffff;
+}
+.home-pill-dark .home-pill-icon { background: rgb(255 255 255 / 0.14); color: #7fe0dc; }
+.dark .home-pill {
+  border-color: rgb(95 207 203 / 0.22);
+  background: linear-gradient(180deg, #0f3436, #0b2b2d);
+  color: #e6f6f5;
+}
+.dark .home-pill-dark { background: linear-gradient(135deg, #178c8e, #0e5f61); }
+@keyframes home-pill-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-pill { animation: none; }
+}
+
+/* ---------- Sanctuary flask motion ---------- */
+.flask-float { animation: flask-float 4.5s ease-in-out infinite; transform-origin: 50% 90%; }
+.flask-sealed { animation: flask-sealed 2.8s ease-in-out infinite; }
+@keyframes flask-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-3px) rotate(-1.2deg); }
+  70% { transform: translateY(-1px) rotate(1deg); }
+}
+@keyframes flask-sealed {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(95 207 203 / 0)); }
+  50% { filter: drop-shadow(0 0 10px rgb(95 207 203 / 0.55)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flask-float, .flask-sealed { animation: none; }
+}

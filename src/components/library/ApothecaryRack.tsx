@@ -100,7 +100,7 @@ export function ApothecaryRack({ sessions }: ApothecaryRackProps) {
         /* The Wooden Apothecary Display Shelf */
         <div className="relative rounded-lg bg-gradient-to-b from-card/80 to-muted/40 p-4 border border-border/50">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {filteredSessions.slice(0, 18).map((session) => {
+            {filteredSessions.slice(0, 18).map((session, idx) => {
               const minutes = Math.floor(session.duration_seconds / 60);
               const dateStr = new Intl.DateTimeFormat("en-IN", {
                 timeZone: "Asia/Kolkata",
@@ -111,7 +111,8 @@ export function ApothecaryRack({ sessions }: ApothecaryRackProps) {
               return (
                 <div
                   key={session.id}
-                  className="flex flex-col items-center justify-between rounded-lg border border-border/50 bg-background/80 p-3 text-center shadow-sm hover:border-accent/40 transition-all hover:scale-[1.02]"
+                  style={{ animationDelay: `${idx * 45}ms` }}
+                  className="group flex flex-col items-center justify-between rounded-xl border border-border/50 bg-background/80 p-3 text-center shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg hover:shadow-accent/10"
                 >
                   <ApothecaryFlask
                     fillPercent={100}

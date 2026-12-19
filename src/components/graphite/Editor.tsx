@@ -62,6 +62,11 @@ import {
   ChevronUp,
   Maximize2,
   SlidersHorizontal,
+  Check,
+  Palette,
+  Layers,
+  Smile,
+  Tags,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -109,36 +114,17 @@ import {
 } from "@/lib/graphite/io";
 import { PageCanvas, activeTouches, penRecently } from "./PageCanvas";
 import { loadTools, saveTools, type ToolState } from "./tools";
+import {
+  EMOJI_STICKERS,
+  LABEL_STICKERS,
+  labelDataUrl,
+  labelPng,
+  type LabelSticker,
+} from "./stickers";
 
 type History =
   | { kind: "els"; pageId: string; before: Element[]; after: Element[] }
   | { kind: "pages"; before: Page[]; after: Page[] };
-const STICKERS = [
-  "⭐",
-  "✅",
-  "❌",
-  "❗",
-  "❓",
-  "💡",
-  "📌",
-  "🔥",
-  "🫀",
-  "🧠",
-  "🫁",
-  "🩺",
-  "💊",
-  "🧬",
-  "🦠",
-  "🩸",
-  "🦴",
-  "👁️",
-  "🧪",
-  "⚠️",
-  "➡️",
-  "✔️",
-  "🎯",
-  "📝",
-];
 
 export function Editor({
   store,
@@ -581,6 +567,29 @@ export function Editor({
     setSelection({ pageId: page.id, ids: [el.id] });
     setTools({ tool: "lasso" });
   }
+  async function insertLabel(l: LabelSticker) {
+    const page = curPage;
+    if (!page) return;
+    try {
+      const { blob, w, h } = await labelPng(l);
+      const asset = await store.putAsset(blob);
+      const el: Element = {
+        id: uid(),
+        kind: "image",
+        x: (page.w - w) / 2,
+        y: 140,
+        w,
+        h,
+        rotation: 0,
+        asset,
+      };
+      setPageElements(page.id, [...page.elements, el], page.elements);
+      setSelection({ pageId: page.id, ids: [el.id] });
+      setTools({ tool: "lasso" });
+    } catch {
+      toast.error("Couldn't add that sticker");
+    }
+  }
   async function insertImages(files: FileList | File[]) {
     const page = curPage;
     if (!page) return;
@@ -680,7 +689,8 @@ export function Editor({
         setRecordings((v) => [...v, r]);
         setSidebar("audio");
         toast.success("Recording saved in this notebook", {
-          description: "Find it under Audio in the side panel. Play it to replay your writing in sync.",
+          description:
+            "Find it under Audio in the side panel. Play it to replay your writing in sync.",
         });
       };
       mr.start(1000);
@@ -805,7 +815,8 @@ export function Editor({
     // Fingers only: the Apple Pencil also reports as a touch on iPad and must never pinch or scroll.
     const fingers = (t: TouchList) =>
       Array.from(t).filter((x) => (x as Touch & { touchType?: string }).touchType !== "stylus");
-    const dist = (t: Touch[]) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const dist = (t: Touch[]) =>
+      Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
     const ts = (e: TouchEvent) => {
       const f = fingers(e.touches);
       if (f.length === 2 && !penRecently())
@@ -877,6 +888,29 @@ export function Editor({
     if (!el || !curPage) return;
     setZoom(Math.min((el.clientWidth - 32) / curPage.w, (el.clientHeight - 32) / curPage.h));
   };
+
+  // Opening/closing the side panel changes the space for the page: refit so
+  // the page never sits underneath or behind the panel.
+  const sidebarOpen = !!sidebar;
+  const firstSidebar = useRef(true);
+  useEffect(() => {
+    if (firstSidebar.current) {
+      firstSidebar.current = false;
+      return;
+    }
+    if (mobile) return;
+    const id = window.setTimeout(() => {
+      const el = scroller.current;
+      if (!el || !curPage) return;
+      const fit = (el.clientWidth - 32) / curPage.w;
+      setZoom((z) =>
+        z * curPage.w > el.clientWidth - 16 || !sidebarOpen ? Math.max(0.25, fit) : z,
+      );
+      el.scrollLeft = 0;
+    }, 320);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (!presenting) {
@@ -1219,6 +1253,7 @@ export function Editor({
           setTools={setTools}
           onImage={() => imgInput.current?.click()}
           onSticker={insertSticker}
+          onLabel={(l) => void insertLabel(l)}
           onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
           canPaste={!!clipboard.current}
           onPaste={() => paste()}
@@ -1242,22 +1277,40 @@ export function Editor({
           />
         )}
         {sidebar && !presenting && (
-          <aside className="absolute inset-y-0 left-0 z-30 flex w-[84vw] max-w-72 shrink-0 flex-col border-r bg-card shadow-2xl animate-in slide-in-from-left duration-300 md:relative md:z-auto md:w-64 md:shadow-none">
-            <div className="flex gap-1 border-b p-1.5 text-xs">
-              {(["pages", "outline", "search", "audio", "elements"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setSidebar(t)}
-                  className={cn(
-                    "flex-1 rounded px-1 py-1 font-semibold capitalize",
-                    sidebar === t ? "bg-secondary text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {t === "outline" ? "Marks" : t}
-                </button>
-              ))}
-              <button onClick={() => setSidebar(null)} aria-label="Close">
-                <X className="h-4 w-4 text-muted-foreground" />
+          <aside className="absolute inset-y-0 left-0 z-30 flex w-[86vw] max-w-80 shrink-0 flex-col overflow-hidden border-r bg-card shadow-2xl animate-in slide-in-from-left duration-300 md:relative md:z-auto md:w-80 md:shadow-none">
+            <div className="flex items-center gap-1 border-b p-2">
+              <div className="grid min-w-0 flex-1 grid-cols-5 gap-0.5 rounded-xl bg-secondary/70 p-1">
+                {(
+                  [
+                    ["pages", LayoutGrid, "Pages"],
+                    ["outline", Bookmark, "Marks"],
+                    ["search", Search, "Search"],
+                    ["audio", Mic, "Audio"],
+                    ["elements", Sticker, "Stickers"],
+                  ] as const
+                ).map(([t, I, l]) => (
+                  <button
+                    key={t}
+                    onClick={() => setSidebar(t)}
+                    title={l}
+                    className={cn(
+                      "flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-semibold transition-all duration-200",
+                      sidebar === t
+                        ? "bg-card text-primary shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <I className="h-4 w-4" />
+                    <span className="w-full truncate text-center">{l}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setSidebar(null)}
+                aria-label="Close"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -1321,6 +1374,7 @@ export function Editor({
                   saved={saved}
                   onInsert={(s) => void insertSaved(s)}
                   onSticker={insertSticker}
+                  onLabel={(l) => void insertLabel(l)}
                   onDelete={async (id) => {
                     await store.deleteSavedElement(id);
                     setSaved((v) => v.filter((s) => s.id !== id));
@@ -1427,6 +1481,7 @@ export function Editor({
             setTools={setTools}
             onImage={() => imgInput.current?.click()}
             onSticker={insertSticker}
+            onLabel={(l) => void insertLabel(l)}
             onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
             canPaste={!!clipboard.current}
             onPaste={() => paste()}
@@ -1622,23 +1677,258 @@ function Swatch({
   color,
   active,
   onClick,
-  size = 24,
+  size = 26,
 }: {
   color: string;
   active?: boolean;
   onClick: () => void;
   size?: number;
 }) {
+  const light = isLight(color);
   return (
     <button
       onClick={onClick}
       aria-label={`Colour ${color}`}
+      aria-pressed={!!active}
       className={cn(
-        "shrink-0 rounded-full ring-offset-2 ring-offset-card transition",
-        active ? "ring-2 ring-primary" : "ring-1 ring-black/15",
+        "relative grid shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-90",
+        active
+          ? "scale-110 shadow-md ring-[2.5px] ring-primary ring-offset-[3px] ring-offset-card"
+          : "opacity-90 ring-1 ring-black/10 hover:scale-105 hover:opacity-100",
       )}
       style={{ width: size, height: size, background: color }}
-    />
+    >
+      {active && (
+        <Check
+          className={cn(
+            "h-3.5 w-3.5 animate-in zoom-in-50 duration-200",
+            light ? "text-black/70" : "text-white",
+          )}
+          strokeWidth={3}
+        />
+      )}
+    </button>
+  );
+}
+function isLight(hex: string) {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  const r = (n >> 16) & 255,
+    g = (n >> 8) & 255,
+    b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170;
+}
+/** Groups swatches with even spacing so the bar reads as one palette. */
+function SwatchGroup({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2.5 rounded-full bg-secondary/60 px-2.5 py-1.5">
+      {children}
+    </div>
+  );
+}
+function ToolDivider() {
+  return <span className="mx-0.5 h-6 w-px shrink-0 bg-border" />;
+}
+/** Elixir-styled dropdown used in place of native selects. */
+function ChoiceMenu<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+  width = "w-52",
+}: {
+  value: T;
+  options: { value: T; label: string; hint?: string; preview?: React.ReactNode }[];
+  onChange: (v: T) => void;
+  label: string;
+  width?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const cur = options.find((o) => o.value === value) ?? options[0]!;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          aria-label={label}
+          className={cn(
+            "flex h-9 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-2.5 text-xs font-semibold text-foreground transition-all hover:border-primary/40 hover:bg-secondary active:scale-95",
+            open && "border-primary/50 bg-secondary",
+          )}
+        >
+          {cur.preview && (
+            <span className="grid h-6 w-9 place-items-center rounded-md bg-[#fdf6ea]">
+              {cur.preview}
+            </span>
+          )}
+          <span className="whitespace-nowrap">{cur.label}</span>
+          <ChevronDown
+            className={cn(
+              "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        className={cn("rounded-2xl p-1.5 shadow-xl", width)}
+      >
+        <p className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+          {label}
+        </p>
+        <div className="max-h-72 overflow-y-auto">
+          {options.map((o, i) => {
+            const on = o.value === value;
+            return (
+              <button
+                key={String(o.value)}
+                onClick={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+                style={{ animationDelay: `${i * 30}ms` }}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors animate-in fade-in slide-in-from-top-1 fill-mode-both",
+                  on ? "bg-primary/10 text-primary" : "hover:bg-secondary",
+                )}
+              >
+                {o.preview && (
+                  <span className="grid h-8 w-11 shrink-0 place-items-center rounded-lg border border-black/5 bg-[#fdf6ea] shadow-inner">
+                    {o.preview}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{o.label}</span>
+                  {o.hint && <span className="block text-xs text-muted-foreground">{o.hint}</span>}
+                </span>
+                {on && <Check className="h-4 w-4 shrink-0 animate-in zoom-in-50" />}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+function PenPreview({ kind, color }: { kind: string; color: string }) {
+  const d = "M3 15 C 9 3, 15 3, 19 10 S 29 17, 35 6";
+  if (kind === "brush")
+    return (
+      <svg viewBox="0 0 38 20" className="h-5 w-9">
+        <path
+          d={d}
+          fill="none"
+          stroke={color}
+          strokeWidth={4.5}
+          strokeLinecap="round"
+          opacity={0.9}
+        />
+        <path
+          d={d}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          transform="translate(0 1.5)"
+        />
+      </svg>
+    );
+  if (kind === "ball")
+    return (
+      <svg viewBox="0 0 38 20" className="h-5 w-9">
+        <path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 38 20" className="h-5 w-9">
+      <path d={d} fill="none" stroke={color} strokeWidth={2.8} strokeLinecap="round" />
+      <path
+        d="M3 15 C 9 3, 15 3, 19 10"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+        transform="translate(0 1)"
+      />
+    </svg>
+  );
+}
+function StickerPicker({
+  onSticker,
+  onLabel,
+  compact,
+}: {
+  onSticker: (s: string) => void;
+  onLabel: (l: LabelSticker) => void;
+  compact?: boolean;
+}) {
+  const [tab, setTab] = useState<string>("labels");
+  const tabs = [
+    { id: "labels", name: "Labels" },
+    ...EMOJI_STICKERS.map(({ id, name }) => ({ id, name })),
+  ];
+  const cat = EMOJI_STICKERS.find((c) => c.id === tab);
+  return (
+    <div>
+      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b px-2 py-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              "flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-all",
+              tab === t.id
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary",
+            )}
+          >
+            {t.id === "labels" ? (
+              <Tags className="h-3.5 w-3.5" />
+            ) : t.id === "mood" ? (
+              <Smile className="h-3.5 w-3.5" />
+            ) : null}
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <div className={cn("overflow-y-auto p-2", compact ? "max-h-[46vh]" : "max-h-80")} key={tab}>
+        {tab === "labels" ? (
+          <div className="flex flex-wrap gap-2">
+            {LABEL_STICKERS.map((l, i) => (
+              <button
+                key={l.id}
+                onClick={() => onLabel(l)}
+                style={{ animationDelay: `${i * 20}ms` }}
+                className="rounded-lg p-1 transition-all animate-in fade-in zoom-in-90 fill-mode-both hover:-translate-y-0.5 hover:bg-secondary active:scale-95"
+                aria-label={l.text}
+              >
+                <img
+                  src={labelDataUrl(l)}
+                  alt={l.text}
+                  className={l.shape === "burst" ? "h-14 w-auto" : "h-7 w-auto"}
+                  draggable={false}
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className={cn("grid gap-1", compact ? "grid-cols-5" : "grid-cols-6")}>
+            {cat?.items.map((e, i) => (
+              <button
+                key={e}
+                onClick={() => onSticker(e)}
+                style={{ animationDelay: `${i * 15}ms` }}
+                className="grid aspect-square place-items-center rounded-xl text-2xl transition-all animate-in fade-in zoom-in-75 fill-mode-both hover:scale-110 hover:bg-secondary active:scale-95"
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 function ColorPicker({
@@ -1654,13 +1944,24 @@ function ColorPicker({
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="h-6 w-6 shrink-0 rounded-full ring-2 ring-offset-2 ring-primary/40"
-          style={{ background: value }}
+          className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full shadow-sm transition-transform hover:scale-105 active:scale-90"
+          style={{
+            background:
+              "conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#14b8a6,#3b82f6,#8b5cf6,#ec4899,#ef4444)",
+          }}
           aria-label="More colours"
-        />
+          title="More colours"
+        >
+          <span className="grid h-4 w-4 place-items-center rounded-full bg-card">
+            <Plus className="h-3 w-3 text-foreground" strokeWidth={3} />
+          </span>
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 p-3">
-        <div className="grid grid-cols-6 gap-2">
+      <PopoverContent className="w-64 rounded-2xl p-3">
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+          Colours
+        </p>
+        <div className="grid grid-cols-6 gap-2.5 p-1">
           {colors.map((c) => (
             <Swatch key={c} color={c} active={c === value} onClick={() => onChange(c)} />
           ))}
@@ -1688,16 +1989,16 @@ function Widths({
   onChange: (w: number) => void;
 }) {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1 rounded-full bg-secondary/60 p-1">
       {options.map((w) => (
         <button
           key={w}
           onClick={() => onChange(w)}
           className={cn(
-            "grid h-7 w-7 place-items-center rounded-md",
+            "grid h-7 w-7 place-items-center rounded-full transition-all duration-200",
             Math.abs(value - w) < 0.01
-              ? "bg-secondary ring-1 ring-primary/40"
-              : "hover:bg-secondary",
+              ? "bg-card shadow-sm ring-2 ring-primary"
+              : "opacity-60 hover:bg-card/70 hover:opacity-100",
           )}
           aria-label={`Width ${w}`}
         >
@@ -1723,6 +2024,7 @@ function Toolbar({
   setTools,
   onImage,
   onSticker,
+  onLabel,
   onElements,
   canPaste,
   onPaste,
@@ -1735,6 +2037,7 @@ function Toolbar({
   setTools: (p: Partial<ToolState> | ((t: ToolState) => ToolState)) => void;
   onImage: () => void;
   onSticker: (s: string) => void;
+  onLabel: (l: LabelSticker) => void;
   onElements: () => void;
   canPaste: boolean;
   onPaste: () => void;
@@ -1793,21 +2096,13 @@ function Toolbar({
             <Sticker className="h-5 w-5" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-64 p-2">
-          <div className="grid grid-cols-6 gap-1">
-            {STICKERS.map((s) => (
-              <button
-                key={s}
-                className="rounded p-1 text-2xl hover:bg-secondary"
-                onClick={() => onSticker(s)}
-              >
-                {s}
-              </button>
-            ))}
+        <PopoverContent className="w-[22rem] max-w-[92vw] overflow-hidden rounded-2xl p-0">
+          <StickerPicker onSticker={onSticker} onLabel={onLabel} />
+          <div className="border-t p-1.5">
+            <Button variant="ghost" size="sm" className="w-full" onClick={onElements}>
+              <Layers className="mr-1.5 h-4 w-4" /> My elements
+            </Button>
           </div>
-          <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={onElements}>
-            My elements…
-          </Button>
         </PopoverContent>
       </Popover>
       <ToolButton active={t === "laser"} onClick={() => pick("laser")} label="Laser pointer (X)">
@@ -1827,37 +2122,63 @@ function Toolbar({
     <>
       {t === "pen" && (
         <>
-          <select
+          <ChoiceMenu
+            label="Pen type"
             value={tools.pen.style}
-            onChange={(e) => sub("pen", { style: e.target.value })}
-            className="h-8 rounded-md border bg-card px-1 text-xs"
-            aria-label="Pen type"
-          >
-            <option value="fountain">Fountain pen</option>
-            <option value="ball">Ball pen</option>
-            <option value="brush">Brush pen</option>
-          </select>
-          {tools.penFavorites.map((c, i) => (
-            <Swatch
-              key={i}
-              color={c}
-              active={tools.pen.color === c}
-              onClick={() => sub("pen", { color: c })}
-            />
-          ))}
-          <ColorPicker
-            value={tools.pen.color}
-            colors={INK_COLORS}
-            onChange={(c) =>
-              setTools((s) => ({
-                ...s,
-                pen: { ...s.pen, color: c },
-                penFavorites: s.penFavorites.includes(c)
-                  ? s.penFavorites
-                  : [c, ...s.penFavorites.slice(0, 2)],
-              }))
-            }
+            onChange={(v) => sub("pen", { style: v })}
+            width="w-60"
+            options={[
+              {
+                value: "fountain",
+                label: "Fountain pen",
+                hint: "Pressure-sensitive, elegant",
+                preview: <PenPreview kind="fountain" color={tools.pen.color} />,
+              },
+              {
+                value: "ball",
+                label: "Ball pen",
+                hint: "Even, crisp line",
+                preview: <PenPreview kind="ball" color={tools.pen.color} />,
+              },
+              {
+                value: "brush",
+                label: "Brush pen",
+                hint: "Bold, expressive strokes",
+                preview: <PenPreview kind="brush" color={tools.pen.color} />,
+              },
+            ]}
           />
+          <ToolDivider />
+          <SwatchGroup>
+            {[
+              ...new Set(
+                tools.penFavorites.includes(tools.pen.color)
+                  ? tools.penFavorites
+                  : [tools.pen.color, ...tools.penFavorites.slice(0, 2)],
+              ),
+            ].map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.pen.color === c}
+                onClick={() => sub("pen", { color: c })}
+              />
+            ))}
+            <ColorPicker
+              value={tools.pen.color}
+              colors={INK_COLORS}
+              onChange={(c) =>
+                setTools((s) => ({
+                  ...s,
+                  pen: { ...s.pen, color: c },
+                  penFavorites: s.penFavorites.includes(c)
+                    ? s.penFavorites
+                    : [c, ...s.penFavorites.slice(0, 2)],
+                }))
+              }
+            />
+          </SwatchGroup>
+          <ToolDivider />
           <Widths
             value={tools.pen.width}
             options={[1.2, 2.4, 4.5]}
@@ -1873,19 +2194,22 @@ function Toolbar({
       )}
       {t === "highlighter" && (
         <>
-          {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
-            <Swatch
-              key={c}
-              color={c}
-              active={tools.highlighter.color === c}
-              onClick={() => sub("highlighter", { color: c })}
+          <SwatchGroup>
+            {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.highlighter.color === c}
+                onClick={() => sub("highlighter", { color: c })}
+              />
+            ))}
+            <ColorPicker
+              value={tools.highlighter.color}
+              colors={HIGHLIGHT_COLORS}
+              onChange={(c) => sub("highlighter", { color: c })}
             />
-          ))}
-          <ColorPicker
-            value={tools.highlighter.color}
-            colors={HIGHLIGHT_COLORS}
-            onChange={(c) => sub("highlighter", { color: c })}
-          />
+          </SwatchGroup>
+          <ToolDivider />
           <Widths
             value={tools.highlighter.width}
             options={[10, 16, 26]}
@@ -1902,15 +2226,16 @@ function Toolbar({
       )}
       {t === "eraser" && (
         <>
-          <select
+          <ChoiceMenu
+            label="Eraser type"
             value={tools.eraser.mode}
-            onChange={(e) => sub("eraser", { mode: e.target.value })}
-            className="h-8 rounded-md border bg-card px-1 text-xs"
-            aria-label="Eraser type"
-          >
-            <option value="precise">Precise eraser</option>
-            <option value="stroke">Stroke eraser</option>
-          </select>
+            onChange={(v) => sub("eraser", { mode: v })}
+            width="w-60"
+            options={[
+              { value: "precise", label: "Precise eraser", hint: "Rubs out only what you touch" },
+              { value: "stroke", label: "Stroke eraser", hint: "Removes whole strokes" },
+            ]}
+          />
           <Widths
             value={tools.eraser.size}
             options={[6, 12, 30]}
@@ -1974,14 +2299,16 @@ function Toolbar({
       )}
       {t === "tape" && (
         <>
-          {TAPE_COLORS.map((c) => (
-            <Swatch
-              key={c}
-              color={c}
-              active={tools.tape.color === c}
-              onClick={() => sub("tape", { color: c })}
-            />
-          ))}
+          <SwatchGroup>
+            {TAPE_COLORS.map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.tape.color === c}
+                onClick={() => sub("tape", { color: c })}
+              />
+            ))}
+          </SwatchGroup>
           <Widths
             value={tools.tape.width}
             options={[14, 22, 34]}
@@ -1994,29 +2321,27 @@ function Toolbar({
       )}
       {t === "text" && (
         <>
-          <select
+          <ChoiceMenu
+            label="Font"
             value={tools.text.font}
-            onChange={(e) => sub("text", { font: e.target.value })}
-            className="h-8 rounded-md border bg-card px-1 text-xs"
-            aria-label="Font"
-          >
-            <option value="sans">Sans</option>
-            <option value="serif">Serif</option>
-            <option value="mono">Mono</option>
-            <option value="hand">Handwritten</option>
-          </select>
-          <select
+            onChange={(v) => sub("text", { font: v })}
+            options={[
+              { value: "sans", label: "Sans" },
+              { value: "serif", label: "Serif" },
+              { value: "mono", label: "Mono" },
+              { value: "hand", label: "Handwritten" },
+            ]}
+          />
+          <ChoiceMenu
+            label="Size"
             value={tools.text.size}
-            onChange={(e) => sub("text", { size: Number(e.target.value) })}
-            className="h-8 rounded-md border bg-card px-1 text-xs"
-            aria-label="Size"
-          >
-            {[12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => sub("text", { size: v })}
+            width="w-32"
+            options={[12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map((n) => ({
+              value: n,
+              label: `${n} pt`,
+            }))}
+          />
           <ColorPicker
             value={tools.text.color}
             colors={INK_COLORS}
@@ -2056,22 +2381,25 @@ function Toolbar({
       )}
       {t === "laser" && (
         <>
-          {["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"].map((c) => (
-            <Swatch
-              key={c}
-              color={c}
-              active={tools.laser.color === c}
-              onClick={() => sub("laser", { color: c })}
-            />
-          ))}
-          <select
+          <SwatchGroup>
+            {["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"].map((c) => (
+              <Swatch
+                key={c}
+                color={c}
+                active={tools.laser.color === c}
+                onClick={() => sub("laser", { color: c })}
+              />
+            ))}
+          </SwatchGroup>
+          <ChoiceMenu
+            label="Laser"
             value={tools.laser.mode}
-            onChange={(e) => sub("laser", { mode: e.target.value })}
-            className="h-8 rounded-md border bg-card px-1 text-xs"
-          >
-            <option value="trail">Trail</option>
-            <option value="dot">Dot</option>
-          </select>
+            onChange={(v) => sub("laser", { mode: v })}
+            options={[
+              { value: "trail", label: "Trail", hint: "Fading line" },
+              { value: "dot", label: "Dot", hint: "Single pointer" },
+            ]}
+          />
         </>
       )}
       {t === "hand" && (
@@ -2150,7 +2478,12 @@ function Toolbar({
         <div className="mx-auto flex w-max items-center gap-1 rounded-2xl border bg-card px-1.5 py-1 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300">
           {toolBtns}
           <span className="mx-1 h-6 w-px shrink-0 bg-border" />
-          <div className="flex items-center gap-1 transition-all duration-200">{options}</div>
+          <div
+            key={t}
+            className="flex items-center gap-2 animate-in fade-in slide-in-from-left-1 duration-200"
+          >
+            {options}
+          </div>
         </div>
       </div>
     </div>
@@ -2599,28 +2932,19 @@ function ElementsPanel({
   saved,
   onInsert,
   onSticker,
+  onLabel,
   onDelete,
 }: {
   saved: SavedElement[];
   onInsert: (s: SavedElement) => void;
   onSticker: (s: string) => void;
+  onLabel: (l: LabelSticker) => void;
   onDelete: (id: string) => void;
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Stickers
-      </p>
-      <div className="grid grid-cols-6 gap-1">
-        {STICKERS.map((s) => (
-          <button
-            key={s}
-            className="rounded p-1 text-xl hover:bg-secondary"
-            onClick={() => onSticker(s)}
-          >
-            {s}
-          </button>
-        ))}
+      <div className="overflow-hidden rounded-xl border bg-background/60">
+        <StickerPicker onSticker={onSticker} onLabel={onLabel} compact />
       </div>
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         My elements
