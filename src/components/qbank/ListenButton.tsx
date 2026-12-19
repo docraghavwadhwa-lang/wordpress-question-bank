@@ -5,6 +5,10 @@ import { cn } from "@/lib/utils";
 import { chunkAudio, chunkText, deviceVoice, speakableText } from "@/lib/explain-audio";
 
 type State = "idle" | "loading" | "playing" | "paused";
+// 0.05 s of silence. Playing it inside the tap "unlocks" the audio element on iPhone/iPad,
+// so the real narration can start once it has downloaded.
+const SILENCE =
+  "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
 const SPEEDS = [1, 1.25, 1.5, 0.85];
 
 /** "Listen to explanation": plays a natural voice reading of the explanation, chunk by chunk. */
@@ -22,7 +26,6 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const cleanup = () => {
     run.current++;
     audio.current?.pause();
-    audio.current = null;
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     urls.current = [];
     if (device.current && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
@@ -60,10 +63,22 @@ export function ListenButton({ html, className }: { html: string; className?: st
     next();
   }
 
+  /** One audio element per player, unlocked during the user's tap. */
+  function unlockedAudio() {
+    const a = audio.current ?? new Audio();
+    a.setAttribute("playsinline", "");
+    a.preload = "auto";
+    audio.current = a;
+    a.src = SILENCE;
+    void a.play().catch(() => undefined);
+    return a;
+  }
+
   async function start() {
     const text = speakableText(html);
     if (!text) return;
     cleanup();
+    const a = unlockedAudio();
     const id = run.current;
     const chunks = chunkText(text);
     setState("loading");
@@ -78,7 +93,6 @@ export function ListenButton({ html, className }: { html: string; className?: st
         blob = await get(i);
       } catch {
         if (run.current !== id) return;
-        toast.message("Using your device's voice for now.");
         speakOnDevice(chunks, i, id);
         return;
       }
@@ -86,17 +100,25 @@ export function ListenButton({ html, className }: { html: string; className?: st
       if (i + 1 < chunks.length) void get(i + 1).catch(() => undefined);
       const url = URL.createObjectURL(blob);
       urls.current.push(url);
-      const a = new Audio(url);
+      a.pause();
+      a.src = url;
+      a.defaultPlaybackRate = speedRef.current;
       a.playbackRate = speedRef.current;
-      audio.current = a;
       const done = new Promise<void>((res) => { a.onended = () => res(); a.onerror = () => res(); });
       a.ontimeupdate = () => a.duration && setProgress((i + a.currentTime / a.duration) / chunks.length);
-      try { await a.play(); } catch { setState("paused"); }
+      try {
+        await a.play();
+      } catch {
+        if (run.current !== id) return;
+        // Browser refused to play without a fresh tap: fall back to the device voice for the rest.
+        speakOnDevice(chunks, i, id);
+        return;
+      }
       if (run.current !== id) return;
-      setState((s) => (s === "paused" ? s : "playing"));
+      setState("playing");
       await done;
     }
-    if (run.current === id) { setState("idle"); setProgress(1); audio.current = null; }
+    if (run.current === id) { setState("idle"); setProgress(1); }
   }
 
   function toggle() {
@@ -110,7 +132,7 @@ export function ListenButton({ html, className }: { html: string; className?: st
     const a = audio.current;
     if (!a) return;
     if (state === "playing") { a.pause(); setState("paused"); }
-    else { void a.play(); setState("playing"); }
+    else { a.play().then(() => setState("playing")).catch(() => setState("paused")); }
   }
 
   function cycleSpeed() {

@@ -71,19 +71,18 @@ export function BlitzCard({ day, loading, onStart }: { day: string; loading: boo
             <>
               <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">{BLITZ_SIZE} questions</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold"><Timer className="h-3 w-3" />{BLITZ_TIMER}s</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">Same set for everyone</span>
             </>
           )}
         </span>
         {played ? (
           <span className="mt-4 block text-sm text-white/75">New set in {untilMidnight(now)}</span>
         ) : (
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-[#3b2405] shadow transition-transform group-hover:translate-x-1">
+          <span className="mt-4 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-[#3b2405] shadow transition-transform group-hover:translate-x-1">
             {loading ? "Loading…" : rank.isLoading ? "Checking…" : "Start the challenge"} <ArrowRight className="h-4 w-4" />
           </span>
         )}
       </span>
-      <span className="relative mr-1 hidden h-32 w-28 shrink-0 transition-transform duration-500 group-hover:rotate-6 min-[360px]:block sm:h-36 sm:w-32">
+      <span className="relative mr-1 hidden h-24 w-20 shrink-0 transition-transform duration-500 group-hover:rotate-6 min-[340px]:block sm:h-36 sm:w-32">
         <Stopwatch ratio={played ? rank.data!.my_score / BLITZ_SIZE : 0} played={played} />
       </span>
     </Wrapper>

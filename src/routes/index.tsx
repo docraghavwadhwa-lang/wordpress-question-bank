@@ -20,6 +20,8 @@ import {
   Sparkles,
   StickyNote,
   ArrowRight,
+  ListChecks,
+  Users,
 } from "lucide-react";
 import { openElixirAI } from "@/components/qbank/ElixirAI";
 import { useQueryClient } from "@tanstack/react-query";
@@ -694,45 +696,37 @@ function Index() {
                 onOpenSanctuary={openOverlay}
               />
 
-              {/* Action Pills Row: Tasks, Study Together, Elixir AI, and Friends Live */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                {/* Pill 1: Today's To Do List */}
-                <button
-                  type="button"
-                  onClick={() => setTodoSheetOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-card text-foreground border border-border/80 hover:bg-muted/80 transition-all shrink-0 cursor-pointer shadow-sm"
-                >
-                  <span className="text-emerald-500 font-bold">✓</span>
-                  <span>{pendingTasks} Tasks</span>
-                </button>
-
-                {/* Pill 2: Study Together (Navigates directly to Study Rooms) */}
-                <Link
-                  to="/friends"
-                  search={{ tab: "rooms" }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 dark:bg-[#5fcfcb]/15 text-amber-900 dark:text-[#5fcfcb] border border-amber-600/30 dark:border-[#5fcfcb]/40 hover:bg-amber-500/25 dark:hover:bg-[#5fcfcb]/25 transition-all shrink-0 shadow-sm"
-                >
-                  <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-[#5fcfcb]" />
+              {/* Quick actions: To-do, Study Together, Elixir AI, Friends live — one family of teal pills */}
+              <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+                <Link to="/todo" className="home-pill" style={{ animationDelay: "0ms" }}>
+                  <span className="home-pill-icon bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                    <ListChecks className="h-3.5 w-3.5" />
+                  </span>
+                  <span>To-do</span>
+                  {pendingTasks > 0 && (
+                    <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold leading-4 text-accent-foreground">{pendingTasks}</span>
+                  )}
+                </Link>
+                <Link to="/friends" search={{ tab: "rooms" }} className="home-pill" style={{ animationDelay: "60ms" }}>
+                  <span className="home-pill-icon bg-accent/15 text-accent">
+                    <Flame className="h-3.5 w-3.5" />
+                  </span>
                   <span>Study Together</span>
                 </Link>
-
-                {/* Pill 3: Elixir AI (Ask Your Doubt) */}
-                <Link
-                  to="/ai"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#0b3a3c] to-[#072a2b] dark:from-[#2aa3a4]/25 dark:to-[#2aa3a4]/25 text-[#f1fbfd] dark:text-[#2aa3a4] border border-[#2aa3a4]/50 hover:border-[#2aa3a4] hover:shadow-xs transition-all shrink-0 cursor-pointer shadow-sm"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#2aa3a4] shrink-0" />
-                  <span>Elixir AI (Beta)</span>
+                <Link to="/ai" className="home-pill home-pill-dark" style={{ animationDelay: "120ms" }}>
+                  <span className="home-pill-icon bg-white/15 text-[#5fcfcb]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </span>
+                  <span>Elixir AI</span>
                 </Link>
-
-                {/* Pill 4: Friends Live status pill */}
-                <Link
-                  to="/friends"
-                  search={{ tab: "friends" }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all shrink-0 shadow-xs"
-                >
-                  <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>👥 {liveFriends} Friends live</span>
+                <Link to="/friends" search={{ tab: "friends" }} className="home-pill" style={{ animationDelay: "180ms" }}>
+                  <span className="home-pill-icon bg-accent/15 text-accent">
+                    <Users className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className={cn("h-1.5 w-1.5 rounded-full", liveFriends ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/40")} />
+                    {liveFriends} friends live
+                  </span>
                 </Link>
               </div>
             </div>
@@ -847,21 +841,44 @@ function Index() {
               </div>
             </Feature>
             {paused && features.enabled("qbanks") && (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/50 bg-card px-5 py-4">
-                <span className="flex items-center gap-3">
-                  <PlayCircle className="h-6 w-6 text-accent" />
-                  <span>
-                    <span className="block font-display text-lg text-primary">
-                      Paused: {paused.title}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
+              <div className="home-rise mb-4 overflow-hidden rounded-2xl border border-accent/40 bg-card shadow-sm">
+                <div className="flex min-w-0 items-center gap-3 px-4 pt-4 sm:px-5">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent">
+                    <PlayCircle className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-accent">Paused</span>
+                    <span className="block truncate font-display text-lg leading-tight text-primary">{paused.title}</span>
+                    <span className="text-xs text-muted-foreground">
                       Question {paused.index + 1} of {paused.ids.length}
                     </span>
                   </span>
-                </span>
-                <span className="flex gap-2">
+                </div>
+                <div className="mx-4 mt-3 h-1.5 overflow-hidden rounded-full bg-muted sm:mx-5">
+                  <div
+                    className="h-full rounded-full bg-accent transition-[width] duration-700"
+                    style={{ width: `${Math.round((paused.index / Math.max(1, paused.ids.length)) * 100)}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2 p-4 sm:flex sm:items-center sm:justify-end sm:px-5">
+                  <Button
+                    className="col-span-3 sm:order-last"
+                    disabled={loading}
+                    onClick={() => void resume(false)}
+                  >
+                    Continue
+                  </Button>
+                  {features.enabled("reviews") && !!Object.keys(paused.choices ?? {}).length && (
+                    <Button variant="outline" size="sm" disabled={loading} onClick={() => void reviewPaused()}>
+                      Review
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" disabled={loading} onClick={() => void resume(true)}>
+                    Restart
+                  </Button>
                   <Button
                     variant="ghost"
+                    size="sm"
                     className="text-destructive"
                     disabled={loading}
                     onClick={() => {
@@ -872,22 +889,7 @@ function Index() {
                   >
                     Delete
                   </Button>
-                  {features.enabled("reviews") && !!Object.keys(paused.choices ?? {}).length && (
-                    <Button
-                      variant="outline"
-                      disabled={loading}
-                      onClick={() => void reviewPaused()}
-                    >
-                      Review
-                    </Button>
-                  )}
-                  <Button variant="outline" disabled={loading} onClick={() => void resume(true)}>
-                    Restart
-                  </Button>
-                  <Button disabled={loading} onClick={() => void resume(false)}>
-                    Continue
-                  </Button>
-                </span>
+                </div>
               </div>
             )}
             <div className="mb-12">

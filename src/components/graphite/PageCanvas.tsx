@@ -40,6 +40,10 @@ export type PageCanvasProps = {
 
 /** Touch pointers currently on any page; a second finger turns drawing into pinch/scroll. */
 export const activeTouches = new Set<number>();
+/** True while an Apple Pencil / stylus is touching a page: palms and stray fingers are ignored. */
+export const penState = { down: false, lastUp: 0 };
+/** A stylus touched the page within the last moment (palm often lands just before/after the pencil). */
+export const penRecently = () => penState.down || Date.now() - penState.lastUp < 400;
 
 type Gesture =
   | {
@@ -144,14 +148,32 @@ export function PageCanvas(p: PageCanvasProps) {
 
   function onDown(e: React.PointerEvent) {
     p.onFocus(page.id);
-    if (e.pointerType === "pen") p.onPen();
+    if (e.pointerType === "pen") {
+      p.onPen();
+      penState.down = true;
+    }
     if (e.pointerType === "touch") {
+      // Palm rejection: while the pencil is writing, ignore every finger/palm contact.
+      if (penRecently()) return;
       activeTouches.add(e.pointerId);
       if (activeTouches.size > 1) {
         cancel();
         return;
       }
-      if (!p.tools.fingerDraw && p.tools.tool !== "laser") return; // palm rejection: fingers scroll
+      if (!p.tools.fingerDraw && p.tools.tool !== "laser") {
+        // Fingers scroll the notebook (the browser's own panning is off so the pencil never scrolls).
+        const sc = base.current!.closest("[data-graphite-scroller]") as HTMLElement | null;
+        gesture.current = {
+          kind: "pan",
+          sx: e.clientX,
+          sy: e.clientY,
+          scroller: sc,
+          left: sc?.scrollLeft ?? 0,
+          top: sc?.scrollTop ?? 0,
+        };
+        capture(e);
+        return;
+      }
     }
     if (e.button > 0) return;
     const [x, y] = toPage(e);
@@ -244,7 +266,27 @@ export function PageCanvas(p: PageCanvasProps) {
     }
     capture(e);
   }
+  const panVel = useRef({ x: 0, y: 0, t: 0, vx: 0, vy: 0 });
+  /** Finger scroll keeps gliding after release, like native scrolling. */
+  function glide(sc: HTMLElement) {
+    let { vx, vy } = panVel.current;
+    if (performance.now() - panVel.current.t > 80) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = now - last;
+      last = now;
+      sc.scrollLeft += vx * dt;
+      sc.scrollTop += vy * dt;
+      const k = Math.pow(0.95, dt / 16);
+      vx *= k;
+      vy *= k;
+      if (Math.abs(vx) + Math.abs(vy) > 0.02 && !gesture.current) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   function capture(e: React.PointerEvent) {
+    panVel.current = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
     pointerId.current = e.pointerId;
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   }
@@ -357,6 +399,12 @@ export function PageCanvas(p: PageCanvasProps) {
         if (g.scroller) {
           g.scroller.scrollLeft = g.left - (e.clientX - g.sx);
           g.scroller.scrollTop = g.top - (e.clientY - g.sy);
+          const now = performance.now();
+          const v = panVel.current;
+          const dt = Math.max(1, now - v.t);
+          v.vx = 0.8 * ((v.x - e.clientX) / dt) + 0.2 * v.vx;
+          v.vy = 0.8 * ((v.y - e.clientY) / dt) + 0.2 * v.vy;
+          v.x = e.clientX; v.y = e.clientY; v.t = now;
         }
         break;
       default:
@@ -426,6 +474,10 @@ export function PageCanvas(p: PageCanvasProps) {
   }
 
   function onUp(e: React.PointerEvent) {
+    if (e.pointerType === "pen") {
+      penState.down = false;
+      penState.lastUp = Date.now();
+    }
     dropPaint();
     if (e.pointerType === "touch") activeTouches.delete(e.pointerId);
     const g = gesture.current;
@@ -437,6 +489,7 @@ export function PageCanvas(p: PageCanvasProps) {
     }
     gesture.current = null;
     pointerId.current = null;
+    if (g.kind === "pan" && g.scroller && e.pointerType !== "mouse") glide(g.scroller);
     const ctx = over.current ? octx() : null;
     void ctx;
     switch (g.kind) {
@@ -564,7 +617,7 @@ export function PageCanvas(p: PageCanvasProps) {
     if (over.current) octx();
   }
   useEffect(() => {
-    if (activeTouches.size > 1) cancel();
+    if (activeTouches.size > 1 && gesture.current?.kind !== "ink") cancel();
   });
 
   function runLaser() {
@@ -608,7 +661,8 @@ export function PageCanvas(p: PageCanvasProps) {
     [],
   );
 
-  const touchAction = p.tools.fingerDraw && drawing ? "none" : "pan-x pan-y pinch-zoom";
+  // Never let the browser pan under a drawing tool: on iPad that is what made the pencil scroll.
+  const touchAction = drawing ? "none" : "pan-x pan-y pinch-zoom";
   const cursor = !drawing
     ? "grab"
     : p.tools.tool === "text"
@@ -631,11 +685,16 @@ export function PageCanvas(p: PageCanvasProps) {
           <canvas
             ref={over}
             className="absolute inset-0"
-            style={{ width: cssW, height: cssH, touchAction, cursor }}
+            style={{ width: cssW, height: cssH, touchAction, cursor, WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" } as React.CSSProperties}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={(e) => {
+              if (e.pointerType === "pen") {
+                penState.down = false;
+                penState.lastUp = Date.now();
+              }
+              if (e.pointerType === "touch" && gesture.current?.kind === "ink" && e.pointerId !== pointerId.current) return;
               activeTouches.delete(e.pointerId);
               cancel();
             }}

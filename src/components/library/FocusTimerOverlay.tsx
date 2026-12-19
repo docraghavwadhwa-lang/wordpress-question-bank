@@ -228,7 +228,7 @@ export function FocusTimerOverlay() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#072a2b] text-[#f3fbfb] overflow-y-auto pb-24">
+    <div className="dark fixed inset-0 z-50 bg-[#072a2b] text-[#f3fbfb] overflow-y-auto pb-24 [color-scheme:dark]">
       {/* Header bar */}
       <header className="sticky top-0 z-40 bg-[#072a2b]/95 backdrop-blur border-b border-[#0e4547] px-4 py-3">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
@@ -257,7 +257,7 @@ export function FocusTimerOverlay() {
               <PopoverContent
                 align="center"
                 sideOffset={8}
-                className="w-60 p-3 rounded-2xl bg-[#072a2b] text-[#f3fbfb] border border-[#0e4547] shadow-2xl z-50 animate-in fade-in zoom-in-95"
+                className="dark w-60 p-3 rounded-2xl bg-[#072a2b] text-[#f3fbfb] border border-[#0e4547] shadow-2xl z-50 animate-in fade-in zoom-in-95"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs font-semibold text-[#2aa3a4]">
@@ -401,7 +401,8 @@ export function FocusTimerOverlay() {
                 }
                 durationMinutes={currentDurationMinutes}
                 status="running"
-                size={74}
+                pouring={timerState.isRunning && !timerState.isPaused}
+                size={96}
                 showLabels={false}
               />
 
@@ -520,7 +521,7 @@ export function FocusTimerOverlay() {
 
       {/* Setup modal before starting timer */}
       <Dialog open={setupModalOpen} onOpenChange={setSetupModalOpen}>
-        <DialogContent className="max-w-sm bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
+        <DialogContent className="dark max-w-sm bg-[#072a2b] border border-[#0e4547] text-[#f3fbfb] p-6 shadow-2xl">
           <DialogHeader className="text-left pb-3 border-b border-[#0e4547]">
             <DialogTitle className="text-[#5fcfcb] font-display text-lg flex items-center gap-2">
               <Sparkles className="h-5 w-5" /> Session Intent

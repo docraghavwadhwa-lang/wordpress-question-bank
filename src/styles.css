@@ -318,3 +318,27 @@ body:has([data-onboarding]) { padding-bottom: 0; }
   .listen-pulse, .listen-bars i, .btc-hand, .btc-hand-fast, .btc-spark, .tile-rise, .tile-float, .page-in { animation: none; }
   .btc-ring { animation: none; stroke-dashoffset: var(--btc-offset, 0); }
 }
+
+/* Elixir notices */
+.elx-toast-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.75rem; }
+.elx-toast::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: 1rem 0 0 1rem; background: var(--accent); opacity: .7; }
+
+/* To-do page */
+@keyframes todo-row-in { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
+.todo-row { animation: todo-row-in .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes todo-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes todo-flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+.todo-done { animation: todo-flash .7s ease-out; }
+.todo-done .todo-check { animation: todo-pop .45s cubic-bezier(.3,1.6,.5,1); }
+@media (prefers-reduced-motion: reduce) { .todo-row, .todo-done, .todo-done .todo-check { animation: none; } }
+
+/* Q-bank quiz */
+@keyframes quiz-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes quiz-pop { 0% { transform: scale(1); } 45% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes quiz-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.quiz-stem-in { animation: quiz-up .35s cubic-bezier(.2,.8,.2,1) both; }
+.quiz-opt { animation: quiz-up .38s cubic-bezier(.2,.8,.2,1) both; }
+.quiz-opt-right { animation: quiz-pop .45s cubic-bezier(.3,1.5,.5,1) both; }
+.quiz-opt-wrong { animation: quiz-shake .4s ease-in-out both; }
+.quiz-exp-in { animation: quiz-up .45s cubic-bezier(.2,.8,.2,1) .08s both; }
+@media (prefers-reduced-motion: reduce) { .quiz-stem-in, .quiz-opt, .quiz-opt-right, .quiz-opt-wrong, .quiz-exp-in { animation: none; } }

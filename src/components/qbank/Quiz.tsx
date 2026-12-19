@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Star, Timer, Flag, StickyNote } from "lucide-react";
+import { Bookmark, Star, Timer, Flag, StickyNote, Check, X } from "lucide-react";
 import { ReportQuestionDialog } from "./ReportQuestionDialog";
 import { Button } from "@/components/ui/button";
 import { formatAverage, recordAttempt, setBookmark, type Question } from "@/lib/qbank";
@@ -299,9 +299,9 @@ export function Quiz({
           ))}
         </div>
       )}
-      <QuestionHtml html={versions ? (stemVersion === "oneLiner" ? versions.oneLiner : versions.vignette) : q.stem} className={cn(versions ? "mt-4" : "mt-5", "text-lg leading-relaxed")} />
+      <QuestionHtml key={`stem-${q.id}-${stemVersion}`} html={versions ? (stemVersion === "oneLiner" ? versions.oneLiner : versions.vignette) : q.stem} className={cn(versions ? "mt-4" : "mt-5", "quiz-stem-in text-lg leading-relaxed")} />
 
-      <div className="mt-6 space-y-3">
+      <div key={`opts-${q.id}`} className="mt-6 space-y-2.5">
         {q.options.length ? (
           q.options.map((o, k) => {
             const L = LETTERS[k] ?? String(k);
@@ -315,15 +315,26 @@ export function Quiz({
                 aria-disabled={done}
                 onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); answer(L); } }}
                 onClick={() => answer(L)}
+                style={{ animationDelay: `${k * 45}ms` }}
                 className={cn(
-                  "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left leading-snug transition-colors",
-                  !done && "hover:border-accent hover:bg-secondary",
-                  right && "border-success bg-success-soft",
-                  wrong && "border-destructive bg-danger-soft",
+                  "quiz-opt group flex w-full items-center gap-3 rounded-2xl border bg-card px-3 py-3 text-left leading-snug shadow-sm transition-all duration-200 sm:px-4",
+                  !done && "cursor-pointer hover:-translate-y-px hover:border-accent/70 hover:shadow-md active:scale-[0.99]",
+                  done && !right && !wrong && "opacity-70",
+                  right && "quiz-opt-right border-success bg-success-soft",
+                  wrong && "quiz-opt-wrong border-destructive bg-danger-soft",
                   test && chosen === L && "border-primary bg-secondary ring-1 ring-primary",
                 )}
               >
-                <span className="font-semibold text-primary">{L}.</span>
+                <span className="sr-only">{L}.</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-full border text-sm font-bold transition-colors duration-200",
+                    right ? "border-success bg-success text-white" : wrong ? "border-destructive bg-destructive text-white" : test && chosen === L ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/60 text-primary group-hover:border-accent group-hover:text-accent",
+                  )}
+                >
+                  {right ? <Check className="h-4 w-4" strokeWidth={3} /> : wrong ? <X className="h-4 w-4" strokeWidth={3} /> : L}
+                </span>
                 <QuestionHtml html={o} className="min-w-0 flex-1 break-words" />
               </div>
             );
@@ -334,7 +345,7 @@ export function Quiz({
       </div>
 
       {done && (
-        <div className="mt-6 space-y-3">
+        <div key={`exp-${q.id}`} className="quiz-exp-in mt-6 space-y-3">
           {review && reviewChoices && <p className="text-sm font-medium text-primary">Your answer: {chosen ?? "Not answered"} · Correct answer: {q.answer ?? "Not set"}</p>}
           {timedOut && <p className="font-semibold text-destructive">Time's up!</p>}
           {!q.answer && (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -107,7 +107,7 @@ import {
   renderPageCanvas,
   toBlob,
 } from "@/lib/graphite/io";
-import { PageCanvas, activeTouches } from "./PageCanvas";
+import { PageCanvas, activeTouches, penRecently } from "./PageCanvas";
 import { loadTools, saveTools, type ToolState } from "./tools";
 
 type History =
@@ -225,9 +225,6 @@ export function Editor({
       setRecordings(await store.recordings(notebookId));
       setSaved(await store.savedElements());
       setLoaded(true);
-      const w = scroller.current?.clientWidth ?? 800;
-      const pw = ps[0]?.w ?? 794;
-      setZoom(Math.min(1.25, Math.max(0.3, (w - (w < 768 ? 12 : 32)) / pw)));
     })();
     return () => {
       live = false;
@@ -681,9 +678,10 @@ export function Editor({
         };
         await store.putRecording(r);
         setRecordings((v) => [...v, r]);
-        toast.success(
-          "Recording saved — play it from the audio panel to replay your writing in sync.",
-        );
+        setSidebar("audio");
+        toast.success("Recording saved in this notebook", {
+          description: "Find it under Audio in the side panel. Play it to replay your writing in sync.",
+        });
       };
       mr.start(1000);
       setRecording({ rec, start, mr });
@@ -804,30 +802,39 @@ export function Editor({
       setZoom((z) => Math.max(0.25, Math.min(4, z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))));
     };
     let pinch: { d: number; z: number; mx: number; my: number } | null = null;
-    const dist = (t: TouchList) =>
-      Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    // Fingers only: the Apple Pencil also reports as a touch on iPad and must never pinch or scroll.
+    const fingers = (t: TouchList) =>
+      Array.from(t).filter((x) => (x as Touch & { touchType?: string }).touchType !== "stylus");
+    const dist = (t: Touch[]) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
     const ts = (e: TouchEvent) => {
-      if (e.touches.length === 2)
+      const f = fingers(e.touches);
+      if (f.length === 2 && !penRecently())
         pinch = {
-          d: dist(e.touches),
+          d: dist(f),
           z: zoomRef.current,
-          mx: (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2,
-          my: (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2,
+          mx: (f[0]!.clientX + f[1]!.clientX) / 2,
+          my: (f[0]!.clientY + f[1]!.clientY) / 2,
         };
     };
     const tm = (e: TouchEvent) => {
-      if (!pinch || e.touches.length !== 2) return;
+      const f = fingers(e.touches);
+      if (penRecently()) {
+        pinch = null;
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (!pinch || f.length !== 2) return;
       e.preventDefault();
-      const mx = (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2,
-        my = (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2;
+      const mx = (f[0]!.clientX + f[1]!.clientX) / 2,
+        my = (f[0]!.clientY + f[1]!.clientY) / 2;
       el.scrollLeft -= mx - pinch.mx;
       el.scrollTop -= my - pinch.my;
       pinch.mx = mx;
       pinch.my = my;
-      setZoom(Math.max(0.25, Math.min(4, pinch.z * (dist(e.touches) / pinch.d))));
+      setZoom(Math.max(0.25, Math.min(4, pinch.z * (dist(f) / pinch.d))));
     };
     const te = (e: TouchEvent) => {
-      if (e.touches.length < 2) pinch = null;
+      if (fingers(e.touches).length < 2) pinch = null;
       if (!e.touches.length) activeTouches.clear();
     };
     el.addEventListener("wheel", wheel, { passive: false });
@@ -845,6 +852,22 @@ export function Editor({
   }, [loaded]);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
+  // Opening zoom: on phones show the whole first page; on larger screens fit its width.
+  // Measured after the scroller exists (it isn't rendered while the notebook loads).
+  const fittedOnOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (!loaded || fittedOnOpen.current) return;
+    const el = scroller.current;
+    if (!el) return;
+    fittedOnOpen.current = true;
+    const first = pagesRef.current[0];
+    const pw = first?.w ?? 794;
+    const ph = first?.h ?? 1123;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    if (w < 768) setZoom(Math.max(0.2, Math.min((w - 16) / pw, (h - 24) / ph)));
+    else setZoom(Math.min(1.25, Math.max(0.3, (w - 32) / pw)));
+  }, [loaded]);
   const fitWidth = () => {
     const w = scroller.current?.clientWidth ?? 800;
     setZoom(Math.max(0.25, (w - (w < 768 ? 12 : 32)) / (curPage?.w ?? 794)));
@@ -2121,11 +2144,14 @@ function Toolbar({
     );
 
   return (
-    <div className="shrink-0 border-b bg-card">
-      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-2 py-1">
-        {toolBtns}
-        <span className="mx-1 h-6 w-px shrink-0 bg-border" />
-        {options}
+    <div className="shrink-0 border-b bg-card/80 backdrop-blur">
+      <div className="no-scrollbar overflow-x-auto px-2 py-1.5">
+        {/* Centred, so tools and their options sit evenly under the title bar. */}
+        <div className="mx-auto flex w-max items-center gap-1 rounded-2xl border bg-card px-1.5 py-1 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300">
+          {toolBtns}
+          <span className="mx-1 h-6 w-px shrink-0 bg-border" />
+          <div className="flex items-center gap-1 transition-all duration-200">{options}</div>
+        </div>
       </div>
     </div>
   );

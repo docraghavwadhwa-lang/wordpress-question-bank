@@ -540,7 +540,16 @@ export interface StudyTodo {
   completed: boolean;
   completed_at: string | null;
   created_at: string;
+  due_date?: string | null;
+  priority?: number;
+  important?: boolean;
+  notes?: string | null;
+  list?: string | null;
+  source?: string | null;
+  link?: string | null;
 }
+
+export type StudyTodoExtras = Partial<Pick<StudyTodo, "due_date" | "priority" | "important" | "notes" | "list" | "source" | "link">>;
 
 const LOCAL_TODOS_KEY = "elixir_study_todos_v1";
 
@@ -607,7 +616,7 @@ export async function fetchStudyTodos(userId: string): Promise<StudyTodo[]> {
   return list;
 }
 
-export async function addStudyTodo(userId: string, task: string): Promise<StudyTodo> {
+export async function addStudyTodo(userId: string, task: string, extras: StudyTodoExtras = {}): Promise<StudyTodo> {
   const newTodo: StudyTodo = {
     id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
     user_id: userId,
@@ -615,6 +624,7 @@ export async function addStudyTodo(userId: string, task: string): Promise<StudyT
     completed: false,
     completed_at: null,
     created_at: new Date().toISOString(),
+    ...extras,
   };
 
   try {
@@ -625,6 +635,7 @@ export async function addStudyTodo(userId: string, task: string): Promise<StudyT
         user_id: userId,
         task: newTodo.task,
         completed: false,
+        ...extras,
       })
       .select()
       .single();
@@ -668,6 +679,26 @@ export async function toggleStudyTodo(todoId: string, completed: boolean) {
           t.id === todoId ? { ...t, completed, completed_at: completed ? new Date().toISOString() : null } : t
         );
         localStorage.setItem(LOCAL_TODOS_KEY, JSON.stringify(updated));
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/** Edit a to-do's text, due date, priority, importance, notes or list. */
+export async function updateStudyTodo(todoId: string, patch: StudyTodoExtras & { task?: string }) {
+  try {
+    await db.from("study_todos").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", todoId);
+  } catch {
+    /* fallback */
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const local = localStorage.getItem(LOCAL_TODOS_KEY);
+      if (local) {
+        const list: StudyTodo[] = JSON.parse(local);
+        localStorage.setItem(LOCAL_TODOS_KEY, JSON.stringify(list.map((t) => (t.id === todoId ? { ...t, ...patch } : t))));
       }
     } catch {
       /* ignore */

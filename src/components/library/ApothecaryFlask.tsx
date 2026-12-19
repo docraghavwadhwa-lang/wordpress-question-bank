@@ -9,6 +9,8 @@ interface ApothecaryFlaskProps {
   className?: string;
   showGlow?: boolean;
   showLabels?: boolean;
+  /** Animate elixir pouring into the flask (while a focus session is running). */
+  pouring?: boolean;
 }
 
 export function ApothecaryFlask({
@@ -19,7 +21,9 @@ export function ApothecaryFlask({
   className = "",
   showGlow = true,
   showLabels = true,
+  pouring = false,
 }: ApothecaryFlaskProps) {
+  const uid = React.useId().replace(/:/g, "");
   const tier: FlaskTier = getFlaskTierForDuration(durationMinutes);
   const clampedFill = Math.min(100, Math.max(0, fillPercent));
   const isCracked = status === "abandoned";
@@ -58,7 +62,7 @@ export function ApothecaryFlask({
       >
         <defs>
           {/* Liquid gradient */}
-          <linearGradient id={`liquid-grad-${tier.type}`} x1="0" y1="1" x2="0" y2="0">
+          <linearGradient id={`liquid-grad-${tier.type}-${uid}`} x1="0" y1="1" x2="0" y2="0">
             <stop offset="0%" stopColor={mainLiquidColor} />
             <stop offset="100%" stopColor={accentLiquidColor} />
           </linearGradient>
@@ -73,52 +77,55 @@ export function ApothecaryFlask({
 
           {/* Flask shape clip paths */}
           {tier.type === "vial" && (
-            <clipPath id="flask-clip-vial">
+            <clipPath id={`flask-clip-vial-${uid}`}>
               <rect x="42" y="32" width="36" height="100" rx="18" />
             </clipPath>
           )}
 
           {tier.type === "erlenmeyer" && (
-            <clipPath id="flask-clip-erlenmeyer">
+            <clipPath id={`flask-clip-erlenmeyer-${uid}`}>
               <path d="M 52,32 L 68,32 L 68,52 L 96,124 Q 98,136 86,136 L 34,136 Q 22,136 24,124 L 52,52 Z" />
             </clipPath>
           )}
 
           {tier.type === "florence" && (
-            <clipPath id="flask-clip-florence">
+            <clipPath id={`flask-clip-florence-${uid}`}>
               <path d="M 52,30 L 68,30 L 68,58 A 40,40 0 1,1 52,58 Z" />
             </clipPath>
           )}
 
           {tier.type === "phial" && (
-            <clipPath id="flask-clip-phial">
+            <clipPath id={`flask-clip-phial-${uid}`}>
               <path d="M 50,30 L 70,30 L 70,50 Q 95,75 95,100 A 35,35 0 0,1 25,100 Q 25,75 50,50 Z" />
             </clipPath>
           )}
         </defs>
 
         {/* 1. Liquid fill inside clip-path */}
-        <g clipPath={`url(#flask-clip-${tier.type})`}>
+        <g clipPath={`url(#flask-clip-${tier.type}-${uid})`}>
           {/* Base fluid background */}
           <rect
             x="10"
             y={liquidY}
             width="100"
             height={liquidHeight + 10}
-            fill={`url(#liquid-grad-${tier.type})`}
-            className="transition-all duration-500 ease-out"
+            fill={`url(#liquid-grad-${tier.type}-${uid})`}
+            style={{ transition: "y 900ms cubic-bezier(.2,.8,.2,1), height 900ms cubic-bezier(.2,.8,.2,1)" }}
           />
 
           {/* Liquid meniscus wave highlight */}
           {clampedFill > 2 && (
-            <ellipse
-              cx="60"
-              cy={liquidY}
-              rx="38"
-              ry="3"
-              fill={accentLiquidColor}
-              opacity="0.8"
-            />
+            <g style={{ transform: `translateY(${liquidY}px)`, transition: "transform 900ms cubic-bezier(.2,.8,.2,1)" }}>
+              <path
+                d="M -60 0 Q -45 -4 -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 V 8 H -60 Z"
+                fill={accentLiquidColor}
+                opacity="0.85"
+              >
+                {(pouring || status === "running") && (
+                  <animateTransform attributeName="transform" type="translate" from="0 0" to="60 0" dur={pouring ? "1.6s" : "4s"} repeatCount="indefinite" />
+                )}
+              </path>
+            </g>
           )}
 
           {/* Rising bubbles while running */}
@@ -198,6 +205,32 @@ export function ApothecaryFlask({
               className="text-foreground/70"
             />
           </>
+        )}
+
+        {/* Elixir pouring in from above while studying */}
+        {pouring && clampedFill < 100 && !isCracked && (
+          <g pointerEvents="none">
+            <linearGradient id={`pour-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={accentLiquidColor} stopOpacity="0" />
+              <stop offset="35%" stopColor={accentLiquidColor} stopOpacity="0.95" />
+              <stop offset="100%" stopColor={mainLiquidColor} stopOpacity="0.95" />
+            </linearGradient>
+            <rect x="58.5" y="-6" width="3" height={Math.max(0, liquidY + 6)} rx="1.5" fill={`url(#pour-${uid})`}>
+              <animate attributeName="width" values="3;2.2;3" dur="0.9s" repeatCount="indefinite" />
+              <animate attributeName="x" values="58.5;58.9;58.5" dur="0.9s" repeatCount="indefinite" />
+            </rect>
+            <line x1="60" y1="-6" x2="60" y2={liquidY} stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1" strokeDasharray="2 9" strokeLinecap="round">
+              <animate attributeName="stroke-dashoffset" from="0" to="-22" dur="0.5s" repeatCount="indefinite" />
+            </line>
+            {/* droplets splashing at the surface */}
+            {[-1, 1].map((d, i) => (
+              <circle key={d} cx={60} cy={liquidY} r="1.4" fill={accentLiquidColor}>
+                <animate attributeName="cx" values={`60;${60 + d * 7}`} dur="0.8s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+                <animate attributeName="cy" values={`${liquidY};${liquidY - 6};${liquidY}`} dur="0.8s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="1;0.8;0" dur="0.8s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+              </circle>
+            ))}
+          </g>
         )}
 
         {/* 3. Glass Highlights / Specular sheen */}

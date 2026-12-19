@@ -41,6 +41,7 @@ import { Route as AuthenticatedMistakeVaultRouteImport } from './routes/_authent
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
 import { Route as AuthenticatedStickyNotesRouteImport } from './routes/_authenticated/sticky-notes'
+import { Route as AuthenticatedTodoRouteImport } from './routes/_authenticated/todo'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as SubjectsIndexRouteImport } from './routes/subjects.index'
@@ -214,6 +215,11 @@ const AuthenticatedStickyNotesRoute =
     path: '/sticky-notes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTodoRoute = AuthenticatedTodoRouteImport.update({
+  id: '/todo',
+  path: '/todo',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/sticky-notes': typeof AuthenticatedStickyNotesRoute
+  '/todo': typeof AuthenticatedTodoRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
@@ -350,6 +357,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/sticky-notes': typeof AuthenticatedStickyNotesRoute
+  '/todo': typeof AuthenticatedTodoRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
   '/_authenticated/sticky-notes': typeof AuthenticatedStickyNotesRoute
+  '/_authenticated/todo': typeof AuthenticatedTodoRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/stats'
     | '/sticky-notes'
+    | '/todo'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
@@ -486,6 +496,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/stats'
     | '/sticky-notes'
+    | '/todo'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
@@ -531,6 +542,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/stats'
     | '/_authenticated/sticky-notes'
+    | '/_authenticated/todo'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
@@ -803,6 +815,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStickyNotesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/todo': {
+      id: '/_authenticated/todo'
+      path: '/todo'
+      fullPath: '/todo'
+      preLoaderRoute: typeof AuthenticatedTodoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/blog/': {
       id: '/blog/'
       path: '/blog'
@@ -894,6 +913,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
   AuthenticatedStickyNotesRoute: typeof AuthenticatedStickyNotesRoute
+  AuthenticatedTodoRoute: typeof AuthenticatedTodoRoute
   AuthenticatedTestsTestIdRoute: typeof AuthenticatedTestsTestIdRoute
   AuthenticatedTestsMistakesRoute: typeof AuthenticatedTestsMistakesRoute
   AuthenticatedTestsIndexRoute: typeof AuthenticatedTestsIndexRoute
@@ -910,6 +930,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
   AuthenticatedStickyNotesRoute: AuthenticatedStickyNotesRoute,
+  AuthenticatedTodoRoute: AuthenticatedTodoRoute,
   AuthenticatedTestsTestIdRoute: AuthenticatedTestsTestIdRoute,
   AuthenticatedTestsMistakesRoute: AuthenticatedTestsMistakesRoute,
   AuthenticatedTestsIndexRoute: AuthenticatedTestsIndexRoute,
