@@ -32,12 +32,15 @@ import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as ShippingPolicyRouteImport } from './routes/shipping-policy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedBookmarksRouteImport } from './routes/_authenticated/bookmarks'
 import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
 import { Route as AuthenticatedGraphiteRouteImport } from './routes/_authenticated/graphite'
 import { Route as AuthenticatedHomiesRouteImport } from './routes/_authenticated/homies'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
+import { Route as AuthenticatedMistakeVaultRouteImport } from './routes/_authenticated/mistake-vault'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
+import { Route as AuthenticatedStickyNotesRouteImport } from './routes/_authenticated/sticky-notes'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as SubjectsIndexRouteImport } from './routes/subjects.index'
@@ -45,6 +48,7 @@ import { Route as SubjectsSlugRouteImport } from './routes/subjects.$slug'
 import { Route as ToolsDailyMcqTargetRouteImport } from './routes/tools.daily-mcq-target'
 import { Route as AuthenticatedTestsIndexRouteImport } from './routes/_authenticated/tests.index'
 import { Route as AuthenticatedTestsTestIdRouteImport } from './routes/_authenticated/tests.$testId'
+import { Route as AuthenticatedTestsMistakesRouteImport } from './routes/_authenticated/tests.mistakes'
 import { Route as ApiPublicCashfreeWebhookRouteImport } from './routes/api/public/cashfree-webhook'
 import { Route as ApiPublicPushQotdRouteImport } from './routes/api/public/push-qotd'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
@@ -163,6 +167,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBookmarksRoute = AuthenticatedBookmarksRouteImport.update({
+  id: '/bookmarks',
+  path: '/bookmarks',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFriendsRoute = AuthenticatedFriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
@@ -183,6 +192,12 @@ const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMistakeVaultRoute =
+  AuthenticatedMistakeVaultRouteImport.update({
+    id: '/mistake-vault',
+    path: '/mistake-vault',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -193,6 +208,12 @@ const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStickyNotesRoute =
+  AuthenticatedStickyNotesRouteImport.update({
+    id: '/sticky-notes',
+    path: '/sticky-notes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -227,6 +248,12 @@ const AuthenticatedTestsTestIdRoute =
   AuthenticatedTestsTestIdRouteImport.update({
     id: '/tests/$testId',
     path: '/tests/$testId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTestsMistakesRoute =
+  AuthenticatedTestsMistakesRouteImport.update({
+    id: '/tests/mistakes',
+    path: '/tests/mistakes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicCashfreeWebhookRoute =
@@ -270,18 +297,22 @@ export interface FileRoutesByFullPath {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/graphite': typeof AuthenticatedGraphiteRoute
   '/homies': typeof AuthenticatedHomiesRoute
   '/library': typeof AuthenticatedLibraryRoute
+  '/mistake-vault': typeof AuthenticatedMistakeVaultRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/sticky-notes': typeof AuthenticatedStickyNotesRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog/': typeof BlogIndexRoute
   '/subjects/': typeof SubjectsIndexRoute
   '/tests/$testId': typeof AuthenticatedTestsTestIdRoute
+  '/tests/mistakes': typeof AuthenticatedTestsMistakesRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -310,18 +341,22 @@ export interface FileRoutesByTo {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/graphite': typeof AuthenticatedGraphiteRoute
   '/homies': typeof AuthenticatedHomiesRoute
   '/library': typeof AuthenticatedLibraryRoute
+  '/mistake-vault': typeof AuthenticatedMistakeVaultRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/sticky-notes': typeof AuthenticatedStickyNotesRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog': typeof BlogIndexRoute
   '/subjects': typeof SubjectsIndexRoute
   '/tests/$testId': typeof AuthenticatedTestsTestIdRoute
+  '/tests/mistakes': typeof AuthenticatedTestsMistakesRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -352,18 +387,22 @@ export interface FileRoutesById {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/bookmarks': typeof AuthenticatedBookmarksRoute
   '/_authenticated/friends': typeof AuthenticatedFriendsRoute
   '/_authenticated/graphite': typeof AuthenticatedGraphiteRoute
   '/_authenticated/homies': typeof AuthenticatedHomiesRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
+  '/_authenticated/mistake-vault': typeof AuthenticatedMistakeVaultRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
+  '/_authenticated/sticky-notes': typeof AuthenticatedStickyNotesRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/subjects/$slug': typeof SubjectsSlugRoute
   '/tools/daily-mcq-target': typeof ToolsDailyMcqTargetRoute
   '/blog/': typeof BlogIndexRoute
   '/subjects/': typeof SubjectsIndexRoute
   '/_authenticated/tests/$testId': typeof AuthenticatedTestsTestIdRoute
+  '/_authenticated/tests/mistakes': typeof AuthenticatedTestsMistakesRoute
   '/api/public/cashfree-webhook': typeof ApiPublicCashfreeWebhookRoute
   '/api/public/push-qotd': typeof ApiPublicPushQotdRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
@@ -394,18 +433,22 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/admin'
+    | '/bookmarks'
     | '/friends'
     | '/graphite'
     | '/homies'
     | '/library'
+    | '/mistake-vault'
     | '/profile'
     | '/stats'
+    | '/sticky-notes'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
     | '/blog/'
     | '/subjects/'
     | '/tests/$testId'
+    | '/tests/mistakes'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
@@ -434,18 +477,22 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/admin'
+    | '/bookmarks'
     | '/friends'
     | '/graphite'
     | '/homies'
     | '/library'
+    | '/mistake-vault'
     | '/profile'
     | '/stats'
+    | '/sticky-notes'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
     | '/blog'
     | '/subjects'
     | '/tests/$testId'
+    | '/tests/mistakes'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
@@ -475,18 +522,22 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/bookmarks'
     | '/_authenticated/friends'
     | '/_authenticated/graphite'
     | '/_authenticated/homies'
     | '/_authenticated/library'
+    | '/_authenticated/mistake-vault'
     | '/_authenticated/profile'
     | '/_authenticated/stats'
+    | '/_authenticated/sticky-notes'
     | '/blog/$slug'
     | '/subjects/$slug'
     | '/tools/daily-mcq-target'
     | '/blog/'
     | '/subjects/'
     | '/_authenticated/tests/$testId'
+    | '/_authenticated/tests/mistakes'
     | '/api/public/cashfree-webhook'
     | '/api/public/push-qotd'
     | '/api/public/razorpay-webhook'
@@ -689,6 +740,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/bookmarks': {
+      id: '/_authenticated/bookmarks'
+      path: '/bookmarks'
+      fullPath: '/bookmarks'
+      preLoaderRoute: typeof AuthenticatedBookmarksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/friends': {
       id: '/_authenticated/friends'
       path: '/friends'
@@ -717,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLibraryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mistake-vault': {
+      id: '/_authenticated/mistake-vault'
+      path: '/mistake-vault'
+      fullPath: '/mistake-vault'
+      preLoaderRoute: typeof AuthenticatedMistakeVaultRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
@@ -729,6 +794,13 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof AuthenticatedStatsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sticky-notes': {
+      id: '/_authenticated/sticky-notes'
+      path: '/sticky-notes'
+      fullPath: '/sticky-notes'
+      preLoaderRoute: typeof AuthenticatedStickyNotesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/blog/': {
@@ -780,6 +852,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTestsTestIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tests/mistakes': {
+      id: '/_authenticated/tests/mistakes'
+      path: '/tests/mistakes'
+      fullPath: '/tests/mistakes'
+      preLoaderRoute: typeof AuthenticatedTestsMistakesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cashfree-webhook': {
       id: '/api/public/cashfree-webhook'
       path: '/api/public/cashfree-webhook'
@@ -806,25 +885,33 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedBookmarksRoute: typeof AuthenticatedBookmarksRoute
   AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
   AuthenticatedGraphiteRoute: typeof AuthenticatedGraphiteRoute
   AuthenticatedHomiesRoute: typeof AuthenticatedHomiesRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
+  AuthenticatedMistakeVaultRoute: typeof AuthenticatedMistakeVaultRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
+  AuthenticatedStickyNotesRoute: typeof AuthenticatedStickyNotesRoute
   AuthenticatedTestsTestIdRoute: typeof AuthenticatedTestsTestIdRoute
+  AuthenticatedTestsMistakesRoute: typeof AuthenticatedTestsMistakesRoute
   AuthenticatedTestsIndexRoute: typeof AuthenticatedTestsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedBookmarksRoute: AuthenticatedBookmarksRoute,
   AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
   AuthenticatedGraphiteRoute: AuthenticatedGraphiteRoute,
   AuthenticatedHomiesRoute: AuthenticatedHomiesRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
+  AuthenticatedMistakeVaultRoute: AuthenticatedMistakeVaultRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
+  AuthenticatedStickyNotesRoute: AuthenticatedStickyNotesRoute,
   AuthenticatedTestsTestIdRoute: AuthenticatedTestsTestIdRoute,
+  AuthenticatedTestsMistakesRoute: AuthenticatedTestsMistakesRoute,
   AuthenticatedTestsIndexRoute: AuthenticatedTestsIndexRoute,
 }
 

@@ -7,6 +7,7 @@ import { answerFeedback } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { QuestionBrand } from "./QuestionBrand";
 import { QuestionHtml } from "./QuestionHtml";
+import { ListenButton } from "./ListenButton";
 import { HighlightableSolution, NotesSheet, StickyNotes, useNoteActions, useQuestionMarks, type NoteDraft } from "./SolutionNotes";
 import { emptyMarks } from "@/lib/question-notes";
 import { splitStemVersions, type StemVersion } from "@/lib/question-versions";
@@ -339,6 +340,7 @@ export function Quiz({
           {!q.answer && (
             <p className="rounded-lg bg-muted px-4 py-2 text-sm">No answer key is set for this question. Read the explanation.</p>
           )}
+          {q.explanation && <ListenButton html={q.explanation} />}
           {q.explanation && (userId ? (
             <HighlightableSolution
               html={q.explanation}

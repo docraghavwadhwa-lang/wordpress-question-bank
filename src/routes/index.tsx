@@ -38,8 +38,8 @@ import { tierFor } from "@/lib/streak";
 import { QuestionOfTheDay, QuoteOfTheDay } from "@/components/qbank/Daily";
 import { PushToggle } from "@/components/qbank/PushToggle";
 import { OfflineDownload } from "@/components/qbank/OfflineDownload";
-import { Bookmarks } from "@/components/qbank/Bookmarks";
-import { StickyNotesBrowser } from "@/components/qbank/StickyNotesBrowser";
+import { takePendingPick } from "@/lib/pending-pick";
+import { cn } from "@/lib/utils";
 import {
   fetchQuizReviews,
   availableReviews,
@@ -173,7 +173,6 @@ function Index() {
   const [completedReview, setCompletedReview] = useState<QuizReview | null>(null);
   const [savedTimer, setSavedTimer] = useState(0);
   const [paused, setPaused] = useState<SavedSession | null>(null);
-  const [studyTool, setStudyTool] = useState<"bookmarks" | "mistakes" | "notes" | null>(null);
   const [now, setNow] = useState(() => new Date());
   const day = todayKey(now);
   const qbanks = useLocation().hash === "qbanks";
@@ -211,7 +210,10 @@ function Index() {
     setSavedTimer(Number(localStorage.getItem("qb_timer") ?? 0) || 0);
     setPaused(loadSession());
     const tool = new URLSearchParams(window.location.search).get("tool");
-    if (tool === "bookmarks" || tool === "mistakes" || tool === "notes") setStudyTool(tool);
+    const toolPage = { bookmarks: "/bookmarks", mistakes: "/mistake-vault", notes: "/sticky-notes" }[tool ?? ""];
+    if (toolPage) window.location.replace(toolPage);
+    const pending = takePendingPick();
+    if (pending) setPick(pending);
     if (tool === "blitz") document.getElementById("daily-blitz")?.scrollIntoView();
     const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
@@ -914,126 +916,56 @@ function Index() {
                       </Link>
                     </div>
                   )}
+                  <Link
+                    to="/ai"
+                    className="tile-rise tile-shine group mb-3 flex items-center gap-4 rounded-2xl border border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c]/15 via-card to-card px-4 py-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2aa3a4] hover:shadow-lg active:scale-[0.99]"
+                  >
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#2aa3a4]/30 bg-[#0b3a3c] text-[#2aa3a4] shadow-xs transition-transform duration-500 group-hover:rotate-12">
+                      <Sparkles className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-lg text-primary">Elixir AI (Beta)</span>
+                        <span className="rounded-full border border-[#2aa3a4]/30 bg-[#2aa3a4]/20 px-2 py-0.5 text-[10px] font-bold text-[#0b3a3c] dark:text-[#2aa3a4]">
+                          Ask Your Doubt
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        Instant clinical doubt resolution for MBBS concepts
+                      </span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                  </Link>
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Study tools">
-                    {/* Elixir AI Doubt Solver Card */}
-                    <Link
-                      to="/ai"
-                      className="h-auto min-h-24 justify-start gap-3 whitespace-normal px-4 py-4 text-left border rounded-xl border-[#2aa3a4]/40 bg-gradient-to-br from-[#0b3a3c]/15 via-card to-card hover:border-[#2aa3a4] transition-all cursor-pointer col-span-full flex items-center"
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0b3a3c] text-[#2aa3a4] border border-[#2aa3a4]/30 shadow-xs">
-                        <Sparkles className="h-5 w-5 text-[#2aa3a4]" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          <span className="block font-display text-lg text-primary">
-                            Elixir AI (Beta)
-                          </span>
-                          <span className="rounded-full bg-[#2aa3a4]/20 px-2 py-0.5 text-[10px] font-bold text-[#0b3a3c] dark:text-[#2aa3a4] border border-[#2aa3a4]/30">
-                            Ask Your Doubt
-                          </span>
-                        </span>
-                        <span className="block text-xs font-normal text-muted-foreground mt-0.5">
-                          Instant clinical doubt resolution for MBBS concepts
-                        </span>
-                      </span>
-                    </Link>
                     <Feature name="bookmarks">
-                      <Button
-                        variant="study"
-                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
-                        data-active={studyTool === "bookmarks"}
-                        onClick={() =>
-                          setStudyTool((v) => (v === "bookmarks" ? null : "bookmarks"))
-                        }
-                        aria-expanded={studyTool === "bookmarks"}
-                      >
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-accent">
-                          <Bookmark />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block font-display text-base text-primary sm:text-lg">
-                            Bookmarks
-                          </span>
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {marked.data?.bookmarks.length ?? 0} saved
-                          </span>
-                        </span>
-                      </Button>
-                      {features.enabled("bookmarks") && studyTool === "bookmarks" && (
-                        <div className="col-span-full -mt-1">
-                          <Bookmarks
-                            kind={studyTool}
-                            marked={marked.data?.[studyTool]}
-                            loading={marked.isLoading}
-                            error={!!marked.error}
-                            onPick={(p) => {
-                              setMessage(undefined);
-                              setPick(p);
-                            }}
-                          />
-                        </div>
-                      )}
+                      <StudyTile
+                        to="/bookmarks"
+                        delay={0}
+                        title="Bookmarks"
+                        meta={`${marked.data?.bookmarks.length ?? 0} saved`}
+                        icon={<Bookmark className="h-5 w-5" />}
+                        tone="teal"
+                      />
                     </Feature>
                     <Feature name="mistake_vault">
-                      <Button
-                        variant="study"
-                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
-                        data-active={studyTool === "mistakes"}
-                        onClick={() => setStudyTool((v) => (v === "mistakes" ? null : "mistakes"))}
-                        aria-expanded={studyTool === "mistakes"}
-                      >
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-destructive">
-                          <CircleAlert />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block font-display text-base text-primary sm:text-lg">
-                            Mistake vault
-                          </span>
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {marked.data?.mistakes.length ?? 0} to revisit
-                          </span>
-                        </span>
-                      </Button>
-                      {features.enabled("mistake_vault") && studyTool === "mistakes" && (
-                        <div className="col-span-full -mt-1">
-                          <Bookmarks
-                            kind={studyTool}
-                            marked={marked.data?.[studyTool]}
-                            loading={marked.isLoading}
-                            error={!!marked.error}
-                            onPick={(p) => {
-                              setMessage(undefined);
-                              setPick(p);
-                            }}
-                          />
-                        </div>
-                      )}
+                      <StudyTile
+                        to="/mistake-vault"
+                        delay={70}
+                        title="Mistake vault"
+                        meta={`${marked.data?.mistakes.length ?? 0} to revisit`}
+                        icon={<CircleAlert className="h-5 w-5" />}
+                        tone="rose"
+                      />
                     </Feature>
                     <Feature name="qbanks">
-                      <Button
-                        variant="study"
-                        className="h-auto min-h-28 flex-col items-start justify-between gap-3 whitespace-normal rounded-2xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-4"
-                        data-active={studyTool === "notes"}
-                        onClick={() => setStudyTool((v) => (v === "notes" ? null : "notes"))}
-                        aria-expanded={studyTool === "notes"}
-                      >
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-accent">
-                          <StickyNote />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block font-display text-base text-primary sm:text-lg">
-                            Sticky notes
-                          </span>
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            By subject
-                          </span>
-                        </span>
-                      </Button>
-                      {studyTool === "notes" && user && (
-                        <div className="col-span-full -mt-1">
-                          <StickyNotesBrowser userId={user.id} decks={decks.data ?? []} />
-                        </div>
-                      )}
+                      <StudyTile
+                        to="/sticky-notes"
+                        delay={140}
+                        title="Sticky notes"
+                        meta="By subject"
+                        icon={<StickyNote className="h-5 w-5" />}
+                        tone="amber"
+                      />
                     </Feature>
                   </div>
                 </div>
@@ -1080,5 +1012,40 @@ function Index() {
         }}
       />
     </div>
+  );
+}
+
+const TILE_TONES = {
+  teal: { icon: "bg-[#178C8E]/15 text-accent", glow: "bg-[#5fcfcb]/30", ring: "hover:border-accent/60" },
+  rose: { icon: "bg-rose-500/15 text-rose-500 dark:text-rose-300", glow: "bg-rose-400/25", ring: "hover:border-rose-400/60" },
+  amber: { icon: "bg-amber-500/15 text-amber-600 dark:text-amber-300", glow: "bg-amber-300/30", ring: "hover:border-amber-400/60" },
+} as const;
+
+/** Home study tool tile that opens its own page. */
+function StudyTile({ to, title, meta, icon, tone, delay }: {
+  to: "/bookmarks" | "/mistake-vault" | "/sticky-notes"; title: string; meta: string; icon: React.ReactNode; tone: keyof typeof TILE_TONES; delay: number;
+}) {
+  const t = TILE_TONES[tone];
+  return (
+    <Link
+      to={to}
+      style={{ animationDelay: `${delay}ms` }}
+      className={cn(
+        "tile-rise tile-shine group relative flex min-h-32 flex-col justify-between gap-3 overflow-hidden rounded-2xl border bg-card p-3 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg active:scale-[0.97] sm:p-4",
+        t.ring,
+      )}
+    >
+      <span className={cn("pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full blur-2xl opacity-60 transition-transform duration-700 group-hover:scale-150", t.glow)} />
+      <span className={cn("relative grid h-10 w-10 place-items-center rounded-xl transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110", t.icon)}>
+        {icon}
+      </span>
+      <span className="relative min-w-0">
+        <span className="block font-display text-base leading-tight text-primary sm:text-lg">{title}</span>
+        <span className="mt-0.5 flex items-center justify-between gap-1 text-xs text-muted-foreground">
+          <span className="truncate">{meta}</span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
+        </span>
+      </span>
+    </Link>
   );
 }

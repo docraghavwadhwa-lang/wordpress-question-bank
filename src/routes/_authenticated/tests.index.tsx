@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BookX,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
@@ -121,6 +122,22 @@ function TestsPage() {
             <Stat icon={Trophy} value={avg == null ? "—" : `${avg}%`} label="Avg score" />
           </div>
         </div>
+
+        <Link
+          to="/tests/mistakes"
+          className="tile-rise tile-shine group flex items-center gap-4 rounded-2xl border border-rose-400/40 bg-gradient-to-r from-rose-500/10 via-card to-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-rose-400/70 hover:shadow-lg active:scale-[0.99]"
+        >
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 transition-transform duration-500 group-hover:-rotate-6 dark:text-rose-300">
+            <BookX className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-lg text-primary">Mistake notebook</span>
+            <span className="block text-xs text-muted-foreground">
+              Every wrong answer with its solution, as a PDF you can write on in Graphite
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+        </Link>
 
         {!access.isLoading && !unlocked && (
           <div className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-sm">

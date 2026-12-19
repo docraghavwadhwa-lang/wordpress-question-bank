@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { chunkAudio, chunkText, deviceVoice, speakableText } from "@/lib/explain-audio";
+
+type State = "idle" | "loading" | "playing" | "paused";
+const SPEEDS = [1, 1.25, 1.5, 0.85];
+
+/** "Listen to explanation": plays a natural voice reading of the explanation, chunk by chunk. */
+export function ListenButton({ html, className }: { html: string; className?: string }) {
+  const [state, setState] = useState<State>("idle");
+  const [speed, setSpeed] = useState(1);
+  const [progress, setProgress] = useState(0);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const run = useRef(0);
+  const urls = useRef<string[]>([]);
+  const speedRef = useRef(speed);
+  const device = useRef(false);
+  speedRef.current = speed;
+
+  const cleanup = () => {
+    run.current++;
+    audio.current?.pause();
+    audio.current = null;
+    urls.current.forEach((u) => URL.revokeObjectURL(u));
+    urls.current = [];
+    if (device.current && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    device.current = false;
+  };
+  useEffect(() => {
+    cleanup();
+    setState("idle");
+    setProgress(0);
+    return cleanup;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [html]);
+
+  function speakOnDevice(chunks: string[], from: number, id: number) {
+    if (typeof speechSynthesis === "undefined") {
+      toast.error("Audio isn't available on this device.");
+      setState("idle");
+      return;
+    }
+    device.current = true;
+    const voice = deviceVoice();
+    let i = from;
+    const next = () => {
+      if (run.current !== id) return;
+      if (i >= chunks.length) { setState("idle"); setProgress(1); device.current = false; return; }
+      const u = new SpeechSynthesisUtterance(chunks[i]!);
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang ?? "en-IN";
+      u.rate = 0.95 * speedRef.current;
+      u.onend = () => { i++; setProgress(i / chunks.length); next(); };
+      u.onerror = () => { if (run.current === id) setState("idle"); };
+      speechSynthesis.speak(u);
+    };
+    setState("playing");
+    next();
+  }
+
+  async function start() {
+    const text = speakableText(html);
+    if (!text) return;
+    cleanup();
+    const id = run.current;
+    const chunks = chunkText(text);
+    setState("loading");
+    setProgress(0);
+    // Fetch the first two chunks straight away; later ones while earlier ones play.
+    const blobs = chunks.map((c, i) => (i < 2 ? chunkAudio(c) : null));
+    const get = (i: number) => (blobs[i] ??= chunkAudio(chunks[i]!));
+    for (let i = 0; i < chunks.length; i++) {
+      if (run.current !== id) return;
+      let blob: Blob;
+      try {
+        blob = await get(i);
+      } catch {
+        if (run.current !== id) return;
+        toast.message("Using your device's voice for now.");
+        speakOnDevice(chunks, i, id);
+        return;
+      }
+      if (run.current !== id) return;
+      if (i + 1 < chunks.length) void get(i + 1).catch(() => undefined);
+      const url = URL.createObjectURL(blob);
+      urls.current.push(url);
+      const a = new Audio(url);
+      a.playbackRate = speedRef.current;
+      audio.current = a;
+      const done = new Promise<void>((res) => { a.onended = () => res(); a.onerror = () => res(); });
+      a.ontimeupdate = () => a.duration && setProgress((i + a.currentTime / a.duration) / chunks.length);
+      try { await a.play(); } catch { setState("paused"); }
+      if (run.current !== id) return;
+      setState((s) => (s === "paused" ? s : "playing"));
+      await done;
+    }
+    if (run.current === id) { setState("idle"); setProgress(1); audio.current = null; }
+  }
+
+  function toggle() {
+    if (state === "idle") return void start();
+    if (state === "loading") return;
+    if (device.current) {
+      if (state === "playing") { speechSynthesis.pause(); setState("paused"); }
+      else { speechSynthesis.resume(); setState("playing"); }
+      return;
+    }
+    const a = audio.current;
+    if (!a) return;
+    if (state === "playing") { a.pause(); setState("paused"); }
+    else { void a.play(); setState("playing"); }
+  }
+
+  function cycleSpeed() {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+    setSpeed(next);
+    if (audio.current) audio.current.playbackRate = next;
+  }
+
+  const active = state !== "idle";
+  return (
+    <div
+      className={cn(
+        "group relative flex items-center gap-2 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/10 via-card to-card p-1.5 pr-2 transition-all duration-300",
+        active && "border-accent/60 shadow-md shadow-accent/10",
+        className,
+      )}
+    >
+      <span
+        className="pointer-events-none absolute inset-y-0 left-0 bg-accent/10 transition-[width] duration-300"
+        style={{ width: `${Math.round(progress * 100)}%` }}
+        aria-hidden
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={state === "playing" ? "Pause explanation audio" : "Listen to explanation"}
+        className={cn(
+          "relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground shadow-sm transition-transform active:scale-90",
+          state === "playing" && "listen-pulse",
+        )}
+      >
+        {state === "loading" ? <Loader2 className="h-5 w-5 animate-spin" /> : state === "playing" ? <Pause className="h-5 w-5" /> : state === "paused" ? <Play className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+      </button>
+      <button type="button" onClick={toggle} className="relative min-w-0 flex-1 text-left">
+        <span className="block text-sm font-semibold text-primary">Listen to explanation</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          {state === "loading" ? "Preparing audio…" : state === "playing" ? (
+            <><span className="listen-bars" aria-hidden><i /><i /><i /><i /></span>Playing</>
+          ) : state === "paused" ? "Paused" : "Clear doctor-style narration"}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={cycleSpeed}
+        className="relative rounded-lg px-2 py-1 text-xs font-bold tabular-nums text-accent hover:bg-accent/10"
+        aria-label="Playback speed"
+      >
+        {speed}×
+      </button>
+      {active && (
+        <button
+          type="button"
+          onClick={() => { cleanup(); setState("idle"); setProgress(0); }}
+          className="relative grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted animate-in fade-in zoom-in-75"
+          aria-label="Stop"
+        >
+          <Square className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}

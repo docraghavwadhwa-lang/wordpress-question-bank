@@ -281,3 +281,40 @@ body:has([data-onboarding]) { padding-bottom: 0; }
     stroke-dashoffset: 0;
   }
 }
+
+/* Listen to explanation */
+.listen-pulse { animation: listen-pulse 1.6s ease-out infinite; }
+@keyframes listen-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent, #2aa3a4) 55%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+.listen-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.listen-bars i { display: block; width: 2px; height: 100%; border-radius: 2px; background: currentColor; animation: listen-bar 0.9s ease-in-out infinite; transform-origin: bottom; }
+.listen-bars i:nth-child(2) { animation-delay: -0.3s; }
+.listen-bars i:nth-child(3) { animation-delay: -0.6s; }
+.listen-bars i:nth-child(4) { animation-delay: -0.15s; }
+@keyframes listen-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+/* Beat the Clock */
+.btc-hand { transform-origin: 50px 54px; animation: btc-spin 6s linear infinite; }
+.btc-hand-fast { transform-origin: 50px 54px; animation: btc-spin 1.2s steps(12) infinite; }
+@keyframes btc-spin { to { transform: rotate(360deg); } }
+.btc-ring { stroke-dasharray: 220; stroke-dashoffset: 220; animation: btc-ring 2.2s cubic-bezier(.4,0,.2,1) 0.2s forwards; }
+@keyframes btc-ring { to { stroke-dashoffset: var(--btc-offset, 0); } }
+.btc-spark { animation: btc-spark 2.4s ease-in-out infinite; }
+@keyframes btc-spark { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* Home study tiles */
+.tile-rise { animation: tile-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes tile-rise { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.tile-float { animation: tile-float 4s ease-in-out infinite; }
+@keyframes tile-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-4deg); } }
+.tile-shine { position: relative; overflow: hidden; }
+.tile-shine::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.14), transparent); transition: transform .8s ease; pointer-events: none; }
+.tile-shine:hover::after { transform: translateX(120%) skewX(-18deg); }
+.page-in { animation: tile-rise .45s cubic-bezier(.2,.8,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .listen-pulse, .listen-bars i, .btc-hand, .btc-hand-fast, .btc-spark, .tile-rise, .tile-float, .page-in { animation: none; }
+  .btc-ring { animation: none; stroke-dashoffset: var(--btc-offset, 0); }
+}

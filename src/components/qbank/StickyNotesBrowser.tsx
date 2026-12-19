@@ -12,7 +12,7 @@ import { NoteCard } from "./SolutionNotes";
 const countLabel = (n: number) => n === 0 ? "No notes yet" : n === 1 ? "1 note" : `${n} notes`;
 
 /** Home → Sticky notes: subject, then chapter, then that chapter's notes under their topic names. */
-export function StickyNotesBrowser({ userId, decks }: { userId: string; decks: Deck[] }) {
+export function StickyNotesBrowser({ userId, decks, hideTitle = false }: { userId: string; decks: Deck[]; hideTitle?: boolean }) {
   const notes = useQuery({ queryKey: ["all-notes", userId], queryFn: () => fetchAllNotes(userId) });
   const [subject, setSubject] = useState<string | null>(null);
   const [chapter, setChapter] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function StickyNotesBrowser({ userId, decks }: { userId: string; decks: D
     </>;
   }
   return <section className="pt-1">
-    <h2 className="mb-4 font-display text-2xl text-primary">Sticky notes</h2>
+    {!hideTitle && <h2 className="mb-4 font-display text-2xl text-primary">Sticky notes</h2>}
     {body}
   </section>;
 }

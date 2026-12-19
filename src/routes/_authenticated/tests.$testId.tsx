@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, File
 import { toast } from "sonner";
 import { AppHeader } from "@/components/qbank/AppHeader";
 import { QuestionHtml } from "@/components/qbank/QuestionHtml";
+import { ListenButton } from "@/components/qbank/ListenButton";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -704,6 +705,9 @@ function Results({ test, questions, attempt, onRetake }: { test: TestRow; questi
           <Button variant="outline" className="flex-1" onClick={onRetake}>Retake</Button>
           <Button asChild className="flex-1"><Link to="/tests">More tests</Link></Button>
         </div>
+        {attempt.wrong > 0 && (
+          <Button asChild variant="secondary" className="w-full"><Link to="/tests/mistakes">Open Mistake notebook ({attempt.wrong} added)</Link></Button>
+        )}
       </div>
 
       <div className="flex gap-1.5">
@@ -736,7 +740,7 @@ function Results({ test, questions, attempt, onRetake }: { test: TestRow; questi
               {q.explanation && (
                 <details className="rounded-lg bg-muted/60 p-3 text-sm">
                   <summary className="cursor-pointer font-semibold">Explanation</summary>
-                  <div className="mt-2"><QuestionHtml html={q.explanation} /><Images files={q.explanation_images} /></div>
+                  <div className="mt-2 space-y-3"><ListenButton html={q.explanation} /><QuestionHtml html={q.explanation} /><Images files={q.explanation_images} /></div>
                 </details>
               )}
             </li>

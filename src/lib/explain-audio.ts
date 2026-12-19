@@ -1,0 +1,104 @@
+import { supabase } from "@/integrations/supabase/client";
+
+/** Turns explanation HTML into clean, speakable text (no images, tables read row by row). */
+export function speakableText(html: string): string {
+  if (typeof document === "undefined") return "";
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  box.querySelectorAll("img, script, style, svg, video, audio, button").forEach((n) => n.remove());
+  box.querySelectorAll("br").forEach((n) => n.replaceWith(". "));
+  box.querySelectorAll("p, div, li, tr, h1, h2, h3, h4, h5, h6").forEach((n) => n.append(". "));
+  box.querySelectorAll("td, th").forEach((n) => n.append(", "));
+  let t = box.textContent ?? "";
+  t = t
+    .replace(/→|⟶|->/g, " leads to ")
+    .replace(/↑/g, " increased ")
+    .replace(/↓/g, " decreased ")
+    .replace(/≥/g, " greater than or equal to ")
+    .replace(/≤/g, " less than or equal to ")
+    .replace(/±/g, " plus or minus ")
+    .replace(/[•▪●◦■]/g, ". ")
+    .replace(/\s*\.\s*(\.\s*)+/g, ". ")
+    .replace(/(,\s*)+\./g, ".")
+    .replace(/\s+/g, " ")
+    .replace(/^[.\s,]+/, "")
+    .trim();
+  return t;
+}
+
+/** Splits text into chunks the speech service handles quickly, on sentence boundaries. */
+export function chunkText(text: string, max = 900): string[] {
+  const sentences = text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (s.length > max) {
+      if (cur) out.push(cur), (cur = "");
+      for (let i = 0; i < s.length; i += max) out.push(s.slice(i, i + max));
+      continue;
+    }
+    // Keep the first chunk short so audio starts fast.
+    const limit = out.length === 0 ? Math.min(max, 320) : max;
+    if ((cur + " " + s).trim().length > limit && cur) out.push(cur), (cur = s);
+    else cur = (cur + " " + s).trim();
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function hash(s: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
+}
+
+function pcmToWav(b64: string, sampleRate: number): Blob {
+  const bin = atob(b64);
+  const pcm = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
+  const header = new ArrayBuffer(44);
+  const v = new DataView(header);
+  const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length, true);
+  return new Blob([header, pcm], { type: "audio/wav" });
+}
+
+const CACHE = "elixir-explain-audio-v1";
+const memory = new Map<string, Promise<Blob>>();
+export const VOICE = "Kore";
+
+/** Audio for one chunk: memory → device cache → speech service. */
+export function chunkAudio(text: string): Promise<Blob> {
+  const key = `${VOICE}:${text}`;
+  const hit = memory.get(key);
+  if (hit) return hit;
+  const p = (async () => {
+    const id = await hash(key);
+    const url = `/__explain-audio/${id}.wav`;
+    const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
+    const cached = await cache?.match(url);
+    if (cached) return cached.blob();
+    const { data, error } = await supabase.functions.invoke("explain-audio", { body: { text, voice: VOICE } });
+    if (error || !data?.audio) throw new Error((data as { error?: string } | null)?.error ?? error?.message ?? "No audio");
+    const blob = pcmToWav(data.audio as string, Number(data.sampleRate) || 24000);
+    void cache?.put(url, new Response(blob, { headers: { "Content-Type": "audio/wav" } })).catch(() => undefined);
+    return blob;
+  })();
+  memory.set(key, p);
+  p.catch(() => memory.delete(key));
+  return p;
+}
+
+/** Device voice fallback, preferring Indian English, then any English voice. */
+export function deviceVoice(): SpeechSynthesisVoice | null {
+  if (typeof speechSynthesis === "undefined") return null;
+  const voices = speechSynthesis.getVoices();
+  const score = (v: SpeechSynthesisVoice) =>
+    (v.lang === "en-IN" ? 10 : v.lang.startsWith("en") ? 4 : 0) +
+    (/natural|neural|premium|enhanced|google/i.test(v.name) ? 3 : 0);
+  return [...voices].sort((a, b) => score(b) - score(a))[0] ?? null;
+}
