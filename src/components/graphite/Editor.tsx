@@ -174,6 +174,8 @@ export function Editor({
   const clipboard = useRef<{ elements: Element[] } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const pagesRef = useRef(pages);
+  const turnDir = useRef(0);
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   pagesRef.current = pages;
   const savedPages = useRef(new Map<string, Page>());
   const pdfInput = useRef<HTMLInputElement>(null);
@@ -309,10 +311,18 @@ export function Editor({
           const n = new Set(v);
           for (const en of entries) {
             const id = (en.target as HTMLElement).dataset["pid"]!;
-            if (en.isIntersecting) n.add(id);
-            else n.delete(id);
             ratios.set(id, en.intersectionRatio);
+            if (en.isIntersecting) n.add(id);
           }
+          // Keep pages near the reader drawn so scrolling back and forth never flashes blank pages.
+          const ids = pagesRef.current.map((x) => x.id);
+          const near = new Set<number>();
+          ids.forEach((id, i) => {
+            if ((ratios.get(id) ?? 0) > 0) for (let k = i - 2; k <= i + 3; k++) near.add(k);
+          });
+          for (const id of [...n]) if (!near.has(ids.indexOf(id))) n.delete(id);
+          for (const k of near) if (ids[k]) n.add(ids[k]!);
+          if (n.size === v.size && [...n].every((x) => v.has(x))) return v;
           return n;
         });
         let best = -1,
@@ -326,11 +336,11 @@ export function Editor({
         });
         if (best >= 0) setCurrent(best);
       },
-      { root, rootMargin: "600px 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
+      { root, rootMargin: "120% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
     root.querySelectorAll("[data-pid]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [pages.length, layout, zoom, loaded, current, pages]);
+  }, [pages.length, layout, zoom, loaded]);
 
   /* ---------- Edits & history ---------- */
   const setPageElements = useCallback((pageId: string, elements: Element[], before?: Element[]) => {
@@ -429,6 +439,7 @@ export function Editor({
 
   function goTo(i: number) {
     const idx = Math.max(0, Math.min(pagesRef.current.length - 1, i));
+    turnDir.current = idx > current ? 1 : idx < current ? -1 : 0;
     setCurrent(idx);
     if (layout === "vertical")
       scroller.current
@@ -1389,6 +1400,25 @@ export function Editor({
         <div
           ref={scroller}
           data-graphite-scroller
+          onTouchStart={(e) => {
+            if (layout !== "horizontal" || e.touches.length !== 1) {
+              swipe.current = null;
+              return;
+            }
+            const t = e.touches[0]!;
+            swipe.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+          }}
+          onTouchEnd={(e) => {
+            const s0 = swipe.current;
+            swipe.current = null;
+            const el = scroller.current;
+            if (!s0 || !el || layout !== "horizontal" || (tools.fingerDraw && tools.tool !== "hand")) return;
+            const t = e.changedTouches[0]!;
+            const dx = t.clientX - s0.x,
+              dy = t.clientY - s0.y;
+            const atEdge = el.scrollWidth <= el.clientWidth + 2 || (dx < 0 ? el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 : el.scrollLeft <= 2);
+            if (atEdge && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - s0.t < 600) goTo(current + (dx < 0 ? 1 : -1));
+          }}
           onPointerDownCapture={(e) => {
             if (tray) setTray(false);
             if (mobile && (e.target as HTMLElement).tagName === "CANVAS") setInking(true);
@@ -1396,7 +1426,7 @@ export function Editor({
           onPointerUpCapture={() => setInking(false)}
           onPointerCancelCapture={() => setInking(false)}
           className={cn(
-            "relative min-w-0 flex-1 overflow-auto overscroll-contain",
+            "relative min-w-0 flex-1 overflow-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scroll-behavior:auto]",
             presenting && "grid place-items-center",
           )}
         >
@@ -1409,8 +1439,19 @@ export function Editor({
           >
             {shownPages.map((p) => {
               const i = pages.indexOf(p);
+              const paged = layout === "horizontal";
               return (
-                <div key={p.id} data-pid={p.id} className="relative">
+                <div
+                  key={p.id}
+                  data-pid={p.id}
+                  className={cn(
+                    "relative",
+                    paged && "animate-in fade-in duration-300 ease-out motion-reduce:animate-none",
+                    paged && turnDir.current > 0 && "slide-in-from-right-12",
+                    paged && turnDir.current < 0 && "slide-in-from-left-12",
+                  )}
+                  style={paged ? { willChange: "transform, opacity" } : { contentVisibility: "auto", containIntrinsicSize: `${p.w * zoom}px ${p.h * zoom}px` }}
+                >
                   <PageCanvas {...pageProps(p)} />
                   {!presenting && (
                     <span className="pointer-events-none absolute -bottom-4 right-0 text-[10px] text-muted-foreground">
@@ -2635,6 +2676,41 @@ function SettingsPopover({
         <p className="-mt-2 text-xs text-muted-foreground">
           Off: only a stylus or mouse draws; fingers scroll and pinch-zoom (palm rejection).
         </p>
+        <div className="space-y-2.5 rounded-2xl bg-muted/50 p-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-accent">Apple Pencil precision</p>
+          <div>
+            <div className="mb-1.5 flex justify-between text-xs">
+              <span>Stroke smoothing</span>
+              <span className="font-semibold tabular-nums">{tools.pencil.smoothing}%</span>
+            </div>
+            <Slider value={[tools.pencil.smoothing]} min={0} max={100} step={5} onValueChange={([v]) => setTools({ pencil: { ...tools.pencil, smoothing: v ?? 0 } })} />
+            <p className="mt-1 text-[11px] text-muted-foreground">Higher steadies shaky lines; lower follows the nib exactly.</p>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            Pressure
+            <div className="flex rounded-full bg-background p-0.5">
+              {(["soft", "normal", "firm"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTools({ pencil: { ...tools.pencil, pressure: k } })}
+                  className={cn("rounded-full px-2.5 py-1 font-semibold capitalize transition", tools.pencil.pressure === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            Hover preview
+            <Switch checked={tools.pencil.hover} onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, hover: v } })} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            Tilt to shade
+            <Switch checked={tools.pencil.tilt} onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, tilt: v } })} />
+          </label>
+          <p className="text-[11px] text-muted-foreground">Hover preview needs an iPad that supports Pencil hover. Squeeze and barrel roll aren't available in web apps.</p>
+        </div>
         <label className="flex items-center justify-between gap-3">
           Draw & hold to snap shapes
           <Switch checked={tools.holdToSnap} onCheckedChange={(v) => setTools({ holdToSnap: v })} />

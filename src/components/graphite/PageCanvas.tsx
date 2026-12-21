@@ -142,8 +142,45 @@ export function PageCanvas(p: PageCanvasProps) {
   const drawing = !p.readOnly && p.tools.tool !== "hand";
 
   function pressure(e: PointerEvent | React.PointerEvent, speed: number) {
-    if (e.pointerType === "pen" && e.pressure > 0) return Math.min(1, e.pressure);
+    const pc = p.tools.pencil;
+    if (e.pointerType === "pen" && e.pressure > 0) {
+      const gamma = pc.pressure === "soft" ? 0.6 : pc.pressure === "firm" ? 1.6 : 1;
+      let v = Math.pow(Math.min(1, e.pressure), gamma);
+      // Tilted pencil = lighter, thinner line (altitude 90° is upright).
+      const alt = (e as PointerEvent & { altitudeAngle?: number }).altitudeAngle;
+      if (pc.tilt && typeof alt === "number") v *= 0.45 + 0.55 * Math.min(1, alt / (Math.PI / 2));
+      return Math.max(0.08, Math.min(1, v));
+    }
     return Math.max(0.15, Math.min(1, 1 - speed / 2.2));
+  }
+  /** Steadies the nib position: weighted toward the previous point by the smoothing setting. */
+  const smooth = useRef<[number, number] | null>(null);
+  function steady(x: number, y: number): [number, number] {
+    const k = Math.min(0.85, (p.tools.pencil.smoothing / 100) * 0.85);
+    const s0 = smooth.current;
+    const v: [number, number] = s0 ? [s0[0] * k + x * (1 - k), s0[1] * k + y * (1 - k)] : [x, y];
+    smooth.current = v;
+    return v;
+  }
+  function hoverNib(e: React.PointerEvent) {
+    const t = p.tools.tool;
+    if (!p.tools.pencil.hover || (t !== "pen" && t !== "highlighter" && t !== "eraser")) return;
+    const [x, y] = toPage(e);
+    const r = t === "pen" ? Math.max(1.5, p.tools.pen.width / 2) : t === "highlighter" ? p.tools.highlighter.width / 2 : p.tools.eraser.size;
+    const color = t === "pen" ? p.tools.pen.color : t === "highlighter" ? p.tools.highlighter.color : "#178C8E";
+    paint(() => {
+      const ctx = octx();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = color;
+      if (t !== "eraser") ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 1 / zoom;
+      ctx.strokeStyle = t === "eraser" ? color : "rgba(10,46,48,.6)";
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
   }
 
   function onDown(e: React.PointerEvent) {
@@ -286,6 +323,7 @@ export function PageCanvas(p: PageCanvasProps) {
   }
 
   function capture(e: React.PointerEvent) {
+    smooth.current = toPage(e);
     panVel.current = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
     pointerId.current = e.pointerId;
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -303,6 +341,7 @@ export function PageCanvas(p: PageCanvasProps) {
       runLaser();
       return;
     }
+    if (!g && e.pointerType === "pen" && e.buttons === 0 && drawing) return hoverNib(e);
     if (!g || e.pointerId !== pointerId.current) return;
     const evs = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [e.nativeEvent];
     for (const ev of evs.length ? evs : [e.nativeEvent]) step(ev as PointerEvent);
@@ -310,13 +349,14 @@ export function PageCanvas(p: PageCanvasProps) {
 
   function step(e: PointerEvent) {
     const g = gesture.current!;
-    const [x, y] = toPage(e);
+    let [x, y] = toPage(e);
     switch (g.kind) {
       case "ink": {
         if (g.snapped) {
           if (Math.hypot(x - g.lastXY[0], y - g.lastXY[1]) > 2) resizeSnapped(g, x, y);
           return;
         }
+        if (p.tools.pencil.smoothing > 0 && g.el.tool === "pen") [x, y] = steady(x, y);
         const now = performance.now();
         const dist = Math.hypot(x - g.lastXY[0], y - g.lastXY[1]);
         if (dist < 0.6 / zoom) return;
@@ -699,7 +739,7 @@ export function PageCanvas(p: PageCanvasProps) {
               cancel();
             }}
             onPointerLeave={(e) => {
-              if (p.tools.tool === "laser" && !gesture.current) void e;
+              if (e.pointerType === "pen" && !gesture.current) paint(() => void octx());
             }}
             onContextMenu={(e) => e.preventDefault()}
           />

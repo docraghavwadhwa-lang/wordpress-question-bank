@@ -20,6 +20,17 @@ export type ToolState = {
   holdToSnap: boolean;
   fingerDraw: boolean;
   penFavorites: string[];
+  /** Apple Pencil / stylus precision. */
+  pencil: {
+    /** 0 = raw ink, 100 = strongly steadied lines. */
+    smoothing: number;
+    /** How hard you must press for full width. */
+    pressure: "soft" | "normal" | "firm";
+    /** Show where the nib will land while the pencil hovers (newer iPads). */
+    hover: boolean;
+    /** Thinner strokes when the pencil is tilted, like shading with a real pencil. */
+    tilt: boolean;
+  };
 };
 
 export const DEFAULT_TOOLS: ToolState = {
@@ -35,13 +46,17 @@ export const DEFAULT_TOOLS: ToolState = {
   holdToSnap: true,
   fingerDraw: true,
   penFavorites: ["#0a2e30", "#178C8E", "#dc2626"],
+  pencil: { smoothing: 35, pressure: "normal", hover: true, tilt: false },
 };
 
 const KEY = "graphite-tools-v1";
 export function loadTools(): ToolState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_TOOLS, ...JSON.parse(raw) };
+    if (raw) {
+      const t = JSON.parse(raw) as Partial<ToolState>;
+      return { ...DEFAULT_TOOLS, ...t, pencil: { ...DEFAULT_TOOLS.pencil, ...(t.pencil ?? {}) } };
+    }
   } catch {
     /* defaults */
   }
