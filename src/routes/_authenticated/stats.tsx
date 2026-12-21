@@ -7,7 +7,9 @@ import {
 import { formatFocusDuration } from "@/lib/apothecary";
 import { ShareableStudyCard } from "@/components/library/ShareableStudyCard";
 import { Sparkles, CheckCircle2, ListTodo, Share2 } from "lucide-react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AlarmClock, BookOpenCheck, Droplet, NotebookPen, Zap } from "lucide-react";
+import { levelFor, levelTitle, useDrops } from "@/lib/drops";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Flame, Medal, RotateCcw, Target } from "lucide-react";
@@ -91,10 +93,18 @@ function StatsPage() {
       <AppHeader />
       <Celebration days={s.celebrate} stats={s.celebrationStats} onClose={s.closeCelebration} />
       <main className="mx-auto max-w-5xl px-4 py-10">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">Your journey</p>
-        <h1 className="text-5xl text-primary">Progress & <em>streak</em></h1>
+        <ProgressHero
+          userId={user?.id}
+          streak={s.streak.current}
+          longest={s.streak.longest}
+          today={s.streak.today}
+          goal={s.goal}
+          tierName={tier.name}
+          target={target}
+          focusHours={todayFocusHours}
+        />
 
-        <StreakSettings userId={user?.id} profile={s.profile.data} />
+        <div className="mt-6"><StreakSettings userId={user?.id} profile={s.profile.data} /></div>
 
                 {/* Focus & Apothecary Analytics */}
         <section className="mt-8 rounded-2xl border bg-card p-6 shadow-sm space-y-5">
@@ -153,10 +163,8 @@ function StatsPage() {
           />
         )}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard icon={Flame} label="Current streak" value={`${s.streak.current} days`} />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <StatCard icon={Medal} label="Longest streak" value={`${s.streak.longest} days`} />
-          <StatCard icon={Target} label={`Today · ${tier.name}`} value={`${Math.min(s.streak.today, s.goal)} / ${s.goal}`} bar={s.streak.today / s.goal} />
           <StatCard icon={Clock} label={`${target}-day goal`} value={`${Math.min(s.streak.current, target)} / ${target}`} bar={s.streak.current / target} />
         </div>
 
@@ -172,11 +180,89 @@ function StatsPage() {
   );
 }
 
+function ProgressHero(p: { userId: string | undefined; streak: number; longest: number; today: number; goal: number; tierName: string; target: number; focusHours: string }) {
+  const drops = useDrops(p.userId);
+  const lv = levelFor(drops.data?.earned ?? 0);
+  const pct = Math.min(1, p.today / Math.max(1, p.goal));
+  const R = 46, C = 2 * Math.PI * R;
+  const links = [
+    { to: "/todo", label: "To-do", icon: ListTodo },
+    { to: "/alarms", label: "Alarms", icon: AlarmClock },
+    { to: "/tests/mistakes", label: "Mistake notebook", icon: NotebookPen },
+    { to: "/mistake-vault", label: "Mistake vault", icon: BookOpenCheck },
+    { to: "/graphite", label: "Graphite", icon: Sparkles },
+  ] as const;
+  return (
+    <section className="page-in relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0b3a3c] via-[#0e4c4e] to-[#178C8E] p-6 text-white shadow-xl sm:p-8">
+      <span className="pointer-events-none absolute -left-16 -top-20 h-64 w-64 rounded-full bg-[#5fcfcb]/20 blur-3xl motion-safe:animate-pulse" />
+      <span className="pointer-events-none absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-amber-300/10 blur-3xl" />
+      <p className="relative text-xs font-semibold uppercase tracking-[0.25em] text-[#9fe7e4]">Your journey</p>
+      <h1 className="relative mt-1 font-display text-4xl leading-tight sm:text-5xl">Progress & <em>streak</em></h1>
+      <div className="relative mt-6 grid items-center gap-6 sm:grid-cols-[auto_1fr]">
+        <div className="relative mx-auto h-36 w-36">
+          <svg viewBox="0 0 110 110" className="h-full w-full -rotate-90">
+            <circle cx="55" cy="55" r={R} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="9" />
+            <circle
+              cx="55" cy="55" r={R} fill="none" stroke="#fcd34d" strokeWidth="9" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - pct)}
+              style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)" }}
+            />
+          </svg>
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div>
+              <Flame className={cn("mx-auto h-9 w-9 text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,.7)]", p.streak > 0 && "motion-safe:animate-[flicker_1.6s_ease-in-out_infinite]")} fill="currentColor" />
+              <p className="font-display text-3xl leading-none tabular-nums">{p.streak}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-white/70">day streak</p>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { l: "Today", v: `${Math.min(p.today, p.goal)}/${p.goal}`, h: p.tierName },
+              { l: "Longest", v: `${p.longest}d`, h: `Goal ${p.target}d` },
+              { l: "Focus today", v: `${p.focusHours}h`, h: "Apothecary" },
+            ].map((x, i) => (
+              <div key={x.l} className="rounded-2xl bg-white/10 px-2 py-3 backdrop-blur animate-in fade-in slide-in-from-bottom-2 fill-mode-both" style={{ animationDelay: `${150 + i * 90}ms` }}>
+                <p className="font-display text-xl tabular-nums sm:text-2xl">{x.v}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">{x.l}</p>
+                <p className="mt-0.5 truncate text-[10px] text-[#9fe7e4]">{x.h}</p>
+              </div>
+            ))}
+          </div>
+          <Link to="/library" className="block rounded-2xl bg-white/10 p-3 backdrop-blur transition hover:bg-white/15">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-semibold"><Droplet className="h-4 w-4 text-[#5fcfcb]" fill="currentColor" /> Level {lv.level} · {levelTitle(lv.level)}</span>
+              <span className="tabular-nums text-white/80">{(drops.data?.balance ?? 0).toLocaleString("en-IN")} Drops</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15">
+              <div className="relative h-full rounded-full bg-gradient-to-r from-[#5fcfcb] to-[#a7f3ef]" style={{ width: `${Math.max(3, lv.progress * 100)}%`, transition: "width 1.2s cubic-bezier(.2,.8,.2,1)" }}>
+                <span className="absolute inset-0 motion-safe:animate-[shimmer_2.2s_linear_infinite] bg-gradient-to-r from-transparent via-white/50 to-transparent bg-[length:200%_100%]" />
+              </div>
+            </div>
+            <p className="mt-1 text-[11px] text-white/70">{lv.toNext.toLocaleString("en-IN")} Drops to level {lv.level + 1}</p>
+          </Link>
+        </div>
+      </div>
+      <div className="no-scrollbar relative -mx-1 mt-5 flex gap-2 overflow-x-auto px-1">
+        {links.map((l, i) => (
+          <Link key={l.to} to={l.to} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-2 text-xs font-semibold backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20 animate-in fade-in fill-mode-both" style={{ animationDelay: `${300 + i * 60}ms` }}>
+            <l.icon className="h-3.5 w-3.5 text-[#9fe7e4]" /> {l.label}
+          </Link>
+        ))}
+        <Link to="/" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-2 text-xs font-semibold backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20">
+          <Zap className="h-3.5 w-3.5 text-amber-300" /> Beat the Clock
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function StatCard({ icon: Icon, label, value, bar }: { icon: typeof Flame; label: string; value: string; bar?: number }) {
   return (
-    <div className="rounded-2xl border bg-card p-5">
+    <div className="group rounded-2xl border bg-card p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-lg animate-in fade-in slide-in-from-bottom-2 fill-mode-both">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-accent/15"><Icon className="h-5 w-5 text-accent" strokeWidth={1.8} /></span>
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-accent/15 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6"><Icon className="h-5 w-5 text-accent" strokeWidth={1.8} /></span>
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
           <div className="font-display text-2xl text-primary">{value}</div>
@@ -184,7 +270,7 @@ function StatCard({ icon: Icon, label, value, bar }: { icon: typeof Flame; label
       </div>
       {bar !== undefined && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, bar * 100)}%` }} />
+          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, bar * 100)}%`, transition: "width 1s cubic-bezier(.2,.8,.2,1)" }} />
         </div>
       )}
     </div>
@@ -223,7 +309,7 @@ function StreakCalendar({ counts, goal }: { counts: Map<string, number>; goal: n
           const right = ok && i % 7 !== 6 && met(addDays(d, 1));
           const pct = Math.min(1, n / goal);
           return (
-            <div key={i} className="relative flex h-11 items-center justify-center" title={`${n} questions`}>
+            <div key={`${page}-${i}`} className="relative flex h-11 items-center justify-center animate-in fade-in zoom-in-75 fill-mode-both duration-300" style={{ animationDelay: `${i * 12}ms` }} title={`${n} questions`}>
               {left && <span className="absolute left-0 top-1/2 h-7 w-1/2 -translate-y-1/2 bg-success-soft" />}
               {right && <span className="absolute right-0 top-1/2 h-7 w-1/2 -translate-y-1/2 bg-success-soft" />}
               <span
