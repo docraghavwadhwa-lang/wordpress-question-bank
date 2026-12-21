@@ -33,6 +33,7 @@ import {
   type TestAttempt,
   type TestRow,
 } from "@/lib/tests";
+import { GRAND_KINDS, grandKind, groupBySubject, sortInSession } from "@/lib/test-order";
 
 export const Route = createFileRoute("/_authenticated/tests/")({
   head: () => ({
@@ -59,6 +60,9 @@ function TestsPage() {
   const [session, setSession] = useState<string>("all");
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<TestRow | null>(null);
+  const [groupBy, setGroupBy] = useState<"subject" | "year">("subject");
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const bySubject = series !== "Test Series" && groupBy === "subject";
 
   const sessions = useMemo(() => {
     const set = new Set(
@@ -87,10 +91,22 @@ function TestsPage() {
       (!needle || t.title.toLowerCase().includes(needle)),
   );
   const grouped = useMemo(() => {
+    if (bySubject) return groupBySubject(visible);
     const g = new Map<string, TestRow[]>();
     for (const t of visible) g.set(t.session, [...(g.get(t.session) ?? []), t]);
-    return [...g.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  }, [visible]);
+    return [...g.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([k, v]) => [k, sortInSession(v, series)] as [string, TestRow[]]);
+  }, [visible, bySubject, series]);
+  // Subject groups start folded so the page is a tidy list of subjects; searching opens them.
+  const isOpen = (k: string) => !bySubject || !!needle || open.has(k);
+  const toggleGroup = (k: string) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
 
   const unlocked = access.data ?? false;
   const seriesTests = (tests.data ?? []).filter((t) => t.series === series);
@@ -102,6 +118,83 @@ function TestsPage() {
           doneHere.length,
       )
     : null;
+
+  const card = (t: TestRow, i: number, showYear: boolean) => {
+                const last = best.get(t.id);
+                const pct = last ? Math.max(0, Math.round((100 * last.score) / t.total_marks)) : 0;
+                return (
+                  <li
+                    key={t.id}
+                    className="group relative animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300"
+                    style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+                  >
+                    <Link
+                      to="/tests/$testId"
+                      params={{ testId: t.id }}
+                      className="flex h-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md active:scale-[0.99]"
+                    >
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-accent">
+                        {last ? (
+                          <CheckCircle2 className="h-5 w-5" />
+                        ) : (
+                          <Target className="h-5 w-5" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className={cn("font-semibold leading-snug", isAdmin && "pr-8")}>
+                          {t.title}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                          {showYear && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                              {t.session.replace(/\s/g, "")}
+                            </span>
+                          )}
+                          <span className="rounded-full bg-secondary px-2 py-0.5">
+                            {t.num_questions} Qs
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5">
+                            <Clock className="h-3 w-3" />
+                            {formatDuration(t.duration_minutes)}
+                          </span>
+                          <span className="rounded-full bg-secondary px-2 py-0.5">
+                            {t.total_marks} marks
+                          </span>
+                        </p>
+                        {last && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                              <span
+                                className="block h-full rounded-full bg-accent transition-all duration-700"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </span>
+                            <span className="text-xs font-semibold text-primary">
+                              {last.score}/{t.total_marks}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {!unlocked && !last ? (
+                        <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      ) : (
+                        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                      )}
+                    </Link>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(t)}
+                        aria-label={`Rename ${t.title}`}
+                        title="Rename test"
+                        className="absolute right-10 top-3 grid h-8 w-8 place-items-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </li>
+                );
+  };
 
   return (
     <div className="min-h-screen bg-background pb-28">
@@ -201,6 +294,33 @@ function TestsPage() {
               </button>
             )}
           </div>
+          {series !== "Test Series" && (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-semibold text-muted-foreground">Group by</span>
+              <div className="relative grid grid-cols-2 rounded-full border bg-card p-0.5">
+                <span
+                  className={cn(
+                    "absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-primary shadow transition-transform duration-300 ease-out",
+                    groupBy === "year" ? "translate-x-[calc(100%+2px)]" : "translate-x-0.5",
+                  )}
+                  aria-hidden
+                />
+                {(["subject", "year"] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroupBy(g)}
+                    className={cn(
+                      "relative z-10 rounded-full px-4 py-1.5 font-semibold capitalize transition-colors",
+                      groupBy === g ? "text-primary-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {sessions.length > 1 && (
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
               {["all", ...sessions].map((s) => (
@@ -240,88 +360,74 @@ function TestsPage() {
           </p>
         )}
 
-        {grouped.map(([sess, list]) => (
-          <section key={sess} className="space-y-3">
-            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Session {sess}
-              <span className="h-px flex-1 bg-border" />
-              <span className="font-semibold normal-case tracking-normal">{list.length} tests</span>
-            </h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {list.map((t, i) => {
-                const last = best.get(t.id);
-                const pct = last ? Math.max(0, Math.round((100 * last.score) / t.total_marks)) : 0;
-                return (
-                  <li
-                    key={t.id}
-                    className="group relative animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300"
-                    style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
-                  >
-                    <Link
-                      to="/tests/$testId"
-                      params={{ testId: t.id }}
-                      className="flex h-full items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md active:scale-[0.99]"
-                    >
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-accent">
-                        {last ? (
-                          <CheckCircle2 className="h-5 w-5" />
-                        ) : (
-                          <Target className="h-5 w-5" />
-                        )}
+        {grouped.map(([key, list], gi) => {
+          const done = list.filter((t) => best.has(t.id)).length;
+          const expanded = isOpen(key);
+          return (
+            <section
+              key={`${series}-${groupBy}-${key}`}
+              className="space-y-3 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500"
+              style={{ animationDelay: `${Math.min(gi, 12) * 45}ms` }}
+            >
+              {bySubject ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(key)}
+                  aria-expanded={expanded}
+                  className={cn(
+                    "group flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
+                    expanded && "border-primary/40 bg-gradient-to-r from-accent/10 via-card to-card",
+                  )}
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 font-display text-lg text-primary transition-transform duration-500 group-hover:rotate-6">
+                    {key.charAt(0)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display text-lg leading-tight text-primary">{key}</span>
+                    <span className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+                      {list.length} tests{done > 0 && ` · ${done} attempted`}
+                      <span className="h-1 w-16 overflow-hidden rounded-full bg-secondary">
+                        <span
+                          className="block h-full rounded-full bg-accent transition-all duration-700"
+                          style={{ width: `${Math.round((100 * done) / list.length)}%` }}
+                        />
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className={cn("font-semibold leading-snug", isAdmin && "pr-8")}>
-                          {t.title}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-300", expanded && "rotate-90 text-primary")}
+                  />
+                </button>
+              ) : (
+                <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Session {key}
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="font-semibold normal-case tracking-normal">{list.length} tests</span>
+                </h2>
+              )}
+              {expanded &&
+                (series === "Test Series" ? (
+                  GRAND_KINDS.map((kind) => {
+                    const part = list.filter((t) => grandKind(t.title) === kind.key);
+                    if (!part.length) return null;
+                    return (
+                      <div key={kind.key} className="space-y-2">
+                        <p className="flex items-center gap-1.5 pl-1 text-[11px] font-semibold text-accent">
+                          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                          {kind.label}
                         </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span className="rounded-full bg-secondary px-2 py-0.5">
-                            {t.num_questions} Qs
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5">
-                            <Clock className="h-3 w-3" />
-                            {formatDuration(t.duration_minutes)}
-                          </span>
-                          <span className="rounded-full bg-secondary px-2 py-0.5">
-                            {t.total_marks} marks
-                          </span>
-                        </p>
-                        {last && (
-                          <div className="mt-2 flex items-center gap-2">
-                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                              <span
-                                className="block h-full rounded-full bg-accent transition-all duration-700"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </span>
-                            <span className="text-xs font-semibold text-primary">
-                              {last.score}/{t.total_marks}
-                            </span>
-                          </div>
-                        )}
+                        <ul className="grid gap-3 sm:grid-cols-2">{part.map((t, i) => card(t, i, false))}</ul>
                       </div>
-                      {!unlocked && !last ? (
-                        <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      ) : (
-                        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                      )}
-                    </Link>
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setEditing(t)}
-                        aria-label={`Rename ${t.title}`}
-                        title="Rename test"
-                        className="absolute right-10 top-3 grid h-8 w-8 place-items-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:border-primary hover:text-primary"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+                    );
+                  })
+                ) : (
+                  <ul className={cn("grid gap-3 sm:grid-cols-2", bySubject && "pl-2 sm:pl-4")}>
+                    {list.map((t, i) => card(t, i, bySubject))}
+                  </ul>
+                ))}
+            </section>
+          );
+        })}
       </main>
       <RenameDialog
         test={editing}

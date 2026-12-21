@@ -40,7 +40,7 @@ export function chunkText(text: string, max = 900): string[] {
       continue;
     }
     // Keep the first chunk short so audio starts fast.
-    const limit = out.length === 0 ? Math.min(max, 320) : max;
+    const limit = out.length === 0 ? Math.min(max, 220) : max;
     if ((cur + " " + s).trim().length > limit && cur) out.push(cur), (cur = s);
     else cur = (cur + " " + s).trim();
   }
@@ -48,8 +48,15 @@ export function chunkText(text: string, max = 900): string[] {
   return out;
 }
 
-async function hash(s: string) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+const VERSION = "v2";
+export const VOICE = "Kore";
+const SUPABASE_URL = (import.meta.env['VITE_SUPABASE_URL'] as string | undefined)?.replace(/\/+$/, "") ?? "";
+/** Must match the text normalisation in supabase/functions/explain-audio. */
+const normalise = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 1800);
+
+/** Must match audioKey() in supabase/functions/explain-audio. */
+export async function audioKey(voice: string, text: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${VERSION}:${voice}:${text}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
 }
 
@@ -67,30 +74,47 @@ function pcmToWav(b64: string, sampleRate: number): Blob {
   return new Blob([header, pcm], { type: "audio/wav" });
 }
 
-const CACHE = "elixir-explain-audio-v1";
-const memory = new Map<string, Promise<Blob>>();
-export const VOICE = "Kore";
+const CACHE = "elixir-explain-audio-v2";
+const memory = new Map<string, Promise<string>>();
 
-/** Audio for one chunk: memory → device cache → speech service. */
-export function chunkAudio(text: string): Promise<Blob> {
-  const key = `${VOICE}:${text}`;
-  const hit = memory.get(key);
+/**
+ * A playable source for one chunk, fastest first:
+ * this session → this device's cache → the shared clip library (made once for everyone) → generate now.
+ */
+export function chunkAudio(raw: string): Promise<string> {
+  const text = normalise(raw);
+  const mkey = `${VOICE}:${text}`;
+  const hit = memory.get(mkey);
   if (hit) return hit;
   const p = (async () => {
-    const id = await hash(key);
-    const url = `/__explain-audio/${id}.wav`;
+    const id = await audioKey(VOICE, text);
+    const local = `/__explain-audio/${id}.wav`;
+    const shared = SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/explain-audio/${id}.wav` : "";
     const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
-    const cached = await cache?.match(url);
-    if (cached) return cached.blob();
+    const [cached, head] = await Promise.all([
+      cache?.match(local).catch(() => undefined),
+      shared ? fetch(shared, { method: "HEAD" }).catch(() => null) : null,
+    ]);
+    if (cached) return URL.createObjectURL(await cached.blob());
+    if (head?.ok) return shared; // streams straight away; the browser caches it for a year
     const { data, error } = await supabase.functions.invoke("explain-audio", { body: { text, voice: VOICE } });
+    if (data?.url) return data.url as string;
     if (error || !data?.audio) throw new Error((data as { error?: string } | null)?.error ?? error?.message ?? "No audio");
     const blob = pcmToWav(data.audio as string, Number(data.sampleRate) || 24000);
-    void cache?.put(url, new Response(blob, { headers: { "Content-Type": "audio/wav" } })).catch(() => undefined);
-    return blob;
+    void cache?.put(local, new Response(blob, { headers: { "Content-Type": "audio/wav" } })).catch(() => undefined);
+    return URL.createObjectURL(blob);
   })();
-  memory.set(key, p);
-  p.catch(() => memory.delete(key));
+  memory.set(mkey, p);
+  p.catch(() => memory.delete(mkey));
   return p;
+}
+
+/** Start preparing the opening of an explanation in the background, so a tap plays instantly. */
+export function warmExplanation(html: string) {
+  const text = speakableText(html);
+  if (!text) return;
+  const first = chunkText(text)[0];
+  if (first) void chunkAudio(first).catch(() => undefined);
 }
 
 /** Device voice fallback, preferring Indian English, then any English voice. */

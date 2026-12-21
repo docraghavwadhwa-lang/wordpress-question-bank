@@ -1,5 +1,5 @@
 /**
- * Ambient Audio Engine for Elixir Sanctuary ("Ambience").
+ * Ambient Audio Engine for Elixir Apothecary ("Ambience").
  * Supports 7 seamless loopable audio tracks with immediate user-gesture unlocking
  * and automatic fallback to Web Audio procedural synthesis.
  */

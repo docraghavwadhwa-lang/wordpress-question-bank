@@ -228,7 +228,7 @@ function TodoPage() {
                   <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent/15 text-accent"><Sparkles className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-primary">Suggested for you</p>
-                    <p className="text-[11px] text-muted-foreground">From your Q-banks, tests, Sanctuary, Graphite and streak</p>
+                    <p className="text-[11px] text-muted-foreground">From your Q-banks, tests, Apothecary, Graphite and streak</p>
                   </div>
                   <button onClick={() => void sugg.refetch()} aria-label="Refresh suggestions" className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
                     <RefreshCw className={cn("h-4 w-4", sugg.isFetching && "animate-spin")} />

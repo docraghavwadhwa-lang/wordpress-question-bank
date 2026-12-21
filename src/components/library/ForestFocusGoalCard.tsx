@@ -46,7 +46,7 @@ export function ForestFocusGoalCard({
             </div>
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-[#2aa3a4]">
-                Sanctuary Focus Goal
+                Apothecary Focus Goal
               </span>
             </div>
           </div>
@@ -77,7 +77,7 @@ export function ForestFocusGoalCard({
             <p className="mt-1 text-xs text-[#f3fbfb]/70">
               {isCompleted
                 ? "🎉 Target completed today! Every extra minute seals your knowledge."
-                : `${remaining}h remaining to complete today's sanctuary focus.`}
+                : `${remaining}h remaining to complete today's Apothecary focus.`}
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export function ForestFocusGoalCard({
               className="bg-gradient-to-r from-[#2aa3a4] to-[#2aa3a4] text-[#072a2b] font-bold hover:brightness-105 shadow-md self-start sm:self-auto cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5 mr-1 text-[#072a2b]" />
-              <span>Enter Sanctuary</span>
+              <span>Enter Apothecary</span>
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </Button>
           )}

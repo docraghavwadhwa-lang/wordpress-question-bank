@@ -745,7 +745,7 @@ function Index() {
                   Graphite
                 </span>
                 <span className="mt-3 flex flex-wrap gap-1.5">
-                  {["Notebooks", "PDFs", "Flashcards"].map((t) => (
+                  {["Notebooks", "Books", "PDFs", "Flashcards"].map((t) => (
                     <span
                       key={t}
                       className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90"

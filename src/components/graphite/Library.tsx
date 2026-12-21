@@ -28,7 +28,7 @@ import {
   Trash2,
   Upload,
   X,
-  Zap,
+  Zap, BookMarked
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +56,7 @@ type View =
   | { kind: "folder"; id: string | null }
   | { kind: "favorites" }
   | { kind: "recent" }
+  | { kind: "books" }
   | { kind: "trash" }
   | { kind: "search"; q: string };
 type Sort = "updated" | "created" | "name";
@@ -158,6 +159,8 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
           folders: [],
           notebooks: [...live].sort((a, b) => b.openedAt - a.openedAt).slice(0, 30),
         };
+      case "books":
+        return { folders: [], notebooks: live.filter((n) => n.kind === "pdf").sort(sorter) };
       case "trash":
         return {
           folders: [],
@@ -405,6 +408,12 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
       go: () => setView({ kind: "recent" }),
     },
     {
+      label: "Books",
+      icon: BookMarked,
+      active: view.kind === "books",
+      go: () => setView({ kind: "books" }),
+    },
+    {
       label: "Trash",
       icon: Trash2,
       active: view.kind === "trash",
@@ -419,7 +428,9 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
         ? "Favourites"
         : view.kind === "recent"
           ? "Recent"
-          : view.kind === "trash"
+          : view.kind === "books"
+            ? "Books & PDFs"
+            : view.kind === "trash"
             ? "Trash"
             : "Search results";
 
@@ -459,7 +470,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => pdfIn.current?.click()}>
-              <FileText /> Import PDF
+              <FileText /> Import books
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => imgIn.current?.click()}>
               <ImagePlus /> Import images / scans
@@ -479,7 +490,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
         {[
           { icon: NotebookPen, label: "Notebook", go: () => setCreating("notebook") },
           { icon: Zap, label: "Quick note", go: () => void quickNote() },
-          { icon: FileText, label: "Import PDF", go: () => pdfIn.current?.click() },
+          { icon: FileText, label: "Import books", go: () => pdfIn.current?.click() },
           { icon: Layers, label: "Flashcards", go: () => setCreating("flashcards") },
         ].map((a, i) => (
           <button
@@ -1122,7 +1133,7 @@ function EmptyState({
   const tiles = [
     { icon: NotebookPen, title: "New notebook", text: "Choose a cover and paper", go: onNotebook },
     { icon: Zap, title: "Quick note", text: "Start writing instantly", go: onQuick },
-    { icon: FileText, title: "Import a PDF", text: "Annotate notes, slides, papers", go: onPdf },
+    { icon: FileText, title: "Import books", text: "Books, PDFs, notes, slides and papers", go: onPdf },
     { icon: Layers, title: "Flashcards", text: "Spaced-repetition revision", go: onDeck },
   ];
   return (

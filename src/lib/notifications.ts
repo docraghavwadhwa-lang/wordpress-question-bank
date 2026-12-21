@@ -223,7 +223,7 @@ export async function checkPeriodicSameCollegeNotification(userId: string) {
     await db.from("notifications").insert({
       recipient_id: userId,
       title: "🎓 Your Batchmates Are Locked In!",
-      message: `Students from ${college} are studying in Elixir Sanctuary right now. Tap to add your Friends and crush your daily goals together 🔥`,
+      message: `Students from ${college} are studying in Elixir Apothecary right now. Tap to add your Friends and crush your daily goals together 🔥`,
       type: "direct",
       link: "/library?tab=buddies",
     });
@@ -262,7 +262,7 @@ export async function checkTrialEndingNotification(userId: string) {
       recipient_id: userId,
       title: "⏳ Your Elixir Trial is Ending Soon",
       message:
-        "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Sanctuary access uninterrupted 🚀",
+        "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Apothecary access uninterrupted 🚀",
       type: "alert",
       link: "/plans",
     });

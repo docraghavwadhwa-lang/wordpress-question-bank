@@ -15,7 +15,7 @@ export type Profile = {
   dob: string | null;
   target_exam: string | null;
   city: string | null;
-  // Study Sanctuary & Library profile fields
+  // Study profile & Library profile fields
   handle: string | null;
   dream_specialisation: string | null;
   todays_mood: string | null;

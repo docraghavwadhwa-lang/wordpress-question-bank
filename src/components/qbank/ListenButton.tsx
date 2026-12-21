@@ -2,23 +2,31 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { chunkAudio, chunkText, deviceVoice, speakableText } from "@/lib/explain-audio";
+import { chunkAudio, chunkText, deviceVoice, speakableText, warmExplanation } from "@/lib/explain-audio";
 
 type State = "idle" | "loading" | "playing" | "paused";
 // 0.05 s of silence. Playing it inside the tap "unlocks" the audio element on iPhone/iPad,
 // so the real narration can start once it has downloaded.
 const SILENCE =
   "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
-const SPEEDS = [1, 1.25, 1.5, 0.85];
+// The voice's natural pace felt slow, so "1×" plays 1.2× faster than the raw clip.
+const BASE_RATE = 1.2;
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+const SPEED_KEY = "elixir-listen-speed";
+const savedSpeed = () => {
+  if (typeof localStorage === "undefined") return 1;
+  const n = Number(localStorage.getItem(SPEED_KEY));
+  return SPEEDS.includes(n) ? n : 1;
+};
+const rate = (s: number) => s * BASE_RATE;
 
 /** "Listen to explanation": plays a natural voice reading of the explanation, chunk by chunk. */
 export function ListenButton({ html, className }: { html: string; className?: string }) {
   const [state, setState] = useState<State>("idle");
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(savedSpeed);
   const [progress, setProgress] = useState(0);
   const audio = useRef<HTMLAudioElement | null>(null);
   const run = useRef(0);
-  const urls = useRef<string[]>([]);
   const speedRef = useRef(speed);
   const device = useRef(false);
   speedRef.current = speed;
@@ -26,8 +34,6 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const cleanup = () => {
     run.current++;
     audio.current?.pause();
-    urls.current.forEach((u) => URL.revokeObjectURL(u));
-    urls.current = [];
     if (device.current && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
     device.current = false;
   };
@@ -35,7 +41,16 @@ export function ListenButton({ html, className }: { html: string; className?: st
     cleanup();
     setState("idle");
     setProgress(0);
-    return cleanup;
+    // Prepare the opening sentences in the background, so the tap plays instantly.
+    const w = typeof window !== "undefined" ? window : null;
+    const idle = w && "requestIdleCallback" in w
+      ? (w as Window & { requestIdleCallback: (f: () => void) => number }).requestIdleCallback(() => warmExplanation(html))
+      : setTimeout(() => warmExplanation(html), 300);
+    return () => {
+      cleanup();
+      if (w && "cancelIdleCallback" in w) (w as Window & { cancelIdleCallback: (n: number) => void }).cancelIdleCallback(idle as number);
+      else clearTimeout(idle as ReturnType<typeof setTimeout>);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
@@ -54,7 +69,7 @@ export function ListenButton({ html, className }: { html: string; className?: st
       const u = new SpeechSynthesisUtterance(chunks[i]!);
       if (voice) u.voice = voice;
       u.lang = voice?.lang ?? "en-IN";
-      u.rate = 0.95 * speedRef.current;
+      u.rate = Math.min(2, 1.1 * speedRef.current);
       u.onend = () => { i++; setProgress(i / chunks.length); next(); };
       u.onerror = () => { if (run.current === id) setState("idle"); };
       speechSynthesis.speak(u);
@@ -88,9 +103,9 @@ export function ListenButton({ html, className }: { html: string; className?: st
     const get = (i: number) => (blobs[i] ??= chunkAudio(chunks[i]!));
     for (let i = 0; i < chunks.length; i++) {
       if (run.current !== id) return;
-      let blob: Blob;
+      let url: string;
       try {
-        blob = await get(i);
+        url = await get(i);
       } catch {
         if (run.current !== id) return;
         speakOnDevice(chunks, i, id);
@@ -98,12 +113,11 @@ export function ListenButton({ html, className }: { html: string; className?: st
       }
       if (run.current !== id) return;
       if (i + 1 < chunks.length) void get(i + 1).catch(() => undefined);
-      const url = URL.createObjectURL(blob);
-      urls.current.push(url);
       a.pause();
       a.src = url;
-      a.defaultPlaybackRate = speedRef.current;
-      a.playbackRate = speedRef.current;
+      a.preservesPitch = true;
+      a.defaultPlaybackRate = rate(speedRef.current);
+      a.playbackRate = rate(speedRef.current);
       const done = new Promise<void>((res) => { a.onended = () => res(); a.onerror = () => res(); });
       a.ontimeupdate = () => a.duration && setProgress((i + a.currentTime / a.duration) / chunks.length);
       try {
@@ -138,7 +152,8 @@ export function ListenButton({ html, className }: { html: string; className?: st
   function cycleSpeed() {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
     setSpeed(next);
-    if (audio.current) audio.current.playbackRate = next;
+    try { localStorage.setItem(SPEED_KEY, String(next)); } catch { /* private mode */ }
+    if (audio.current) audio.current.playbackRate = rate(next);
   }
 
   const active = state !== "idle";

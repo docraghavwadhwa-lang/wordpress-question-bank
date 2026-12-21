@@ -42,7 +42,7 @@ export function ShareableStudyCardModal({
     if (!canvas) return;
 
     setIsExporting(true);
-    const toastId = toast.loading("Generating your high-res Sanctuary card...");
+    const toastId = toast.loading("Generating your high-res Apothecary card...");
 
     try {
       const ctx = canvas.getContext("2d");
@@ -54,7 +54,7 @@ export function ShareableStudyCardModal({
       canvas.width = width;
       canvas.height = height;
 
-      // 1. Deep Medical Sanctuary Background Gradient
+      // 1. Deep Medical Apothecary Background Gradient
       const bgGradient = ctx.createLinearGradient(0, 0, width, height);
       bgGradient.addColorStop(0, "#0b3a3c");
       bgGradient.addColorStop(0.4, "#072a2b");
@@ -87,7 +87,7 @@ export function ShareableStudyCardModal({
       ctx.fillStyle = "#2aa3a4";
       ctx.font = "600 24px 'Montserrat', sans-serif";
       ctx.letterSpacing = "6px";
-      ctx.fillText("SANCTUARY FOCUS ARCHIVE", width / 2, 175);
+      ctx.fillText("APOTHECARY FOCUS ARCHIVE", width / 2, 175);
 
       // 4. User Identity & College
       ctx.fillStyle = "#f3fbfb";
@@ -129,7 +129,7 @@ export function ShareableStudyCardModal({
 
       ctx.fillStyle = "#2aa3a4";
       ctx.font = "bold 26px 'Montserrat', sans-serif";
-      ctx.fillText("SEALED IN SANCTUARY", width / 2, heroY + 95);
+      ctx.fillText("SEALED IN APOTHECARY", width / 2, heroY + 95);
       ctx.restore();
 
       // 6. Metrics Tiles (Vials Sealed & MCQs Solved)
@@ -183,7 +183,7 @@ export function ShareableStudyCardModal({
       ctx.fillText("elixir.nirmayacare.com", width / 2, 1750);
 
       const dataUrl = canvas.toDataURL("image/png");
-      const fileName = `Elixir-Sanctuary-Focus-${new Date().toISOString().split("T")[0]}.png`;
+      const fileName = `Elixir-Apothecary-Focus-${new Date().toISOString().split("T")[0]}.png`;
 
       // 9. Platform-Specific Export (Capacitor Native vs Web)
       if (Capacitor.isNativePlatform()) {
@@ -211,8 +211,8 @@ export function ShareableStudyCardModal({
               recursive: true,
             });
             await Share.share({
-              title: "Elixir • Sanctuary Focus Progress",
-              text: "Today's medical study progress on Elixir Sanctuary",
+              title: "Elixir • Apothecary Focus Progress",
+              text: "Today's medical study progress on Elixir Apothecary",
               url: cacheResult.uri,
               dialogTitle: "Save / Download Focus Card",
             });
@@ -231,8 +231,8 @@ export function ShareableStudyCardModal({
             });
 
             await Share.share({
-              title: "Elixir • Sanctuary Focus Progress",
-              text: "Today's medical study progress on Elixir Sanctuary",
+              title: "Elixir • Apothecary Focus Progress",
+              text: "Today's medical study progress on Elixir Apothecary",
               url: writeResult.uri,
               dialogTitle: "Share Today's Focus Card",
             });
@@ -255,8 +255,8 @@ export function ShareableStudyCardModal({
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: "Elixir • Sanctuary Focus",
-              text: "Today's medical study progress on Elixir Sanctuary",
+              title: "Elixir • Apothecary Focus",
+              text: "Today's medical study progress on Elixir Apothecary",
             });
             toast.dismiss(toastId);
             toast.success("Focus card shared successfully!");
@@ -379,7 +379,7 @@ export function ShareableStudyCardModal({
               Elixir • Nirmaya Care
             </span>
             <span className="text-[9px] tracking-widest font-semibold text-[#2aa3a4] uppercase">
-              Sanctuary Focus Archive
+              Apothecary Focus Archive
             </span>
             <h3 className="text-lg font-bold text-[#f3fbfb] mt-1">
               {userName?.trim() ? `Dr. ${userName.replace(/^Dr\.\s*/i, "")}` : "Dr. Medical Scholar"}

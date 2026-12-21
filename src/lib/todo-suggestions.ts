@@ -1,5 +1,5 @@
 // Smart to-do suggestions, built strictly from the user's own history in Elixir:
-// Q-bank attempts and mistakes, bookmarks, streak, Beat the Clock, Sanctuary focus,
+// Q-bank attempts and mistakes, bookmarks, streak, Beat the Clock, Apothecary focus,
 // tests and the Mistake notebook, and Graphite notebooks.
 import { supabase } from "@/integrations/supabase/client";
 import { fetchUserStudySessions } from "@/lib/library";
@@ -156,7 +156,7 @@ export async function buildSuggestions(userId: string): Promise<Suggestion[]> {
     add({ id: "today", kind: "blitz", title: "Play today's Beat the Clock", reason: "You've played before · new set every day", link: "/#daily-blitz", priority: 3, score: 30 });
   if (blitz && typeof localStorage !== "undefined") localStorage.setItem("elixir-blitz-played", "1");
 
-  // 7. Sanctuary focus — usual subject and today's goal.
+  // 7. Apothecary focus — usual subject and today's goal.
   if (sessions?.length) {
     const done = sessions.filter((s) => s.status === "completed");
     const todaySecs = done
@@ -171,7 +171,7 @@ export async function buildSuggestions(userId: string): Promise<Suggestion[]> {
       add({
         id: "today",
         kind: "focus",
-        title: `Do a focus session${usual ? ` on ${usual}` : ""} in Sanctuary`,
+        title: `Do a focus session${usual ? ` on ${usual}` : ""} in Apothecary`,
         reason: `${Math.round(todaySecs / 60)} of ${goalMin} min done today · last session ${ago(last)}`,
         link: "sanctuary",
         priority: 2,

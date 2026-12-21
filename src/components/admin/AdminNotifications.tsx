@@ -86,7 +86,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const handleApplyTrialEndingPreset = () => {
     setTitle("⏳ Your Elixir Trial is Ending Soon");
     setMessage(
-      "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Sanctuary access uninterrupted 🚀"
+      "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Apothecary access uninterrupted 🚀"
     );
     setType("alert");
     setLink("/plans");
@@ -96,7 +96,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const handleApplyBatchmatesPreset = () => {
     setTitle("🎓 Your Batchmates Are Locked In!");
     setMessage(
-      "Students from your college are studying in Elixir Sanctuary right now. Tap to add your Friends and crush your daily goals together 🔥"
+      "Students from your college are studying in Elixir Apothecary right now. Tap to add your Friends and crush your daily goals together 🔥"
     );
     setType("direct");
     setLink("/library?tab=buddies");

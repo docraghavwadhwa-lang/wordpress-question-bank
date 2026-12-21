@@ -96,7 +96,7 @@ function StatsPage() {
 
         <StreakSettings userId={user?.id} profile={s.profile.data} />
 
-                {/* Focus & Sanctuary Analytics */}
+                {/* Focus & Apothecary Analytics */}
         <section className="mt-8 rounded-2xl border bg-card p-6 shadow-sm space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div>

@@ -62,7 +62,7 @@ export function SubjectGrid({ decks, marked, locked, pyqUnlocked = false, onPick
       ))}
       <hr className="col-span-full my-3 border-border" />
       {imagesEnabled && <Tile label="Image-based questions" icon={<ImageIcon className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(IMAGES); window.scrollTo({ top: 0 }); }} />}
-      <Tile label="Previous year papers" icon={<ScrollText className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(PYQ); window.scrollTo({ top: 0 }); }} />
+      <Tile label="Subject-wise previous year papers" icon={<ScrollText className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setOpen(PYQ); window.scrollTo({ top: 0 }); }} />
     </div>; })()
     )}
     <Dialog open={proOpen} onOpenChange={setProOpen}>
@@ -233,7 +233,7 @@ function PyqPanel({ subjects, marked, unlocked, onPick, onLocked, onBack }: { su
   const withPapers = subjects.filter(s => PYQ_PAPERS.some(p => p.subject === s.path));
   if (!subject) return <div>
     <Button variant="ghost" type="button" onClick={onBack} className="-ml-2 mb-2 gap-1 px-2 text-muted-foreground"><ChevronLeft className="h-4 w-4" />All subjects</Button>
-    <h2 className="font-display text-3xl text-primary">Previous year papers</h2>
+    <h2 className="font-display text-3xl text-primary">Subject-wise previous year papers</h2>
     <p className="mb-5 text-sm text-muted-foreground">AIIMS, INI-CET and NEET PG papers, subject by subject.</p>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{withPapers.map(s => { const I = subjectIcon(s.path); const n = PYQ_PAPERS.filter(p => p.subject === s.path).length;
       return <Tile key={s.path} label={subjectLabel(s.path)} meta={`${n} papers`} icon={<I className="h-5 w-5" strokeWidth={1.5} />} onClick={() => { setSubject(s.path); window.scrollTo({ top: 0 }); }} />; })}</div>
@@ -243,7 +243,7 @@ function PyqPanel({ subjects, marked, unlocked, onPick, onLocked, onBack }: { su
   const isLocked = !unlocked;
   const label = subjectLabel(subject);
   const total = papers.reduce((a, p) => a + p.questions, 0);
-  const subtitle = `${label} › Previous year papers`;
+  const subtitle = `${label} › Subject-wise previous year papers`;
   const open = (p: PyqPaper) => isLocked && !p.free ? onLocked() : onPick({ title: p.title, subtitle, path: p.path, total: p.questions });
   const free = papers.filter(p => p.free);
   return <div>

@@ -217,11 +217,11 @@ function ProfilePage() {
           </div>
         </section>
 
-        {/* Study Sanctuary Profile & Privacy Section */}
+        {/* Study Profile & Privacy Section */}
         <section className="mt-6 rounded-2xl border bg-card p-6">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="h-4 w-4 text-accent" />
-            <h2 className="text-xl font-display font-semibold text-foreground">Study Sanctuary & Privacy</h2>
+            <h2 className="text-xl font-display font-semibold text-foreground">Study profile & Privacy</h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
