@@ -4,6 +4,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { abandonStudySession, completeStudySession, createStudySession } from "@/lib/library";
 import { toast } from "sonner";
 import { SUBJECT_ORDER, subjectLabel } from "@/lib/subjects";
+import { sfx } from "@/lib/drops";
+import { useQueryClient } from "@tanstack/react-query";
+
+/** Each session may be paused at most this many times. */
+export const MAX_PAUSES = 2;
 
 export type TimerMode = "stopwatch" | "pomodoro";
 
@@ -23,6 +28,7 @@ export interface LibraryTimerState {
   sessionStartWallTime: number | null; // Wall-clock timestamp when total session began
   pausedAtTimestamp: number | null;
   pauseSecondsElapsed: number; // Capped at 300s (5m)
+  pauseCount?: number; // Pauses used this session (max MAX_PAUSES)
 }
 
 export interface LibraryTimerContextValue {
@@ -68,12 +74,19 @@ const defaultState: LibraryTimerState = {
   sessionStartWallTime: null,
   pausedAtTimestamp: null,
   pauseSecondsElapsed: 0,
+  pauseCount: 0,
 };
 
 const LibraryTimerContext = createContext<LibraryTimerContextValue | null>(null);
 
 export function LibraryTimerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const refreshRewards = () => {
+    void qc.invalidateQueries({ queryKey: ["drops"] });
+    void qc.invalidateQueries({ queryKey: ["study_sessions"] });
+    void qc.invalidateQueries({ queryKey: ["daily_focus_time"] });
+  };
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const openOverlay = () => setIsOverlayOpen(true);
   const closeOverlay = () => setIsOverlayOpen(false);
@@ -251,7 +264,9 @@ export function LibraryTimerProvider({ children }: { children: ReactNode }) {
     if (curr.sessionId) {
       try {
         await completeStudySession(curr.sessionId, curr.targetSeconds);
-        toast.success(`Pomodoro completed! Sealed ${subjectLabel(curr.subject)} flask added to your Apothecary.`);
+        sfx.seal();
+        refreshRewards();
+        toast.success(`Session complete — your ${subjectLabel(curr.subject)} vial sealed itself and joined your rack.`);
       } catch (err) {
         console.error("Failed to complete session in database:", err);
       }
@@ -296,17 +311,23 @@ export function LibraryTimerProvider({ children }: { children: ReactNode }) {
       sessionStartWallTime: now,
       pausedAtTimestamp: null,
       pauseSecondsElapsed: 0,
+      pauseCount: 0,
     });
 
     toast.info(`Focus session started: ${subjectLabel(config.subject)}`);
   };
 
   const pauseTimer = () => {
+    if ((stateRef.current.pauseCount ?? 0) >= MAX_PAUSES) {
+      toast.info(`You've used both pauses for this session. Keep going, or give up.`);
+      return;
+    }
     setState((prev) => ({
       ...prev,
       isRunning: false,
       isPaused: true,
       pausedAtTimestamp: Date.now(),
+      pauseCount: (prev.pauseCount ?? 0) + 1,
     }));
   };
 
@@ -350,6 +371,8 @@ export function LibraryTimerProvider({ children }: { children: ReactNode }) {
     if (curr.sessionId) {
       try {
         await abandonStudySession(curr.sessionId, curr.elapsedSeconds);
+        sfx.crack();
+        refreshRewards();
         toast.info("Session given up. Cracked vial stored in your Apothecary rack.");
       } catch (err) {
         console.error(err);
@@ -373,6 +396,8 @@ export function LibraryTimerProvider({ children }: { children: ReactNode }) {
     if (curr.sessionId && curr.elapsedSeconds >= 10) {
       try {
         await completeStudySession(curr.sessionId, curr.elapsedSeconds);
+        sfx.seal();
+        refreshRewards();
         toast.success(`Session sealed! Your ${subjectLabel(curr.subject)} flask is safely racked.`);
       } catch (err) {
         console.error(err);

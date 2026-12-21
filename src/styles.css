@@ -399,6 +399,14 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 }
 
 /* ---------- Sanctuary flask motion ---------- */
+@keyframes rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-140px); opacity: 0; } }
+@keyframes shimmer { 0% { left: -50%; } 100% { left: 120%; } }
+.rack-bob { animation: rack-bob 3.6s ease-in-out infinite; }
+@keyframes rack-bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes drop-fall { 0% { transform: translateY(-40px) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+.drop-fall { animation: drop-fall .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes level-burst { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+.level-burst { animation: level-burst .6s cubic-bezier(.2,.8,.2,1) both; }
 .flask-float { animation: flask-float 4.5s ease-in-out infinite; transform-origin: 50% 90%; }
 .flask-sealed { animation: flask-sealed 2.8s ease-in-out infinite; }
 @keyframes flask-float {
@@ -411,5 +419,5 @@ body:has([data-onboarding]) { padding-bottom: 0; }
   50% { filter: drop-shadow(0 0 10px rgb(95 207 203 / 0.55)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flask-float, .flask-sealed { animation: none; }
+  .flask-float, .flask-sealed, .rack-bob, .drop-fall, .level-burst { animation: none; }
 }

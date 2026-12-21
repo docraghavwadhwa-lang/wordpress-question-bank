@@ -235,7 +235,7 @@ export function Quiz({
       </div>
       <div className="pointer-events-none absolute right-6 top-14 z-10">
         {xp.map((k) => (
-          <span key={k} className="qb-xp absolute right-0 font-display text-xl font-semibold text-success">+10 XP</span>
+          <span key={k} className="qb-xp absolute right-0 font-display text-xl font-semibold text-success">+1 Drop 💧</span>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

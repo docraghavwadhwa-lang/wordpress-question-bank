@@ -20,6 +20,7 @@ export type Profile = {
   dream_specialisation: string | null;
   todays_mood: string | null;
   daily_focus_goal_minutes: number;
+  equipped_vial?: string | null;
   study_hours_visibility: StudyHoursVisibility;
 };
 

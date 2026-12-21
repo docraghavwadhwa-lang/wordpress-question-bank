@@ -4,6 +4,7 @@ import { canonical, HOME_DESCRIPTION, HOME_JSON_LD, HOME_TITLE } from "@/lib/seo
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { TodayTodoListSheet } from "@/components/library/TodayTodoListSheet";
 import { ForestFocusGoalCard } from "@/components/library/ForestFocusGoalCard";
+import { useDrops } from "@/lib/drops";
 import { fetchDailyFocusTime, fetchStudyTodos, fetchUserBuddies } from "@/lib/library";
 import { fetchProfile } from "@/lib/profile";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
@@ -188,6 +189,8 @@ function Index() {
     queryFn: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
     enabled: !!user,
   });
+  const homeDrops = useDrops(user?.id);
+  const profileForSkin = homeProfile.data?.equipped_vial ?? null;
   const dailyFocus = useQuery({
     queryKey: ["daily_focus_time", user?.id],
     queryFn: () => (user ? fetchDailyFocusTime(user.id) : Promise.resolve(0)),
@@ -694,6 +697,8 @@ function Index() {
                 focusHrs={focusHrs}
                 goalHrs={goalHrs}
                 onOpenSanctuary={openOverlay}
+                drops={homeDrops.data?.balance}
+                skin={profileForSkin}
               />
 
               {/* Quick actions: To-do, Study Together, Elixir AI, Friends live — one family of teal pills */}

@@ -1,5 +1,6 @@
 import React from "react";
 import { getFlaskTierForDuration, type FlaskTier } from "@/lib/apothecary";
+import { skinById } from "@/lib/drops";
 
 interface ApothecaryFlaskProps {
   fillPercent: number; // 0 to 100
@@ -11,6 +12,10 @@ interface ApothecaryFlaskProps {
   showLabels?: boolean;
   /** Animate elixir pouring into the flask (while a focus session is running). */
   pouring?: boolean;
+  /** A premium vial skin bought with Drops (recolours the liquid and adds an effect). */
+  skin?: string | null;
+  /** Pro plans get a golden cork on sealed vials. */
+  goldCork?: boolean;
 }
 
 const SHEEN: Record<FlaskTier["type"], string> = {
@@ -29,7 +34,10 @@ export function ApothecaryFlask({
   showGlow = true,
   showLabels = true,
   pouring = false,
+  skin = null,
+  goldCork = false,
 }: ApothecaryFlaskProps) {
+  const sk = skinById(skin);
   const uid = React.useId().replace(/:/g, "");
   const tier: FlaskTier = getFlaskTierForDuration(durationMinutes);
   const clampedFill = Math.min(100, Math.max(0, fillPercent));
@@ -40,8 +48,8 @@ export function ApothecaryFlask({
   const liquidY = 135 - (clampedFill / 100) * 85;
   const liquidHeight = Math.max(0, 135 - liquidY);
 
-  const mainLiquidColor = isCracked ? "#64748B" : tier.liquidColor;
-  const accentLiquidColor = isCracked ? "#94A3B8" : tier.liquidAccent;
+  const mainLiquidColor = isCracked ? "#64748B" : (sk?.liquid ?? tier.liquidColor);
+  const accentLiquidColor = isCracked ? "#94A3B8" : (sk?.accent ?? tier.liquidAccent);
 
   return (
     <div
@@ -55,7 +63,7 @@ export function ApothecaryFlask({
           style={{
             background: isCracked
               ? "radial-gradient(circle, rgba(148, 163, 184, 0.25) 0%, transparent 70%)"
-              : `radial-gradient(circle, ${tier.glowColor} 0%, transparent 75%)`,
+              : `radial-gradient(circle, ${sk?.glow ?? tier.glowColor} 0%, transparent 75%)`,
             opacity: clampedFill > 5 ? 0.8 : 0.2,
           }}
         />
@@ -149,6 +157,34 @@ export function ApothecaryFlask({
                 <animate attributeName="opacity" values="0.7;0.3;0" dur="1.8s" begin="0.8s" repeatCount="indefinite" />
               </circle>
             </>
+          )}
+          {/* Premium skin effect inside the liquid */}
+          {sk && !isCracked && clampedFill > 8 && sk.effect !== "none" && (
+            <g pointerEvents="none">
+              {sk.effect === "swirl" && (
+                <path d={`M 20 ${liquidY + 20} Q 45 ${liquidY + 8} 60 ${liquidY + 22} T 100 ${liquidY + 18}`} fill="none" stroke={sk.accent} strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round">
+                  <animateTransform attributeName="transform" type="translate" values="-14 0; 14 6; -14 0" dur="5s" repeatCount="indefinite" />
+                </path>
+              )}
+              {(sk.effect === "sparkle" || sk.effect === "stars") &&
+                [
+                  [48, 0.3, 1.6],
+                  [70, 1.2, 1.2],
+                  [58, 2.1, 1.9],
+                  [64, 0.8, 1],
+                ].map(([x, b, r]) => (
+                  <circle key={x} cx={x} cy={Math.min(128, liquidY + 14 + (x! % 5) * 6)} r={r} fill={sk.effect === "stars" ? "#ffffff" : sk.accent}>
+                    <animate attributeName="opacity" values="0;1;0" dur="2.2s" begin={`${b}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
+              {sk.effect === "ember" &&
+                [52, 60, 68].map((x, i) => (
+                  <circle key={x} cx={x} cy="130" r="1.8" fill={sk.accent}>
+                    <animate attributeName="cy" from="132" to={liquidY + 4} dur={`${2 + i * 0.5}s`} repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="1;0.6;0" dur={`${2 + i * 0.5}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
+            </g>
           )}
         </g>
 
@@ -288,7 +324,23 @@ export function ApothecaryFlask({
         {isSealed && (
           <g className="animate-in fade-in zoom-in duration-300">
             {/* Cork stopper */}
-            <polygon points="50,16 70,16 67,27 53,27" fill="#B45309" stroke="#78350F" strokeWidth="1.5" />
+            {goldCork ? (
+              <>
+                <defs>
+                  <linearGradient id={`gold-cork-${uid}`} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#A16207" />
+                    <stop offset="45%" stopColor="#FDE047" />
+                    <stop offset="100%" stopColor="#CA8A04" />
+                  </linearGradient>
+                </defs>
+                <polygon points="50,16 70,16 67,27 53,27" fill={`url(#gold-cork-${uid})`} stroke="#854D0E" strokeWidth="1.5" />
+                <path d="M 53 18 l 1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1 Z" fill="#fff">
+                  <animate attributeName="opacity" values="0;1;0" dur="2.4s" repeatCount="indefinite" />
+                </path>
+              </>
+            ) : (
+              <polygon points="50,16 70,16 67,27 53,27" fill="#B45309" stroke="#78350F" strokeWidth="1.5" />
+            )}
             {/* Gold Wax Seal Badge */}
             <circle cx="60" cy="18" r="5" fill="#EAB308" stroke="#CA8A04" strokeWidth="1" />
             <text x="60" y="20.5" textAnchor="middle" fontSize="6" fontWeight="bold" fill="#713F12">
