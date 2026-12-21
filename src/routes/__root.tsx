@@ -22,6 +22,7 @@ import { FeatureRouteGate } from "@/components/qbank/FeatureGate";
 import { AppearanceProvider } from "@/components/AppearanceProvider";
 import { DeviceGate } from "@/components/qbank/DeviceGate";
 import { LibraryTimerProvider } from "@/contexts/LibraryTimerContext";
+import { AlarmCenter } from "@/components/alarms/AlarmCenter";
 import { FloatingMiniTimer } from "@/components/library/FloatingMiniTimer";
 import { FocusTimerOverlay } from "@/components/library/FocusTimerOverlay";
 import { useHardwareVolumeRocker } from "@/lib/volume-rocker";
@@ -198,6 +199,7 @@ function RootComponent() {
           <AnalyticsConsent />
           <FloatingMiniTimer />
           <FocusTimerOverlay />
+          <AlarmCenter />
           <Toaster />
         </LibraryTimerProvider>
       </AppearanceProvider>

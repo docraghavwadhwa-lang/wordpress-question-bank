@@ -17,6 +17,8 @@ import {
 } from "@/lib/library";
 import { buildSuggestions, dismissedKeys, dismissSuggestion, type Suggestion, type SuggestionKind } from "@/lib/todo-suggestions";
 import { cn } from "@/lib/utils";
+import { ElixirDatePicker, ElixirTimePicker } from "@/components/ui/elixir-pickers";
+import { askNotificationPermission } from "@/lib/alarms";
 
 export const Route = createFileRoute("/_authenticated/todo")({
   head: () => ({ meta: [{ title: "To-do · Elixir" }] }),
@@ -45,6 +47,7 @@ const PRIORITY = [
 const iso = (d: Date) => d.toLocaleDateString("en-CA");
 const todayIso = () => iso(new Date());
 const addDays = (n: number) => iso(new Date(Date.now() + n * 86_400_000));
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 function dueLabel(d: string) {
   if (d === todayIso()) return "Today";
   if (d === addDays(1)) return "Tomorrow";
@@ -140,6 +143,12 @@ function TodoPage() {
     setList((l) => l.map((x) => (x.id === t.id ? { ...x, completed, completed_at: completed ? new Date().toISOString() : null } : x)));
     await toggleStudyTodo(t.id, completed);
   }
+  async function setAlarm(t: StudyTodo, at: Date) {
+    void askNotificationPermission();
+    await patch(t, { remind_at: at.toISOString(), ...(t.due_date ? {} : { due_date: iso(at) }) });
+    window.dispatchEvent(new Event("elixir-todos"));
+    toast.success(`Alarm set for ${at.toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" })}`);
+  }
   async function patch(t: StudyTodo, p: Partial<StudyTodo>) {
     setList((l) => l.map((x) => (x.id === t.id ? { ...x, ...p } : x)));
     if (editing?.id === t.id) setEditing({ ...t, ...p });
@@ -180,6 +189,9 @@ function TodoPage() {
             </div>
             <ProgressRing pct={pct} label={`${myDay.filter((t) => t.completed).length}/${myDay.length}`} />
           </div>
+          <Link to="/alarms" className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/25">
+            <AlarmClock className="h-3.5 w-3.5" /> Alarm clock
+          </Link>
         </header>
 
         <div className="mt-5 grid gap-5 md:grid-cols-[220px_1fr]">
@@ -324,8 +336,43 @@ function TodoPage() {
                     {[{ l: "Today", v: t0 }, { l: "Tomorrow", v: addDays(1) }, { l: "Next week", v: addDays(7) }, { l: "No date", v: null }].map((o) => (
                       <button key={o.l} onClick={() => void patch(editing, { due_date: o.v })} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition-colors", editing.due_date === o.v ? "border-accent bg-accent/12 text-primary" : "hover:bg-muted")}>{o.l}</button>
                     ))}
-                    <input type="date" value={editing.due_date ?? ""} onChange={(e) => void patch(editing, { due_date: e.target.value || null })} className="rounded-full border bg-card px-3 py-1 text-xs" />
+                    <ElixirDatePicker value={editing.due_date ?? null} onChange={(v) => void patch(editing, { due_date: v })} placeholder="Pick a date" />
                   </div>
+                </div>
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <AlarmClock className="h-3.5 w-3.5" /> Alarm
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { l: "In 30 min", v: () => new Date(Date.now() + 30 * 60_000) },
+                      { l: "In 1 hour", v: () => new Date(Date.now() + 60 * 60_000) },
+                      { l: "This evening", v: () => { const d = new Date(); d.setHours(19, 0, 0, 0); return d; } },
+                      { l: "Tomorrow 8 AM", v: () => { const d = new Date(Date.now() + 86_400_000); d.setHours(8, 0, 0, 0); return d; } },
+                    ].map((o) => (
+                      <button key={o.l} type="button" onClick={() => void setAlarm(editing, o.v())} className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted">
+                        {o.l}
+                      </button>
+                    ))}
+                    <ElixirTimePicker
+                      value={editing.remind_at ? hhmm(new Date(editing.remind_at)) : null}
+                      onChange={(v) => {
+                        if (!v) return void patch(editing, { remind_at: null });
+                        const [h, m] = v.split(":").map(Number) as [number, number];
+                        const d = new Date(`${editing.due_date ?? t0}T00:00`);
+                        d.setHours(h, m, 0, 0);
+                        if (d < new Date()) d.setDate(d.getDate() + 1);
+                        void setAlarm(editing, d);
+                      }}
+                    />
+                  </div>
+                  {editing.remind_at && (
+                    <p className="mt-2 flex items-center justify-between rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-primary animate-in fade-in">
+                      <span>Rings {new Date(editing.remind_at).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                      <button type="button" onClick={() => void patch(editing, { remind_at: null })} className="font-semibold text-muted-foreground hover:text-foreground">Remove</button>
+                    </p>
+                  )}
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">Alarms ring while Elixir is open on this device.</p>
                 </div>
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Priority</p>
@@ -380,6 +427,7 @@ function TodoRow({ t, i, flash, onToggle, onStar, onOpen, onGo }: {
         <p className={cn("text-sm font-medium text-foreground transition-all", t.completed && "text-muted-foreground line-through")}>{t.task}</p>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
           {t.due_date && <span className={cn("inline-flex items-center gap-1", overdue && "font-semibold text-rose-500")}><CalendarDays className="h-3 w-3" />{dueLabel(t.due_date)}</span>}
+          {t.remind_at && !t.completed && <span className="inline-flex items-center gap-1 text-accent"><AlarmClock className="h-3 w-3" />{new Date(t.remind_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>}
           {!!t.priority && pr && <span className="inline-flex items-center gap-1"><span className={cn("h-1.5 w-1.5 rounded-full", pr.dot)} />{pr.label}</span>}
           {t.source && <span className="inline-flex items-center gap-1 text-accent"><Sparkles className="h-3 w-3" />Suggested</span>}
           {t.notes && !t.source && <span className="truncate">{t.notes}</span>}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ElixirSelect } from "@/components/ui/elixir-pickers";
 import {
   BookOpen,
   ChevronRight,
@@ -623,16 +624,17 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                 </button>
               )}
             </div>
-            <select
+            <ElixirSelect<Sort>
               value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
-              className="h-10 rounded-full border bg-card px-3 text-sm"
-              aria-label="Sort"
-            >
-              <option value="updated">Last edited</option>
-              <option value="created">Date created</option>
-              <option value="name">Name</option>
-            </select>
+              onChange={(v) => setSort(v)}
+              className="h-10"
+              ariaLabel="Sort"
+              options={[
+                { value: "updated", label: "Last edited" },
+                { value: "created", label: "Date created" },
+                { value: "name", label: "Name" },
+              ]}
+            />
             <Button
               size="icon"
               variant="outline"
@@ -1303,15 +1305,13 @@ function NewNotebookDialog({
               style={{ background: c.id }}
             />
           ))}
-          <select
-            value={size}
-            onChange={(e) => setSize(e.target.value as keyof typeof PAGE_SIZES)}
-            className="ml-auto h-9 rounded-md border bg-card px-2 text-sm"
-          >
-            {Object.keys(PAGE_SIZES).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
+          <ElixirSelect
+            value={size as string}
+            onChange={(v) => setSize(v as keyof typeof PAGE_SIZES)}
+            className="ml-auto"
+            ariaLabel="Page size"
+            options={Object.keys(PAGE_SIZES).map((k) => ({ value: k, label: k }))}
+          />
         </div>
         <Button onClick={() => onCreate({ title: title.trim(), cover, template, paper, size })}>
           Create

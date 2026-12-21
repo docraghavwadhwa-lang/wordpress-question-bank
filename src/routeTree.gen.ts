@@ -32,6 +32,7 @@ import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as ShippingPolicyRouteImport } from './routes/shipping-policy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAlarmsRouteImport } from './routes/_authenticated/alarms'
 import { Route as AuthenticatedBookmarksRouteImport } from './routes/_authenticated/bookmarks'
 import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
 import { Route as AuthenticatedGraphiteRouteImport } from './routes/_authenticated/graphite'
@@ -166,6 +167,11 @@ const TermsRoute = TermsRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAlarmsRoute = AuthenticatedAlarmsRouteImport.update({
+  id: '/alarms',
+  path: '/alarms',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBookmarksRoute = AuthenticatedBookmarksRouteImport.update({
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/alarms': typeof AuthenticatedAlarmsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/graphite': typeof AuthenticatedGraphiteRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/alarms': typeof AuthenticatedAlarmsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/graphite': typeof AuthenticatedGraphiteRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/alarms': typeof AuthenticatedAlarmsRoute
   '/_authenticated/bookmarks': typeof AuthenticatedBookmarksRoute
   '/_authenticated/friends': typeof AuthenticatedFriendsRoute
   '/_authenticated/graphite': typeof AuthenticatedGraphiteRoute
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/admin'
+    | '/alarms'
     | '/bookmarks'
     | '/friends'
     | '/graphite'
@@ -487,6 +497,7 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/admin'
+    | '/alarms'
     | '/bookmarks'
     | '/friends'
     | '/graphite'
@@ -533,6 +544,7 @@ export interface FileRouteTypes {
     | '/shipping-policy'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/alarms'
     | '/_authenticated/bookmarks'
     | '/_authenticated/friends'
     | '/_authenticated/graphite'
@@ -752,6 +764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/alarms': {
+      id: '/_authenticated/alarms'
+      path: '/alarms'
+      fullPath: '/alarms'
+      preLoaderRoute: typeof AuthenticatedAlarmsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/bookmarks': {
       id: '/_authenticated/bookmarks'
       path: '/bookmarks'
@@ -904,6 +923,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAlarmsRoute: typeof AuthenticatedAlarmsRoute
   AuthenticatedBookmarksRoute: typeof AuthenticatedBookmarksRoute
   AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
   AuthenticatedGraphiteRoute: typeof AuthenticatedGraphiteRoute
@@ -921,6 +941,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAlarmsRoute: AuthenticatedAlarmsRoute,
   AuthenticatedBookmarksRoute: AuthenticatedBookmarksRoute,
   AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
   AuthenticatedGraphiteRoute: AuthenticatedGraphiteRoute,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ElixirSelect } from "@/components/ui/elixir-pickers";
 import {
   ArrowLeft,
   Bookmark,
@@ -2640,14 +2641,16 @@ function SettingsPopover({
         </label>
         <div className="flex items-center justify-between gap-3">
           Scroll direction
-          <select
+          <ElixirSelect
             value={layout}
-            onChange={(e) => setLayout(e.target.value as "vertical" | "horizontal")}
-            className="h-8 rounded-md border bg-card px-2 text-xs"
-          >
-            <option value="vertical">Vertical (continuous)</option>
-            <option value="horizontal">Page by page</option>
-          </select>
+            onChange={(v) => setLayout(v)}
+            ariaLabel="Scroll direction"
+            className="h-8 text-xs"
+            options={[
+              { value: "vertical", label: "Vertical (continuous)" },
+              { value: "horizontal", label: "Page by page" },
+            ]}
+          />
         </div>
         <Button variant="outline" size="sm" className="w-full" onClick={onAllTemplate}>
           Change template for all pages…
@@ -3064,16 +3067,13 @@ function PageSetupDialog({
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold">
           Size
-          <select
+          <ElixirSelect
             value={size}
-            onChange={(e) => setSize(e.target.value)}
-            className="h-9 flex-1 rounded-md border bg-card px-2 font-normal"
-          >
-            <option value="">Keep current</option>
-            {Object.keys(PAGE_SIZES).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
+            onChange={(v) => setSize(v)}
+            ariaLabel="Page size"
+            className="flex-1 font-normal"
+            options={[{ value: "", label: "Keep current" }, ...Object.keys(PAGE_SIZES).map((k) => ({ value: k, label: k }))]}
+          />
         </label>
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={applyAll} onCheckedChange={setApplyAll} /> Apply to all pages

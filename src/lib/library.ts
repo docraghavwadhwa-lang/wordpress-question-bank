@@ -547,9 +547,11 @@ export interface StudyTodo {
   list?: string | null;
   source?: string | null;
   link?: string | null;
+  /** When the task's alarm rings (ISO time), or null for no alarm. */
+  remind_at?: string | null;
 }
 
-export type StudyTodoExtras = Partial<Pick<StudyTodo, "due_date" | "priority" | "important" | "notes" | "list" | "source" | "link">>;
+export type StudyTodoExtras = Partial<Pick<StudyTodo, "due_date" | "priority" | "important" | "notes" | "list" | "source" | "link" | "remind_at">>;
 
 const LOCAL_TODOS_KEY = "elixir_study_todos_v1";
 

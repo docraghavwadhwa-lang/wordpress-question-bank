@@ -399,6 +399,7 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 }
 
 /* ---------- Sanctuary flask motion ---------- */
+@keyframes wiggle { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-140px); opacity: 0; } }
 @keyframes shimmer { 0% { left: -50%; } 100% { left: 120%; } }
 .rack-bob { animation: rack-bob 3.6s ease-in-out infinite; }
