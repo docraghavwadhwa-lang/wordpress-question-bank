@@ -190,52 +190,108 @@ export function ElixirDatePicker({
 }
 
 /* ---------------- Time (wheel columns) ---------------- */
-function Wheel({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
+const ROW = 40;
+const REPS = 7; // the list repeats so it scrolls round in a loop, like a clock
+/** An endlessly looping scroll wheel, styled after a clock's time picker. */
+function Wheel({ items, value, onChange, label }: { items: string[]; value: string; onChange: (v: string) => void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const n = items.length;
+  const mid = Math.floor(REPS / 2) * n;
+  const [top, setTop] = useState(0);
+  const settle = useRef<number | undefined>(undefined);
+  const raf = useRef(0);
+  const last = useRef(value);
+  const centre = (el: HTMLDivElement) => Math.round(el.scrollTop / ROW);
+  // Put the current value in the middle copy on mount and when it changes from outside.
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
     const i = items.indexOf(value);
-    ref.current?.scrollTo({ top: i * 36, behavior: "smooth" });
+    if (i < 0) return;
+    const cur = centre(el);
+    if (el.scrollTop > 0 && items[((cur % n) + n) % n] === value) return;
+    el.scrollTop = (mid + i) * ROW;
+    setTop(el.scrollTop);
+    last.current = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, items]);
+  const onScroll = () => {
+    const el = ref.current;
+    if (!el) return;
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => setTop(el.scrollTop));
+    const idx = centre(el);
+    const v = items[((idx % n) + n) % n]!;
+    if (v !== last.current) {
+      last.current = v;
+      navigator.vibrate?.(4);
+    }
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      const k = centre(el);
+      const val = items[((k % n) + n) % n]!;
+      // Jump back to the middle copy so it never runs out (invisible: same item, same spot).
+      if (k < n * 2 || k > n * (REPS - 2)) {
+        el.scrollTop = (mid + (((k % n) + n) % n)) * ROW;
+        setTop(el.scrollTop);
+      }
+      if (val !== value) onChange(val);
+    }, 110);
+  };
+  const go = (k: number) => ref.current?.scrollTo({ top: k * ROW, behavior: "smooth" });
+  const all = Array.from({ length: n * REPS }, (_, k) => items[k % n]!);
+  const centreF = top / ROW;
   return (
-    <div className="relative h-[180px] w-16 overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-1 top-[72px] h-9 rounded-xl bg-primary/10 ring-1 ring-primary/20" />
+    <div className="relative h-[200px] w-[4.5rem] select-none overflow-hidden [perspective:400px]" role="listbox" aria-label={label}>
+      <div className="pointer-events-none absolute inset-x-1 top-[80px] h-10 rounded-xl bg-primary/10 ring-1 ring-primary/25" />
       <div
         ref={ref}
-        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto py-[72px]"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          window.clearTimeout((el as unknown as { _t?: number })._t);
-          (el as unknown as { _t?: number })._t = window.setTimeout(() => {
-            const v = items[Math.round(el.scrollTop / 36)];
-            if (v && v !== value) onChange(v);
-          }, 120);
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            go(centre(e.currentTarget) + (e.key === "ArrowDown" ? 1 : -1));
+          }
         }}
+        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain py-[80px] outline-none [-webkit-overflow-scrolling:touch]"
+        onScroll={onScroll}
       >
-        {items.map((it) => (
-          <button
-            key={it}
-            type="button"
-            onClick={() => onChange(it)}
-            className={cn("block h-9 w-full snap-center text-center font-mono text-lg transition", it === value ? "font-bold text-primary" : "text-muted-foreground/60")}
-          >
-            {it}
-          </button>
-        ))}
+        {all.map((it, k) => {
+          const d = k - centreF;
+          const near = Math.abs(d) < 3.2;
+          return (
+            <button
+              key={k}
+              type="button"
+              tabIndex={-1}
+              role="option"
+              aria-selected={Math.round(centreF) === k}
+              onClick={() => go(k)}
+              style={near ? { transform: `rotateX(${-d * 22}deg) scale(${1 - Math.min(1, Math.abs(d)) * 0.12})`, opacity: Math.max(0.18, 1 - Math.abs(d) * 0.32) } : { opacity: 0.15 }}
+              className={cn(
+                "block h-10 w-full snap-center text-center font-mono text-xl tabular-nums will-change-transform",
+                Math.abs(d) < 0.5 ? "font-bold text-primary" : "text-muted-foreground",
+              )}
+            >
+              {it}
+            </button>
+          );
+        })}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-popover to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-popover to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-popover to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-popover to-transparent" />
     </div>
   );
 }
 const HOURS = Array.from({ length: 12 }, (_, i) => pad(i + 1));
-const MINS = Array.from({ length: 12 }, (_, i) => pad(i * 5));
+const MINS = Array.from({ length: 60 }, (_, i) => pad(i));
 
 /** "HH:MM" 24-hour value, shown as a 12-hour wheel. */
 export function ElixirTimeWheel({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [h24, m] = value.split(":").map(Number) as [number, number];
   const ampm = h24 >= 12 ? "PM" : "AM";
   const h12 = pad(((h24 + 11) % 12) + 1);
-  const mm = pad(Math.round((m || 0) / 5) * 5 === 60 ? 55 : Math.round((m || 0) / 5) * 5);
+  const mm = pad(Math.min(59, Math.max(0, m || 0)));
   const set = (h: string, mi: string, ap: string) => {
     let n = Number(h) % 12;
     if (ap === "PM") n += 12;
@@ -243,9 +299,9 @@ export function ElixirTimeWheel({ value, onChange }: { value: string; onChange: 
   };
   return (
     <div className="flex items-center justify-center gap-1">
-      <Wheel items={HOURS} value={h12} onChange={(v) => set(v, mm, ampm)} />
+      <Wheel items={HOURS} value={h12} onChange={(v) => set(v, mm, ampm)} label="Hour" />
       <span className="font-mono text-xl font-bold text-primary">:</span>
-      <Wheel items={MINS} value={mm} onChange={(v) => set(h12, v, ampm)} />
+      <Wheel items={MINS} value={mm} onChange={(v) => set(h12, v, ampm)} label="Minute" />
       <div className="ml-2 flex flex-col gap-1.5">
         {["AM", "PM"].map((a) => (
           <button

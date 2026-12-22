@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { AlarmClock, ChevronLeft, Plus, Trash2, Volume2 } from "lucide-react";
 import { AppHeader } from "@/components/qbank/AppHeader";
 import { BottomNav } from "@/components/qbank/BottomNav";
-import { ElixirSelect, ElixirTimeWheel, fmtTime } from "@/components/ui/elixir-pickers";
-import { ALARM_SOUNDS, askNotificationPermission, loadAlarms, nextRing, previewSound, saveAlarms, untilText, type Alarm, type AlarmSound } from "@/lib/alarms";
+import { ElixirTimeWheel, fmtTime } from "@/components/ui/elixir-pickers";
+import { ALARM_SOUNDS, askNotificationPermission, cleanLabel, loadAlarms, loadSnoozes, nextRing, previewSound, saveAlarms, saveSnoozes, stopRinging, unlockAlarmAudio, untilText, type Alarm, type AlarmSound, type Snooze } from "@/lib/alarms";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/alarms")({
@@ -51,9 +51,12 @@ function Clock() {
 function AlarmsPage() {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [adding, setAdding] = useState(false);
+  const [hearing, setHearing] = useState<AlarmSound | null>(null);
+  useEffect(() => () => stopRinging(), []);
   const [draft, setDraft] = useState<Alarm>({ id: "", time: "06:00", label: "", days: [], enabled: true, sound: "chime" });
+  const [snoozes, setSnoozes] = useState<Snooze[]>([]);
   useEffect(() => {
-    const load = () => setAlarms(loadAlarms());
+    const load = () => { setAlarms(loadAlarms()); setSnoozes(loadSnoozes()); };
     load();
     window.addEventListener("elixir-alarms", load);
     const i = window.setInterval(load, 30_000);
@@ -90,6 +93,7 @@ function AlarmsPage() {
             onClick={() => {
               setDraft({ id: "", time: "06:00", label: "", days: [], enabled: true, sound: "chime" });
               setAdding((v) => !v);
+              unlockAlarmAudio();
               void askNotificationPermission();
             }}
             className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow transition hover:scale-[1.03]"
@@ -121,11 +125,33 @@ function AlarmsPage() {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-2">
-              <ElixirSelect<AlarmSound> value={draft.sound} onChange={(sound) => setDraft({ ...draft, sound })} options={ALARM_SOUNDS} ariaLabel="Sound" className="flex-1" />
-              <button type="button" onClick={() => previewSound(draft.sound)} aria-label="Preview sound" className="grid h-9 w-9 place-items-center rounded-full border hover:bg-muted">
-                <Volume2 className="h-4 w-4" />
-              </button>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sound · tap to hear it</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {ALARM_SOUNDS.map((o) => {
+                const on = draft.sound === o.value;
+                const live = hearing === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setDraft({ ...draft, sound: o.value });
+                      setHearing(o.value);
+                      previewSound(o.value, () => setHearing((h) => (h === o.value ? null : h)));
+                    }}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left text-sm font-semibold transition-all active:scale-[0.97]",
+                      on ? "border-accent bg-accent/10 text-primary shadow-sm ring-1 ring-accent/40" : "bg-background text-muted-foreground hover:border-accent/50",
+                    )}
+                  >
+                    <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-accent text-accent-foreground" : "bg-muted")}>
+                      {live ? <span className="listen-bars" aria-hidden><i /><i /><i /><i /></span> : <Volume2 className="h-4 w-4" />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  </button>
+                );
+              })}
             </div>
             <button
               type="button"
@@ -140,6 +166,17 @@ function AlarmsPage() {
           </div>
         )}
 
+        {snoozes.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {snoozes.map((z) => (
+              <li key={z.id} className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm animate-in fade-in">
+                <AlarmClock className="h-4 w-4 text-accent motion-safe:animate-[wiggle_1s_ease-in-out_infinite]" />
+                <span className="min-w-0 flex-1 truncate"><b>{z.title || "Alarm"}</b> rings again at {new Date(z.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+                <button type="button" onClick={() => saveSnoozes(snoozes.filter((x) => x.id !== z.id))} className="text-xs font-semibold text-muted-foreground hover:text-foreground">Cancel</button>
+              </li>
+            ))}
+          </ul>
+        )}
         <ul className="mt-3 space-y-2.5">
           {alarms
             .slice()
@@ -156,7 +193,7 @@ function AlarmsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-2xl font-bold tabular-nums">{fmtTime(a.time)}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {a.label || "Alarm"} · {a.days.length ? (a.days.length === 7 ? "Every day" : a.days.sort().map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")) : "Once"}
+                      {cleanLabel(a.label) || "Alarm"} · {a.days.length ? (a.days.length === 7 ? "Every day" : a.days.sort().map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")) : "Once"}
                       {n && ` · ${untilText(n)}`}
                     </p>
                   </div>

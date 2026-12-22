@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { AlarmClock, BellOff, Clock3, ListChecks } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { fetchStudyTodos, updateStudyTodo, type StudyTodo } from "@/lib/library";
-import { dueAlarms, loadAlarms, markRang, notify, saveAlarms, startRinging, stopRinging, type AlarmSound } from "@/lib/alarms";
+import { cleanLabel, dueAlarms, loadAlarms, loadSnoozes, markRang, notify, saveAlarms, saveSnoozes, startRinging, stopRinging, type AlarmSound } from "@/lib/alarms";
 import { fmtTime } from "@/components/ui/elixir-pickers";
 
 type Ringing =
-  | { kind: "alarm"; id: string; title: string; time: string; sound: AlarmSound }
+  | { kind: "alarm"; id: string; title: string; time: string; sound: AlarmSound; snoozed?: boolean }
   | { kind: "todo"; todo: StudyTodo; title: string; time: string };
 
 export function AlarmCenter() {
@@ -37,12 +37,24 @@ export function AlarmCenter() {
     const tick = () => {
       if (ringing) return;
       const now = new Date();
+      const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const sz = loadSnoozes();
+      const due = sz.find((x) => x.at <= now.getTime());
+      if (due) {
+        saveSnoozes(sz.filter((x) => x.id !== due.id));
+        if (now.getTime() - due.at < 3600_000) {
+          startRinging(due.sound);
+          notify(due.title, "Snoozed alarm");
+          setRinging({ kind: "alarm", id: due.alarmId ?? due.id, title: due.title, time: fmtTime(hm(now)), sound: due.sound, snoozed: true });
+          return;
+        }
+      }
       const a = dueAlarms(loadAlarms(), now)[0];
       if (a) {
         saveAlarms(loadAlarms().map((x) => (x.id === a.id ? markRang(x, now) : x)));
         startRinging(a.sound);
-        notify(a.label || "Elixir alarm", fmtTime(a.time));
-        setRinging({ kind: "alarm", id: a.id, title: a.label || "Alarm", time: fmtTime(a.time), sound: a.sound });
+        notify(cleanLabel(a.label) || "Elixir alarm", fmtTime(a.time));
+        setRinging({ kind: "alarm", id: a.id, title: cleanLabel(a.label) || "Alarm", time: fmtTime(a.time), sound: a.sound });
         return;
       }
       const fired = JSON.parse(localStorage.getItem("elixir-todo-rung") ?? "{}") as Record<string, string>;
@@ -78,8 +90,7 @@ export function AlarmCenter() {
       await updateStudyTodo(ringing.todo.id, { remind_at: at.toISOString() });
       todos.current = todos.current.map((t) => (t.id === ringing.todo.id ? { ...t, remind_at: at.toISOString() } : t));
     } else {
-      const hm = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
-      saveAlarms([...loadAlarms(), { id: crypto.randomUUID(), time: hm, label: `${ringing.title} (snoozed)`, days: [], enabled: true, sound: ringing.sound }]);
+      saveSnoozes([...loadSnoozes().filter((x) => x.alarmId !== ringing.id), { id: crypto.randomUUID(), alarmId: ringing.id, title: cleanLabel(ringing.title), sound: ringing.sound, at: at.getTime() }]);
     }
     close();
   };
@@ -97,9 +108,9 @@ export function AlarmCenter() {
         <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-full bg-[#5fcfcb] text-[#072a2b] shadow-xl motion-safe:animate-[wiggle_0.5s_ease-in-out_infinite]">
           {ringing.kind === "alarm" ? <AlarmClock className="h-10 w-10" /> : <ListChecks className="h-10 w-10" />}
         </div>
-        <p className="relative mt-5 text-xs font-bold uppercase tracking-widest text-[#5fcfcb]">{ringing.kind === "alarm" ? "Alarm" : "To-do reminder"}</p>
+        <p className="relative mt-5 text-xs font-bold uppercase tracking-widest text-[#5fcfcb]">{ringing.kind === "alarm" ? (ringing.snoozed ? "Alarm · snoozed" : "Alarm") : "To-do reminder"}</p>
         <p className="relative mt-1 font-mono text-5xl font-bold tabular-nums">{ringing.time}</p>
-        <p className="relative mt-2 line-clamp-3 font-display text-xl">{ringing.title}</p>
+        <p className="relative mt-2 line-clamp-3 font-display text-xl">{cleanLabel(ringing.title)}</p>
         <div className="relative mt-6 grid grid-cols-2 gap-3">
           <button type="button" onClick={() => void snooze()} className="flex items-center justify-center gap-1.5 rounded-full bg-[#0e4547] py-3 text-sm font-semibold transition hover:bg-[#127a7c]">
             <Clock3 className="h-4 w-4" /> Snooze 5 min

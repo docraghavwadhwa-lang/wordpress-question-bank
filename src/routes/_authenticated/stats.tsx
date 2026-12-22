@@ -6,6 +6,7 @@ import {
 } from "@/lib/library";
 import { formatFocusDuration } from "@/lib/apothecary";
 import { ShareableStudyCard } from "@/components/library/ShareableStudyCard";
+import { DayActivitySheet } from "@/components/qbank/DayActivitySheet";
 import { Sparkles, CheckCircle2, ListTodo, Share2 } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlarmClock, BookOpenCheck, Droplet, NotebookPen, Zap } from "lucide-react";
@@ -57,6 +58,7 @@ function StatsPage() {
   const tier = tierFor(s.goal);
   const target = s.profile.data?.streak_target_days ?? 30;
   const [shareCardOpen, setShareCardOpen] = useState(false);
+  const [openDay, setOpenDay] = useState<Date | null>(null);
 
   const dailyFocus = useQuery({
     queryKey: ["daily_focus_time", user?.id],
@@ -104,14 +106,15 @@ function StatsPage() {
           focusHours={todayFocusHours}
         />
 
-        <div className="mt-6"><StreakSettings userId={user?.id} profile={s.profile.data} /></div>
+        <div className="mt-6 reveal-up" style={{ animationDelay: "80ms" }}><StreakSettings userId={user?.id} profile={s.profile.data} /></div>
 
                 {/* Focus & Apothecary Analytics */}
-        <section className="mt-8 rounded-2xl border bg-card p-6 shadow-sm space-y-5">
+        <section className="reveal-up relative mt-8 space-y-5 overflow-hidden rounded-2xl border bg-card p-6 shadow-sm" style={{ animationDelay: "160ms" }}>
+          <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/10 blur-3xl motion-safe:animate-[float-glow_7s_ease-in-out_infinite]" />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div>
               <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-accent" /> Focus & Habit Analytics
+                <Sparkles className="h-5 w-5 text-accent motion-safe:animate-[twinkle_2.4s_ease-in-out_infinite]" /> Focus & Habit Analytics
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Your deep work focus sessions, sealed apothecary vials, and daily task completion.
@@ -127,7 +130,7 @@ function StatsPage() {
             </Button>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="stagger-in grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               icon={Clock}
               label="Today's focus"
@@ -163,16 +166,17 @@ function StatsPage() {
           />
         )}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <div className="stagger-in mt-8 grid gap-4 sm:grid-cols-2">
           <StatCard icon={Medal} label="Longest streak" value={`${s.streak.longest} days`} />
           <StatCard icon={Clock} label={`${target}-day goal`} value={`${Math.min(s.streak.current, target)} / ${target}`} bar={s.streak.current / target} />
         </div>
 
 
         <div className="mt-10 grid gap-6 lg:grid-cols-5">
-          <StreakCalendar counts={s.counts} goal={s.goal} />
-          <Timeline rows={s.daily.data ?? []} goal={s.goal} />
+          <StreakCalendar counts={s.counts} goal={s.goal} onPick={setOpenDay} />
+          <Timeline rows={s.daily.data ?? []} goal={s.goal} onPick={setOpenDay} />
         </div>
+        <DayActivitySheet day={openDay} onClose={() => setOpenDay(null)} />
 
         <SubjectStats />
       </main>
@@ -270,7 +274,7 @@ function StatCard({ icon: Icon, label, value, bar }: { icon: typeof Flame; label
       </div>
       {bar !== undefined && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, bar * 100)}%`, transition: "width 1s cubic-bezier(.2,.8,.2,1)" }} />
+          <div className="bar-grow relative h-full overflow-hidden rounded-full bg-accent" style={{ width: `${Math.min(100, bar * 100)}%`, transition: "width 1s cubic-bezier(.2,.8,.2,1)" }}><span className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent motion-safe:animate-[shimmer_2.8s_ease-in-out_infinite]" /></div>
         </div>
       )}
     </div>
@@ -279,7 +283,7 @@ function StatCard({ icon: Icon, label, value, bar }: { icon: typeof Flame; label
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function StreakCalendar({ counts, goal }: { counts: Map<string, number>; goal: number }) {
+function StreakCalendar({ counts, goal, onPick }: { counts: Map<string, number>; goal: number; onPick: (d: Date) => void }) {
   const [page, setPage] = useState(0);
   const today = new Date();
   const lastSat = addDays(today, 6 - today.getDay() + page * 28);
@@ -289,9 +293,9 @@ function StreakCalendar({ counts, goal }: { counts: Map<string, number>; goal: n
   const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
   return (
-    <section className="rounded-2xl border bg-card p-5 lg:col-span-3">
+    <section className="reveal-up rounded-2xl border bg-card p-5 lg:col-span-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl text-primary">Streak tracker</h2>
+        <h2 className="flex items-center gap-2 font-display text-2xl text-primary"><Flame className="h-5 w-5 text-accent motion-safe:animate-[flame-flicker_1.6s_ease-in-out_infinite]" /> Streak tracker</h2>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" onClick={() => setPage(page - 1)} aria-label="Earlier"><ChevronLeft className="h-4 w-4" /></Button>
           <span className="min-w-32 text-center text-sm font-medium">{fmt(first)} – {fmt(lastSat)}</span>
@@ -309,12 +313,13 @@ function StreakCalendar({ counts, goal }: { counts: Map<string, number>; goal: n
           const right = ok && i % 7 !== 6 && met(addDays(d, 1));
           const pct = Math.min(1, n / goal);
           return (
-            <div key={`${page}-${i}`} className="relative flex h-11 items-center justify-center animate-in fade-in zoom-in-75 fill-mode-both duration-300" style={{ animationDelay: `${i * 12}ms` }} title={`${n} questions`}>
+            <button type="button" disabled={future} onClick={() => onPick(d)} aria-label={`${d.toDateString()}: ${n} questions. Show what you studied`} key={`${page}-${i}`} className="group relative flex h-11 items-center justify-center animate-in fade-in zoom-in-75 fill-mode-both duration-300 disabled:cursor-default" style={{ animationDelay: `${i * 12}ms` }} title={`${n} questions — tap for details`}>
               {left && <span className="absolute left-0 top-1/2 h-7 w-1/2 -translate-y-1/2 bg-success-soft" />}
               {right && <span className="absolute right-0 top-1/2 h-7 w-1/2 -translate-y-1/2 bg-success-soft" />}
               <span
                 className={cn(
-                  "relative grid h-9 w-9 place-items-center rounded-full text-sm",
+                  "relative grid h-9 w-9 place-items-center rounded-full text-sm transition-transform duration-200 group-hover:scale-110 group-active:scale-95",
+                  ok && isToday && "motion-safe:animate-[streak-glow_2.2s_ease-in-out_infinite]",
                   ok && "bg-primary font-semibold text-primary-foreground",
                   !ok && !future && "text-foreground",
                   future && "text-muted-foreground/50",
@@ -324,30 +329,33 @@ function StreakCalendar({ counts, goal }: { counts: Map<string, number>; goal: n
               >
                 {!ok && n > 0 ? <span className="grid h-7 w-7 place-items-center rounded-full bg-card">{d.getDate()}</span> : d.getDate()}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-primary" /> Goal met</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: "conic-gradient(var(--accent) 180deg, var(--secondary) 0)" }} /> Partly done</span>
+        <span className="ml-auto">Tap a date to see your day</span>
       </div>
     </section>
   );
 }
 
-function Timeline({ rows, goal }: { rows: { day: string; questions: number; correct: number; seconds: number }[]; goal: number }) {
+function Timeline({ rows, goal, onPick }: { rows: { day: string; questions: number; correct: number; seconds: number }[]; goal: number; onPick: (d: Date) => void }) {
   const recent = [...rows].reverse().slice(0, 14);
   return (
-    <section className="rounded-2xl border bg-card p-5 lg:col-span-2">
+    <section className="reveal-up rounded-2xl border bg-card p-5 lg:col-span-2" style={{ animationDelay: "90ms" }}>
       <h2 className="font-display text-2xl text-primary">Learning timeline</h2>
+      <p className="text-xs text-muted-foreground">Tap a day to see what you studied, hour by hour.</p>
       {!recent.length && <p className="mt-4 text-sm text-muted-foreground">Answer your first question and your timeline starts here.</p>}
       <ol className="mt-4 max-h-[22rem] space-y-0 overflow-y-auto pr-1">
-        {recent.map((r) => {
+        {recent.map((r, n) => {
           const ok = r.questions >= goal;
           return (
-            <li key={r.day} className="relative border-l-2 border-border pb-4 pl-5 last:pb-0">
-              <span className={cn("absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-card", ok ? "bg-primary" : "bg-accent")} />
+            <li key={r.day} className="relative border-l-2 border-border pl-5 animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500" style={{ animationDelay: `${n * 45}ms` }}>
+              <span className={cn("absolute -left-[7px] top-3 h-3 w-3 rounded-full border-2 border-card", ok ? "bg-primary" : "bg-accent", n === 0 && "motion-safe:animate-[streak-glow_2.2s_ease-in-out_infinite]")} />
+              <button type="button" onClick={() => onPick(parseKey(r.day))} className="mb-2 w-full rounded-xl px-2 py-2 text-left transition-all hover:bg-secondary/60 hover:translate-x-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold text-primary">{parseKey(r.day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>
                 {ok && <span className="text-[10px] font-semibold uppercase tracking-wider text-success">Goal met</span>}
@@ -356,8 +364,9 @@ function Timeline({ rows, goal }: { rows: { day: string; questions: number; corr
                 {r.questions} questions · {r.questions ? Math.round((100 * r.correct) / r.questions) : 0}% correct · {formatAverage(r.seconds, r.questions)} avg
               </p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-                <div className={cn("h-full rounded-full", ok ? "bg-primary" : "bg-accent")} style={{ width: `${Math.min(100, (100 * r.questions) / goal)}%` }} />
+                <div className={cn("bar-grow h-full rounded-full", ok ? "bg-primary" : "bg-accent")} style={{ width: `${Math.min(100, (100 * r.questions) / goal)}%`, animationDelay: `${150 + n * 45}ms` }} />
               </div>
+              </button>
             </li>
           );
         })}

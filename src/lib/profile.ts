@@ -84,3 +84,19 @@ export function photoToDataUrl(file: File): Promise<string> {
     img.src = URL.createObjectURL(file);
   });
 }
+
+export type DayActivity = {
+  questions: { first_at: string; last_at: string; subject: string; chapter: string | null; questions: number; correct: number; seconds: number }[];
+  sessions: { started_at: string; ended_at: string | null; subject: string | null; mode: string | null; seconds: number | null; status: string | null; deep: boolean | null }[];
+  tests: { at: string; title: string; score: number | null; correct: number | null; wrong: number | null; seconds: number | null }[];
+  blitz: { at: string; score: number; seconds: number }[];
+};
+/** Everything the signed-in student did on one local calendar day, for the learning timeline. */
+export async function fetchDayActivity(day: Date): Promise<DayActivity> {
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  const { data, error } = await db.rpc("qb_day_activity", { p_start: start.toISOString(), p_end: end.toISOString() });
+  if (error) throw error;
+  const d = (data ?? {}) as Partial<DayActivity>;
+  return { questions: d.questions ?? [], sessions: d.sessions ?? [], tests: d.tests ?? [], blitz: d.blitz ?? [] };
+}

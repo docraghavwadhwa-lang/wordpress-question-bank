@@ -223,7 +223,11 @@ export function Quiz({
   const last = i + 1 === questions.length;
 
   return (
-    <div className="relative mx-auto max-w-3xl rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
+    <div className="quiz-card relative mx-auto max-w-3xl overflow-hidden rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-muted">
+        <span className="block h-full rounded-r-full bg-gradient-to-r from-primary to-[#5fcfcb] transition-[width] duration-500 ease-out" style={{ width: `${((i + 1) / Math.max(questions.length, 1)) * 100}%` }} />
+      </span>
+      <span key={q.id} aria-hidden className="quiz-card-sweep" />
       <QuestionBrand />
       <div className="qb-palette mb-5 flex gap-1.5 overflow-x-auto pb-2" aria-label="Question palette">
         {questions.map((question, n) => {

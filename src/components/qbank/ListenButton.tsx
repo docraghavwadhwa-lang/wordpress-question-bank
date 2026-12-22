@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { chunkAudio, chunkText, deviceVoice, speakableText, warmExplanation } from "@/lib/explain-audio";
+import { AudioLimitError, chunkAudio, chunkText, deviceVoice, markListenUsed, speakableText, voiceLimited, warmExplanation } from "@/lib/explain-audio";
 
 type State = "idle" | "loading" | "playing" | "paused";
 // 0.05 s of silence. Playing it inside the tap "unlocks" the audio element on iPhone/iPad,
@@ -89,11 +89,28 @@ export function ListenButton({ html, className }: { html: string; className?: st
     return a;
   }
 
+  /** iPhone/iPad only allow the device voice if it first speaks inside the tap itself. */
+  function unlockDeviceVoice() {
+    if (typeof speechSynthesis === "undefined") return;
+    try {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch { /* unsupported */ }
+  }
+
   async function start() {
     const text = speakableText(html);
     if (!text) return;
     cleanup();
+    markListenUsed();
+    unlockDeviceVoice();
     const a = unlockedAudio();
+    if (voiceLimited()) {
+      speakOnDevice(chunkText(text), 0, run.current);
+      return;
+    }
     const id = run.current;
     const chunks = chunkText(text);
     setState("loading");
@@ -106,8 +123,9 @@ export function ListenButton({ html, className }: { html: string; className?: st
       let url: string;
       try {
         url = await get(i);
-      } catch {
+      } catch (e) {
         if (run.current !== id) return;
+        if (e instanceof AudioLimitError && i === 0) toast("Using your device's voice for now", { description: "The natural Elixir voice is busy. It switches back automatically." });
         speakOnDevice(chunks, i, id);
         return;
       }

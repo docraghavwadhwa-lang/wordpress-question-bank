@@ -5,6 +5,7 @@ import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { TodayTodoListSheet } from "@/components/library/TodayTodoListSheet";
 import { ForestFocusGoalCard } from "@/components/library/ForestFocusGoalCard";
 import { useDrops } from "@/lib/drops";
+import { HomeAlarmPill } from "@/components/alarms/HomeAlarmPill";
 import { fetchDailyFocusTime, fetchStudyTodos, fetchUserBuddies } from "@/lib/library";
 import { fetchProfile } from "@/lib/profile";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
@@ -733,6 +734,7 @@ function Index() {
                     {liveFriends} friends live
                   </span>
                 </Link>
+                <HomeAlarmPill delay={240} />
               </div>
             </div>
 

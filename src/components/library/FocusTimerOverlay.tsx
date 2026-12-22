@@ -263,11 +263,11 @@ export function FocusTimerOverlay() {
             variant="ghost"
             size="sm"
             onClick={closeOverlay}
-            className="rounded-full bg-[#0e4547]/80 text-[#f3fbfb] hover:text-[#2aa3a4] hover:bg-[#0e4547] border border-[#0e4547] gap-2 px-3.5 py-1.5 transition-all cursor-pointer shrink-0"
-            aria-label="Back to dashboard"
+            className="group grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#0e4547] bg-[#0e4547]/80 p-0 text-[#f3fbfb] transition-all hover:bg-[#0e4547] active:scale-90 cursor-pointer"
+            aria-label="Back"
+            title="Back"
           >
-            <ArrowLeft className="h-4 w-4 text-[#2aa3a4]" />
-            <span className="text-xs font-semibold">Back</span>
+            <ArrowLeft className="h-4 w-4 text-[#2aa3a4] transition-transform group-hover:-translate-x-0.5" />
           </Button>
           <button
             type="button"
@@ -282,6 +282,17 @@ export function FocusTimerOverlay() {
           </span>
 
           <div className="flex items-center gap-2">
+            {dropsQuery.data && (
+              <button
+                type="button"
+                onClick={() => setView("rewards")}
+                aria-label={`${dropsQuery.data.balance} Drops — open Drops & badges`}
+                className="drops-chip flex items-center gap-1 rounded-full border border-[#5fcfcb]/30 bg-[#0e4547] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#9be7e3] transition-all hover:border-[#5fcfcb] active:scale-95"
+              >
+                <Droplet key={dropsQuery.data.balance} className="h-3.5 w-3.5 fill-[#5fcfcb]/40 text-[#5fcfcb] motion-safe:animate-[drop-bob_2.6s_ease-in-out_infinite]" />
+                {dropsQuery.data.balance.toLocaleString("en-IN")}
+              </button>
+            )}
             <Popover open={targetGoalOpen} onOpenChange={setTargetGoalOpen}>
               <PopoverTrigger asChild>
                 <button

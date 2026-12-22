@@ -40,7 +40,7 @@ export function chunkText(text: string, max = 900): string[] {
       continue;
     }
     // Keep the first chunk short so audio starts fast.
-    const limit = out.length === 0 ? Math.min(max, 220) : max;
+    const limit = out.length === 0 ? Math.min(max, 160) : max;
     if ((cur + " " + s).trim().length > limit && cur) out.push(cur), (cur = s);
     else cur = (cur + " " + s).trim();
   }
@@ -81,11 +81,17 @@ const memory = new Map<string, Promise<string>>();
  * A playable source for one chunk, fastest first:
  * this session → this device's cache → the shared clip library (made once for everyone) → generate now.
  */
-export function chunkAudio(raw: string): Promise<string> {
+export class AudioLimitError extends Error {}
+let limitedUntil = 0;
+/** True for a while after the voice service said its quota is used up (so taps fall back at once). */
+export const voiceLimited = () => Date.now() < limitedUntil;
+
+export function chunkAudio(raw: string, { generate = true }: { generate?: boolean } = {}): Promise<string> {
   const text = normalise(raw);
   const mkey = `${VOICE}:${text}`;
   const hit = memory.get(mkey);
   if (hit) return hit;
+  if (!generate) return cachedAudio(text);
   const p = (async () => {
     const id = await audioKey(VOICE, text);
     const local = `/__explain-audio/${id}.wav`;
@@ -97,9 +103,18 @@ export function chunkAudio(raw: string): Promise<string> {
     ]);
     if (cached) return URL.createObjectURL(await cached.blob());
     if (head?.ok) return shared; // streams straight away; the browser caches it for a year
+    if (voiceLimited()) throw new AudioLimitError("Voice limit reached");
     const { data, error } = await supabase.functions.invoke("explain-audio", { body: { text, voice: VOICE } });
     if (data?.url) return data.url as string;
-    if (error || !data?.audio) throw new Error((data as { error?: string } | null)?.error ?? error?.message ?? "No audio");
+    if (error || !data?.audio) {
+      let detail = "";
+      try { detail = JSON.stringify(await (error as { context?: Response } | null)?.context?.clone().json()); } catch { /* not JSON */ }
+      if (/quota|429|RESOURCE_EXHAUSTED/i.test(detail)) {
+        limitedUntil = Date.now() + 10 * 60_000;
+        throw new AudioLimitError("Voice limit reached");
+      }
+      throw new Error((data as { error?: string } | null)?.error ?? error?.message ?? "No audio");
+    }
     const blob = pcmToWav(data.audio as string, Number(data.sampleRate) || 24000);
     void cache?.put(local, new Response(blob, { headers: { "Content-Type": "audio/wav" } })).catch(() => undefined);
     return URL.createObjectURL(blob);
@@ -109,12 +124,34 @@ export function chunkAudio(raw: string): Promise<string> {
   return p;
 }
 
-/** Start preparing the opening of an explanation in the background, so a tap plays instantly. */
+/** A clip someone already generated (this device or the shared library), without generating a new one. */
+async function cachedAudio(text: string): Promise<string> {
+  const id = await audioKey(VOICE, text);
+  const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
+  const local = await cache?.match(`/__explain-audio/${id}.wav`).catch(() => undefined);
+  if (local) return URL.createObjectURL(await local.blob());
+  const shared = SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/explain-audio/${id}.wav` : "";
+  const head = shared ? await fetch(shared, { method: "HEAD" }).catch(() => null) : null;
+  if (head?.ok) return shared;
+  throw new Error("Not cached");
+}
+
+const USED_KEY = "elixir-listen-used";
+export const markListenUsed = () => { try { localStorage.setItem(USED_KEY, "1"); } catch { /* private mode */ } };
+const listenUsed = () => { try { return localStorage.getItem(USED_KEY) === "1"; } catch { return false; } };
+
+/**
+ * Start preparing the opening of an explanation in the background, so a tap plays instantly.
+ * New clips are only made for students who actually use Listen, so unheard explanations don't
+ * use up the voice service's quota.
+ */
 export function warmExplanation(html: string) {
   const text = speakableText(html);
   if (!text) return;
   const first = chunkText(text)[0];
-  if (first) void chunkAudio(first).catch(() => undefined);
+  if (!first) return;
+  const generate = listenUsed() && !voiceLimited();
+  void chunkAudio(first, { generate }).then((u) => memory.set(`${VOICE}:${normalise(first)}`, Promise.resolve(u))).catch(() => undefined);
 }
 
 /** Device voice fallback, preferring Indian English, then any English voice. */

@@ -423,3 +423,31 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .flask-float, .flask-sealed, .rack-bob, .drop-fall, .level-burst { animation: none; }
 }
+
+/* Alarm pill: a small ring-tilt every few seconds */
+@keyframes alarm-tilt { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-14deg); } 88% { transform: rotate(12deg); } 92% { transform: rotate(-8deg); } 96% { transform: rotate(5deg); } }
+@keyframes drop-bob { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-2px) scale(1.08); } 60% { transform: translateY(0) scale(0.96); } }
+@keyframes eq-bar { 0%, 100% { height: 25%; } 30% { height: 100%; } 60% { height: 55%; } }
+@keyframes ambience-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Q-bank question card: lifts in, glows softly on hover, and a light sweep passes on each new question */
+@keyframes quiz-card-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes quiz-sweep { from { transform: translateX(-120%) skewX(-18deg); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(260%) skewX(-18deg); opacity: 0; } }
+.quiz-card { animation: quiz-card-in .5s cubic-bezier(.2,.8,.2,1) both; transition: box-shadow .35s ease, border-color .35s ease, transform .35s ease; }
+.quiz-card:hover { box-shadow: 0 14px 40px -18px color-mix(in srgb, var(--primary) 45%, transparent); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
+.quiz-card-sweep { pointer-events: none; position: absolute; inset-block: 0; left: 0; width: 40%; z-index: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 9%, transparent), transparent); animation: quiz-sweep .9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .quiz-card, .quiz-card-sweep { animation: none; } .quiz-card-sweep { display: none; } }
+
+/* Progress page motion */
+@keyframes reveal-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes bar-rise { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes float-glow { 0%, 100% { transform: translate(0, 0) scale(1); opacity: .7; } 50% { transform: translate(-18px, 14px) scale(1.15); opacity: 1; } }
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(1.18) rotate(12deg); opacity: .75; } }
+@keyframes flame-flicker { 0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(1.08) rotate(-4deg); } 50% { transform: scale(0.96) rotate(3deg); } 75% { transform: scale(1.05) rotate(-2deg); } }
+@keyframes streak-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+.reveal-up { animation: reveal-up .6s cubic-bezier(.2,.8,.2,1) both; }
+.bar-grow { transform-origin: left; animation: bar-grow 1s cubic-bezier(.2,.8,.2,1) both; }
+.stagger-in > * { animation: reveal-up .5s cubic-bezier(.2,.8,.2,1) both; }
+.stagger-in > *:nth-child(2) { animation-delay: .07s; } .stagger-in > *:nth-child(3) { animation-delay: .14s; } .stagger-in > *:nth-child(4) { animation-delay: .21s; }
+@media (prefers-reduced-motion: reduce) { .reveal-up, .bar-grow, .stagger-in > * { animation: none; } }

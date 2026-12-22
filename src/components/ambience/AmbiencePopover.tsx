@@ -80,7 +80,7 @@ export function AmbiencePopover({
             floating
               ? null
               : isPlaying
-              ? "bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90 border-[#5fcfcb] shadow-sm animate-pulse"
+              ? "bg-[#5fcfcb] text-[#072a2b] hover:bg-[#5fcfcb]/90 border-[#5fcfcb] shadow-sm"
               : "text-foreground dark:text-foreground border border-input/80 bg-background hover:bg-accent hover:text-accent-foreground"
           )}
         >
@@ -95,6 +95,7 @@ export function AmbiencePopover({
             )}
           />
           {label && <span className="text-xs font-semibold">{label}</span>}
+          {isPlaying && label && <SoundBars className="text-current" />}
           {isPlaying && (
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5fcfcb] opacity-75" />
@@ -113,10 +114,11 @@ export function AmbiencePopover({
           {/* Header */}
           <div className="flex items-center justify-between pb-2 border-b border-[#0e4547]">
             <div className="flex items-center gap-2">
-              <Headphones className="h-4 w-4 text-[#5fcfcb]" />
+              <Headphones className={cn("h-4 w-4 text-[#5fcfcb]", isPlaying && "motion-safe:animate-[drop-bob_2.4s_ease-in-out_infinite]")} />
               <h4 className="font-display font-semibold text-sm text-[#f3fbfb]">
                 Ambient Sounds
               </h4>
+              {isPlaying && <SoundBars className="ml-1" />}
             </div>
             <Button
               size="sm"
@@ -174,27 +176,30 @@ export function AmbiencePopover({
               7 Focus Soundscapes
             </p>
             <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
-              {AMBIENCE_TRACKS.map((track) => {
+              {AMBIENCE_TRACKS.map((track, i) => {
                 const active = isPlaying && currentPreset === track.id;
                 return (
                   <button
                     key={track.id}
                     type="button"
                     onClick={() => handleSelectTrack(track.id)}
+                    style={{ animationDelay: `${i * 40}ms` }}
                     className={cn(
-                      "flex items-center gap-2 rounded-xl p-2 text-left text-xs transition-all border cursor-pointer",
+                      "relative flex items-center gap-2 overflow-hidden rounded-xl border p-2 text-left text-xs transition-all duration-300 cursor-pointer active:scale-95 motion-safe:animate-[ambience-in_0.4s_ease-out_both]",
                       active
                         ? "bg-[#0e4547] border-[#5fcfcb] text-[#f3fbfb] shadow-sm font-semibold ring-1 ring-[#5fcfcb]"
                         : "bg-[#072a2b]/80 border-[#0e4547]/80 text-[#f3fbfb]/80 hover:bg-[#0e4547]/50 hover:text-[#f3fbfb]"
                     )}
                   >
-                    <Music2
-                      className={cn(
-                        "h-3.5 w-3.5 shrink-0",
-                        active ? "text-[#5fcfcb] animate-bounce" : "text-[#f3fbfb]/50"
-                      )}
-                    />
+                    {active ? (
+                      <SoundBars />
+                    ) : (
+                      <Music2 className="h-3.5 w-3.5 shrink-0 text-[#f3fbfb]/50" />
+                    )}
                     <span className="truncate">{track.label}</span>
+                    {active && (
+                      <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#5fcfcb]/15 to-transparent motion-safe:animate-[shimmer_2.8s_ease-in-out_infinite]" />
+                    )}
                   </button>
                 );
               })}
@@ -203,5 +208,20 @@ export function AmbiencePopover({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Little live equaliser that dances while a soundscape plays. */
+function SoundBars({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn("flex h-3.5 shrink-0 items-end gap-[2px] text-[#5fcfcb]", className)}>
+      {[0, 1, 2, 3].map((i) => (
+        <span
+          key={i}
+          className="w-[3px] rounded-full bg-current motion-safe:animate-[eq-bar_0.9s_ease-in-out_infinite]"
+          style={{ animationDelay: `${i * -0.22}s`, height: "40%" }}
+        />
+      ))}
+    </span>
   );
 }

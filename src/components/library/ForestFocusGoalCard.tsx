@@ -52,7 +52,8 @@ export function ForestFocusGoalCard({
       ))}
 
       <div className="relative z-10 flex items-center gap-4">
-        <div className="shrink-0 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105">
+        <div className="dark relative shrink-0 text-[#f3fbfb] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105 [filter:drop-shadow(0_0_6px_rgba(127,227,223,0.35))]">
+          <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-1 top-3 rounded-full bg-[#7fe3df]/10 blur-md" />
           <ApothecaryFlask
             fillPercent={Math.max(8, percent)}
             durationMinutes={goalHrs * 60}
