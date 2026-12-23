@@ -28,7 +28,7 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
       feat: null,
     },
     {
-      label: "Q-Banks",
+      label: "Quizzes",
       icon: NotebookPen,
       to: "/",
       hash: "qbanks",
@@ -58,8 +58,8 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
     visibleTabs.length === 4
       ? "grid-cols-4"
       : visibleTabs.length === 3
-      ? "grid-cols-3"
-      : "grid-cols-2";
+        ? "grid-cols-3"
+        : "grid-cols-2";
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
@@ -76,7 +76,7 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
             }}
             className={cn(
               "relative flex flex-col items-center gap-1 py-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider transition-colors",
-              t.active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              t.active ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.active && (

@@ -37,7 +37,9 @@ export function ForestFocusGoalCard({
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
       onClick={clickable ? onOpenSanctuary : undefined}
-      onKeyDown={clickable ? (e) => (e.key === "Enter" || e.key === " ") && onOpenSanctuary?.() : undefined}
+      onKeyDown={
+        clickable ? (e) => (e.key === "Enter" || e.key === " ") && onOpenSanctuary?.() : undefined
+      }
       className={`group relative overflow-hidden rounded-3xl border border-[#2aa3a4]/30 bg-gradient-to-br from-[#0b3a3c] via-[#072a2b] to-[#0e4c4e] p-4 text-[#f3fbfb] shadow-xl transition-all duration-500 sm:p-5 ${clickable ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-[#2aa3a4]/20" : ""} ${className}`}
     >
       {/* Ambient light drifting behind the glass */}
@@ -53,7 +55,10 @@ export function ForestFocusGoalCard({
 
       <div className="relative z-10 flex items-center gap-4">
         <div className="dark relative shrink-0 text-[#f3fbfb] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105 [filter:drop-shadow(0_0_6px_rgba(127,227,223,0.35))]">
-          <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-1 top-3 rounded-full bg-[#7fe3df]/10 blur-md" />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-2 bottom-1 top-3 rounded-full bg-[#7fe3df]/10 blur-md"
+          />
           <ApothecaryFlask
             fillPercent={Math.max(8, percent)}
             durationMinutes={goalHrs * 60}
@@ -70,14 +75,20 @@ export function ForestFocusGoalCard({
               <FlaskConical className="h-3.5 w-3.5" /> Apothecary
             </span>
             {drops != null ? (
-              <span className="rounded-full bg-[#5fcfcb]/15 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#5fcfcb]">💧 {drops.toLocaleString("en-IN")}</span>
+              <span className="rounded-full bg-[#5fcfcb]/15 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#5fcfcb]">
+                💧 {drops.toLocaleString("en-IN")}
+              </span>
             ) : (
-              <span className="rounded-full bg-[#5fcfcb]/15 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#5fcfcb]">{percent}%</span>
+              <span className="rounded-full bg-[#5fcfcb]/15 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#5fcfcb]">
+                {percent}%
+              </span>
             )}
           </div>
           <div className="flex items-baseline gap-1.5 font-mono font-bold tabular-nums tracking-tight">
             <span className="text-3xl text-[#f3fbfb] sm:text-4xl">{focusHrs}</span>
-            <span className="text-lg font-semibold text-[#5fcfcb] sm:text-xl">/ {goalHrs}h today</span>
+            <span className="text-lg font-semibold text-[#5fcfcb] sm:text-xl">
+              / {goalHrs}h today
+            </span>
           </div>
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/40">
             <div
@@ -91,7 +102,8 @@ export function ForestFocusGoalCard({
             <p className="truncate text-xs text-[#f3fbfb]/70">
               {isCompleted ? (
                 <span className="inline-flex items-center gap-1 text-emerald-300">
-                  <CheckCircle className="h-3.5 w-3.5" /> Goal reached — every extra minute adds Drops
+                  <CheckCircle className="h-3.5 w-3.5" /> Goal reached — every extra 15 minutes adds
+                  a Drop
                 </span>
               ) : (
                 `${remaining}h to go`

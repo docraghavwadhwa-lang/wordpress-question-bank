@@ -451,3 +451,31 @@ body:has([data-onboarding]) { padding-bottom: 0; }
 .stagger-in > * { animation: reveal-up .5s cubic-bezier(.2,.8,.2,1) both; }
 .stagger-in > *:nth-child(2) { animation-delay: .07s; } .stagger-in > *:nth-child(3) { animation-delay: .14s; } .stagger-in > *:nth-child(4) { animation-delay: .21s; }
 @media (prefers-reduced-motion: reduce) { .reveal-up, .bar-grow, .stagger-in > * { animation: none; } }
+
+/* Quizzes: colourful option letters, soft moving colour, feedback glow and a burst on a right answer */
+.qb-letter { border-width: 1px; transition: transform .25s cubic-bezier(.3,1.5,.5,1), background-color .2s, color .2s; }
+.group:hover .qb-letter { transform: scale(1.08) rotate(-4deg); }
+.qb-tone-a { background: color-mix(in srgb, #14b8a6 16%, transparent); border-color: color-mix(in srgb, #14b8a6 45%, transparent); color: #0f766e; }
+.qb-tone-b { background: color-mix(in srgb, #6366f1 14%, transparent); border-color: color-mix(in srgb, #6366f1 40%, transparent); color: #4338ca; }
+.qb-tone-c { background: color-mix(in srgb, #f59e0b 16%, transparent); border-color: color-mix(in srgb, #f59e0b 45%, transparent); color: #b45309; }
+.qb-tone-d { background: color-mix(in srgb, #ec4899 14%, transparent); border-color: color-mix(in srgb, #ec4899 40%, transparent); color: #be185d; }
+.qb-tone-e { background: color-mix(in srgb, #0ea5e9 14%, transparent); border-color: color-mix(in srgb, #0ea5e9 40%, transparent); color: #0369a1; }
+.dark .qb-tone-a { color: #5eead4; } .dark .qb-tone-b { color: #a5b4fc; } .dark .qb-tone-c { color: #fcd34d; } .dark .qb-tone-d { color: #f9a8d4; } .dark .qb-tone-e { color: #7dd3fc; }
+.quiz-card-color { isolation: isolate; background-image: linear-gradient(160deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 40%, color-mix(in srgb, #f59e0b 4%, transparent)); }
+.quiz-orbs { pointer-events: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.quiz-orbs::before, .quiz-orbs::after { content: ""; position: absolute; width: 16rem; height: 16rem; border-radius: 9999px; filter: blur(60px); opacity: .18; animation: quiz-orb 14s ease-in-out infinite alternate; }
+.quiz-orbs::before { background: #5fcfcb; top: -6rem; right: -5rem; }
+.quiz-orbs::after { background: #fbbf24; bottom: -7rem; left: -6rem; opacity: .12; animation-delay: -7s; }
+@keyframes quiz-orb { from { transform: translate(0, 0) scale(1); } to { transform: translate(-2.5rem, 2rem) scale(1.15); } }
+.quiz-card-right { border-color: color-mix(in srgb, var(--success, #16a34a) 55%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--success, #16a34a) 25%, transparent), 0 18px 50px -24px color-mix(in srgb, var(--success, #16a34a) 70%, transparent); transition: box-shadow .5s, border-color .5s; }
+.quiz-card-wrong { border-color: color-mix(in srgb, var(--destructive) 45%, var(--border)); box-shadow: 0 18px 50px -26px color-mix(in srgb, var(--destructive) 60%, transparent); transition: box-shadow .5s, border-color .5s; }
+.quiz-burst { position: absolute; left: 50%; top: 45%; }
+.quiz-burst i { position: absolute; width: 7px; height: 7px; border-radius: 2px; background: var(--c); animation: quiz-burst .9s cubic-bezier(.2,.8,.2,1) forwards; transform: rotate(var(--a)) translateY(0); }
+@keyframes quiz-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(.4); } }
+.qb-pal-btn { animation: quiz-up .35s cubic-bezier(.2,.8,.2,1) both; }
+.qb-pal-current { animation: qb-pal-pop .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes qb-pal-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .quiz-orbs::before, .quiz-orbs::after, .quiz-burst i, .qb-pal-btn, .qb-pal-current { animation: none; } .quiz-burst { display: none; } }
+.gauge-sweep { animation: gauge-sweep 1.4s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes gauge-sweep { from { stroke-dasharray: 0 var(--c); } }
+@media (prefers-reduced-motion: reduce) { .gauge-sweep { animation: none; } }

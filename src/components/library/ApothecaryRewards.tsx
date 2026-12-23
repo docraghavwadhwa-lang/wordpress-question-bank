@@ -18,11 +18,26 @@ import {
 } from "@/lib/drops";
 
 /** Drops balance, level, badges and the premium vial shop. */
-export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | undefined; equipped: string | null }) {
+export function ApothecaryRewards({
+  drops,
+  equipped,
+}: {
+  drops: DropsSummary | undefined;
+  equipped: string | null;
+}) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [sound, setSound] = useState(soundsOn());
-  const d = drops ?? { earned: 0, spent: 0, balance: 0, focusDrops: 0, vialDrops: 0, answerDrops: 0, owned: [], isPro: false };
+  const d = drops ?? {
+    earned: 0,
+    spent: 0,
+    balance: 0,
+    focusDrops: 0,
+    vialDrops: 0,
+    answerDrops: 0,
+    owned: [],
+    isPro: false,
+  };
   const lv = levelFor(d.earned);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["drops"] });
@@ -80,19 +95,24 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
               />
             </svg>
             <div className="text-center level-burst">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#5fcfcb]">Level</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#5fcfcb]">
+                Level
+              </p>
               <p className="font-display text-4xl leading-none text-[#f3fbfb]">{lv.level}</p>
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5fcfcb]">{levelTitle(lv.level)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#5fcfcb]">
+              {levelTitle(lv.level)}
+            </p>
             <p className="mt-1 flex items-baseline gap-1.5 font-display text-4xl text-[#f3fbfb]">
               <Droplet className="h-7 w-7 self-center fill-[#5fcfcb] text-[#5fcfcb] drop-fall" />
               {d.balance.toLocaleString("en-IN")}
               <span className="text-sm font-sans text-[#f3fbfb]/60">Drops</span>
             </p>
             <p className="mt-1 text-xs text-[#f3fbfb]/70">
-              {lv.toNext.toLocaleString("en-IN")} more to reach level {lv.level + 1} · {d.earned.toLocaleString("en-IN")} earned in total
+              {lv.toNext.toLocaleString("en-IN")} more to reach level {lv.level + 1} ·{" "}
+              {d.earned.toLocaleString("en-IN")} earned in total
             </p>
           </div>
           <button
@@ -110,12 +130,14 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px]">
           {[
-            ["Focus minutes", d.focusDrops, "1 per minute"],
+            ["Focus time", d.focusDrops, "1 per 15 minutes"],
             ["Sealed vials", d.vialDrops, "+10 each"],
             ["Correct answers", d.answerDrops, "1 per answer"],
           ].map(([label, n, how]) => (
             <div key={label as string} className="rounded-2xl bg-[#0e4547]/60 p-2.5">
-              <p className="font-display text-lg text-[#f3fbfb]">{Number(n).toLocaleString("en-IN")}</p>
+              <p className="font-display text-lg text-[#f3fbfb]">
+                {Number(n).toLocaleString("en-IN")}
+              </p>
               <p className="font-semibold text-[#f3fbfb]/80">{label}</p>
               <p className="text-[10px] text-[#f3fbfb]/50">{how}</p>
             </div>
@@ -123,7 +145,8 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
         </div>
         {d.isPro && (
           <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-200">
-            <Crown className="h-4 w-4 text-amber-300" /> Pro plan: every vial you seal gets a golden cork.
+            <Crown className="h-4 w-4 text-amber-300" /> Pro plan: every vial you seal gets a golden
+            cork.
           </p>
         )}
       </section>
@@ -145,14 +168,35 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
                     : "border-[#0e4547] bg-[#072a2b]/60",
                 )}
               >
-                <div className={cn("text-3xl transition", got ? "motion-safe:animate-bounce [animation-iteration-count:2]" : "grayscale opacity-30")}>{b.emoji}</div>
-                <p className={cn("mt-1 text-xs font-semibold", got ? "text-[#f3fbfb]" : "text-[#f3fbfb]/50")}>{b.name}</p>
-                <p className="text-[10px] text-[#f3fbfb]/50">{got ? b.text : `${b.at.toLocaleString("en-IN")} Drops`}</p>
+                <div
+                  className={cn(
+                    "text-3xl transition",
+                    got
+                      ? "motion-safe:animate-bounce [animation-iteration-count:2]"
+                      : "grayscale opacity-30",
+                  )}
+                >
+                  {b.emoji}
+                </div>
+                <p
+                  className={cn(
+                    "mt-1 text-xs font-semibold",
+                    got ? "text-[#f3fbfb]" : "text-[#f3fbfb]/50",
+                  )}
+                >
+                  {b.name}
+                </p>
+                <p className="text-[10px] text-[#f3fbfb]/50">
+                  {got ? b.text : `${b.at.toLocaleString("en-IN")} Drops`}
+                </p>
                 {!got && (
                   <>
                     <Lock className="absolute right-2 top-2 h-3.5 w-3.5 text-[#f3fbfb]/40" />
                     <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#0e4547]">
-                      <div className="h-full rounded-full bg-[#5fcfcb]/70" style={{ width: `${Math.min(100, (100 * d.earned) / b.at)}%` }} />
+                      <div
+                        className="h-full rounded-full bg-[#5fcfcb]/70"
+                        style={{ width: `${Math.min(100, (100 * d.earned) / b.at)}%` }}
+                      />
                     </div>
                   </>
                 )}
@@ -167,7 +211,8 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
         <div>
           <h3 className="font-display text-lg text-[#f3fbfb]">Vial cabinet</h3>
           <p className="text-xs text-[#f3fbfb]/60">
-            The four classic vials are free and depend on session length. Premium looks cost Drops and recolour every vial you seal.
+            The four classic vials are free and depend on session length. Premium looks cost Drops
+            and recolour every vial you seal.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -178,7 +223,16 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
             active={!equipped}
             busy={busy === "classic"}
             onEquip={() => equip(null)}
-            preview={<ApothecaryFlask fillPercent={80} durationMinutes={45} status="completed" size={78} showLabels={false} goldCork={d.isPro} />}
+            preview={
+              <ApothecaryFlask
+                fillPercent={80}
+                durationMinutes={45}
+                status="completed"
+                size={78}
+                showLabels={false}
+                goldCork={d.isPro}
+              />
+            }
           />
           {VIAL_SKINS.map((s) => {
             const owned = d.owned.includes(s.id);
@@ -194,7 +248,16 @@ export function ApothecaryRewards({ drops, equipped }: { drops: DropsSummary | u
                 busy={busy === s.id}
                 onBuy={() => buy(s.id)}
                 onEquip={() => equip(s.id)}
-                preview={<ApothecaryFlask fillPercent={80} durationMinutes={90} status="running" size={78} showLabels={false} skin={s.id} />}
+                preview={
+                  <ApothecaryFlask
+                    fillPercent={80}
+                    durationMinutes={90}
+                    status="running"
+                    size={78}
+                    showLabels={false}
+                    skin={s.id}
+                  />
+                }
               />
             );
           })}
@@ -220,10 +283,14 @@ function ShopCard(p: {
     <div
       className={cn(
         "group flex flex-col items-center rounded-2xl border p-3 text-center transition-all duration-300 hover:-translate-y-1",
-        p.active ? "border-[#5fcfcb] bg-[#0e4c4e]/60 shadow-lg shadow-[#5fcfcb]/20" : "border-[#0e4547] bg-[#072a2b]/70",
+        p.active
+          ? "border-[#5fcfcb] bg-[#0e4c4e]/60 shadow-lg shadow-[#5fcfcb]/20"
+          : "border-[#0e4547] bg-[#072a2b]/70",
       )}
     >
-      <div className="transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3">{p.preview}</div>
+      <div className="transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3">
+        {p.preview}
+      </div>
       <p className="mt-1 text-sm font-semibold text-[#f3fbfb]">{p.name}</p>
       <p className="min-h-[2.2em] text-[10px] leading-tight text-[#f3fbfb]/55">{p.text}</p>
       {p.active ? (
@@ -231,7 +298,12 @@ function ShopCard(p: {
           <Check className="h-3 w-3" /> In use
         </span>
       ) : p.owned ? (
-        <button type="button" disabled={p.busy} onClick={p.onEquip} className="mt-2 rounded-full bg-[#0e4547] px-3 py-1 text-[11px] font-semibold text-[#f3fbfb] hover:bg-[#127a7c]">
+        <button
+          type="button"
+          disabled={p.busy}
+          onClick={p.onEquip}
+          className="mt-2 rounded-full bg-[#0e4547] px-3 py-1 text-[11px] font-semibold text-[#f3fbfb] hover:bg-[#127a7c]"
+        >
           Use this vial
         </button>
       ) : (
@@ -241,7 +313,9 @@ function ShopCard(p: {
           onClick={p.onBuy}
           className={cn(
             "mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition",
-            p.afford ? "bg-amber-400 text-[#3b2503] hover:bg-amber-300" : "bg-[#0e4547]/60 text-[#f3fbfb]/50",
+            p.afford
+              ? "bg-amber-400 text-[#3b2503] hover:bg-amber-300"
+              : "bg-[#0e4547]/60 text-[#f3fbfb]/50",
           )}
         >
           {p.afford ? <Droplet className="h-3 w-3 fill-current" /> : <Lock className="h-3 w-3" />}

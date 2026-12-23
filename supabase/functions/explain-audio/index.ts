@@ -9,35 +9,53 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
 
 const MODELS = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
 const VOICES = new Set(["Kore", "Charon", "Aoede", "Puck", "Sulafat", "Iapetus"]);
 const MAX_CHARS = 1800;
 const BUCKET = "explain-audio";
-const VERSION = "v2";
+const VERSION = "v3";
 
 const STYLE =
   "You are an experienced Indian medical professor reading an MCQ explanation to a NEET PG student. " +
-  "Speak in a warm, crisp, neutral Indian English accent at a brisk, confident, lively pace, with only short pauses between sentences. " +
+  "Speak as a calm, clear female teacher in a warm, neutral Indian English accent at a natural, normal speaking pace — never rushed — with natural pauses between sentences. " +
   "Pronounce every medical term, drug name, eponym, organism and anatomical word correctly as doctors do. " +
   "Read abbreviations the way clinicians say them (for example 'mg' as milligrams, 'IV' as I-V, 'ECG' as E-C-G). " +
   "Read only the text below, without adding anything:\n\n";
 
 /** Must match audioKey() in src/lib/explain-audio.ts. */
 async function audioKey(voice: string, text: string) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${VERSION}:${voice}:${text}`));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${VERSION}:${voice}:${text}`),
+  );
+  return [...new Uint8Array(buf)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 40);
 }
 
 function wav(pcm: Uint8Array, sampleRate: number) {
   const out = new Uint8Array(44 + pcm.length);
   const v = new DataView(out.buffer);
   const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); w(8, "WAVE"); w(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
-  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length, true);
+  w(0, "RIFF");
+  v.setUint32(4, 36 + pcm.length, true);
+  w(8, "WAVE");
+  w(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  w(36, "data");
+  v.setUint32(40, pcm.length, true);
   out.set(pcm, 44);
   return out;
 }
@@ -49,16 +67,26 @@ serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const auth = req.headers.get("Authorization");
     if (!auth) return json({ error: "Please sign in to listen." }, 401);
-    const client = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+    const client = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: auth } },
+    });
 
     const body = await req.json().catch(() => ({}));
-    const text = String(body?.text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_CHARS);
+    const text = String(body?.text ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, MAX_CHARS);
     if (!text) return json({ error: "Nothing to read." }, 400);
     const voice = VOICES.has(body?.voice) ? body.voice : "Kore";
     const key = await audioKey(voice, text);
     const publicUrl = `${url}/storage/v1/object/public/${BUCKET}/${key}.wav`;
 
-    const [{ data: { user } }, existing] = await Promise.all([
+    const [
+      {
+        data: { user },
+      },
+      existing,
+    ] = await Promise.all([
       client.auth.getUser(),
       fetch(publicUrl, { method: "HEAD" }).catch(() => null),
     ]);
@@ -90,7 +118,9 @@ serve(async (req) => {
         continue;
       }
       const data = await res.json();
-      const part = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: unknown }) => p.inlineData);
+      const part = data?.candidates?.[0]?.content?.parts?.find(
+        (p: { inlineData?: unknown }) => p.inlineData,
+      );
       const audio = part?.inlineData?.data as string | undefined;
       if (audio) {
         const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType ?? "")?.[1] ?? 24000);
@@ -99,9 +129,14 @@ serve(async (req) => {
         if (service) {
           const admin = createClient(url, service);
           const pcm = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
-          const save = admin.storage.from(BUCKET).upload(`${key}.wav`, wav(pcm, rate), {
-            contentType: "audio/wav", cacheControl: "31536000", upsert: true,
-          }).then(({ error }) => error && console.error("cache upload", error.message));
+          const save = admin.storage
+            .from(BUCKET)
+            .upload(`${key}.wav`, wav(pcm, rate), {
+              contentType: "audio/wav",
+              cacheControl: "31536000",
+              upsert: true,
+            })
+            .then(({ error }) => error && console.error("cache upload", error.message));
           // deno-lint-ignore no-explicit-any
           (globalThis as any).EdgeRuntime?.waitUntil?.(save);
         }

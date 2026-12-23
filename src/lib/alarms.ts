@@ -1,3 +1,4 @@
+import { RATE, renderSound, soundLength, wavBlob, isSound, type AlarmSound } from "./alarm-sounds";
 // In-app alarms: alarm-clock alarms (saved on this device) and to-do reminders.
 // They ring while Elixir is open; when the browser allows notifications, a notification is shown too.
 
@@ -8,15 +9,39 @@ export type Alarm = {
   days: number[]; // 0 = Sunday … 6 = Saturday; empty = once
   enabled: boolean;
   sound: AlarmSound;
+  /** Volume rises gradually over the first 30 seconds, then stays at full. */
+  gentle?: boolean;
+  mission?: WakeMission;
   /** For one-off alarms: the day it was last rung (so it does not ring again). */
   lastRang?: string | undefined;
 };
-export type AlarmSound = "chime" | "beacon" | "pulse" | "gentle";
-export const ALARM_SOUNDS: { value: AlarmSound; label: string }[] = [
-  { value: "chime", label: "Glass chime" },
-  { value: "beacon", label: "Beacon" },
-  { value: "pulse", label: "Pulse" },
-  { value: "gentle", label: "Gentle rise" },
+export type { AlarmSound } from "./alarm-sounds";
+export { ALARM_SOUNDS, SOUND_CATEGORIES, soundLabel, soundCategory } from "./alarm-sounds";
+
+/** A task to finish before an alarm can be turned off. */
+export type WakeMission = {
+  kind: "none" | "questions" | "math" | "tiles";
+  /** How many questions / sums / rounds. */
+  count: number;
+  /** Difficulty 1 (easy) … 5 (hard), for math and colour tiles. */
+  level: number;
+};
+export const NO_MISSION: WakeMission = { kind: "none", count: 3, level: 2 };
+export const MISSION_KINDS: {
+  kind: WakeMission["kind"];
+  label: string;
+  emoji: string;
+  text: string;
+}[] = [
+  { kind: "none", label: "No mission", emoji: "⏰", text: "Stop with one tap" },
+  {
+    kind: "questions",
+    label: "Solve questions",
+    emoji: "🩺",
+    text: "Random MCQs from Elixir tests",
+  },
+  { kind: "math", label: "Math", emoji: "➗", text: "Quick arithmetic sums" },
+  { kind: "tiles", label: "Find colour tiles", emoji: "🟨", text: "Remember the lit tiles" },
 ];
 
 const KEY = "elixir-alarms-v1";
@@ -25,7 +50,13 @@ export const loadAlarms = (): Alarm[] => {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Alarm[];
     // Older versions saved each snooze as an extra one-off alarm; drop the ones that already rang.
-    return list.filter((a) => !(/\(snoozed\)/i.test(a.label) && !a.enabled)).map((a) => ({ ...a, label: cleanLabel(a.label) }));
+    return list
+      .filter((a) => !(/\(snoozed\)/i.test(a.label) && !a.enabled))
+      .map((a) => ({
+        ...a,
+        label: cleanLabel(a.label),
+        sound: isSound(a.sound) ? a.sound : "chime",
+      }));
   } catch {
     return [];
   }
@@ -56,7 +87,11 @@ export function nextRing(a: Alarm, from = new Date()): Date | null {
 export function dueAlarms(list: Alarm[], now = new Date()): Alarm[] {
   const hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   return list.filter(
-    (a) => a.enabled && a.time === hm && (a.days.length ? a.days.includes(now.getDay()) : true) && a.lastRang !== `${dayKey(now)} ${hm}`,
+    (a) =>
+      a.enabled &&
+      a.time === hm &&
+      (a.days.length ? a.days.includes(now.getDay()) : true) &&
+      a.lastRang !== `${dayKey(now)} ${hm}`,
   );
 }
 export const markRang = (a: Alarm, now = new Date()): Alarm => ({
@@ -79,41 +114,13 @@ export function untilText(d: Date, from = new Date()) {
  * so the element is "unlocked" on the first tap anywhere in the app; after that alarms can
  * ring on their own while Elixir is open.
  */
-const RATE = 22050;
-type Note = { f: number; at: number; dur: number; wave: "sine" | "square" | "triangle"; vol: number };
-const PATTERNS: Record<AlarmSound, { notes: Note[]; length: number }> = {
-  chime: { length: 1.5, notes: [1319, 1568, 2093].map((f, i) => ({ f, at: i * 0.16, dur: 0.8, wave: "sine" as const, vol: 0.55 })) },
-  beacon: { length: 1.2, notes: [0, 0.22, 0.6, 0.82].map((at) => ({ f: 880, at, dur: 0.16, wave: "square" as const, vol: 0.22 })) },
-  pulse: { length: 1.1, notes: [0, 0.14, 0.28, 0.42].map((at) => ({ f: 660, at, dur: 0.09, wave: "triangle" as const, vol: 0.6 })) },
-  gentle: { length: 1.8, notes: [523, 659, 784].map((f, i) => ({ f, at: i * 0.3, dur: 1.0, wave: "sine" as const, vol: 0.45 })) },
-};
 const urls = new Map<AlarmSound, string>();
 function clipUrl(sound: AlarmSound) {
   const hit = urls.get(sound);
   if (hit) return hit;
-  const { notes, length } = PATTERNS[sound];
-  const n = Math.floor(RATE * length);
-  const pcm = new Float32Array(n);
-  for (const no of notes) {
-    const s0 = Math.floor(no.at * RATE);
-    const len = Math.floor(no.dur * RATE);
-    for (let i = 0; i < len && s0 + i < n; i++) {
-      const t = i / RATE;
-      const ph = 2 * Math.PI * no.f * t;
-      const w = no.wave === "sine" ? Math.sin(ph) : no.wave === "square" ? Math.sign(Math.sin(ph)) : (2 / Math.PI) * Math.asin(Math.sin(ph));
-      const env = Math.min(1, t / 0.015) * Math.exp((-4 * t) / no.dur);
-      pcm[s0 + i]! += w * env * no.vol;
-    }
-  }
-  const buf = new ArrayBuffer(44 + n * 2);
-  const v = new DataView(buf);
-  const str = (o: number, x: string) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  str(36, "data"); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i]!)) * 0x7fff, true);
-  const url = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  const url = URL.createObjectURL(
+    sound === "mute" ? wavBlob(new Float32Array(RATE)) : wavBlob(renderSound(sound)),
+  );
   urls.set(sound, url);
   return url;
 }
@@ -125,11 +132,21 @@ function silentUrl() {
   const n = Math.floor(RATE / 10);
   const buf = new ArrayBuffer(44 + n * 2);
   const v = new DataView(buf);
-  const str = (o: number, x: string) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  str(36, "data"); v.setUint32(40, n * 2, true);
+  const str = (o: number, x: string) =>
+    [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + n * 2, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, RATE, true);
+  v.setUint32(28, RATE * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, "data");
+  v.setUint32(40, n * 2, true);
   silent = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
   return silent;
 }
@@ -147,43 +164,77 @@ function player() {
 export function unlockAlarmAudio() {
   if (typeof window === "undefined" || unlocked) return;
   try {
-    (navigator as Navigator & { audioSession?: { type: string } }).audioSession && ((navigator as Navigator & { audioSession: { type: string } }).audioSession.type = "playback");
-  } catch { /* older browsers */ }
+    (navigator as Navigator & { audioSession?: { type: string } }).audioSession &&
+      ((navigator as Navigator & { audioSession: { type: string } }).audioSession.type =
+        "playback");
+  } catch {
+    /* older browsers */
+  }
   const a = player();
   if (!a.src || a.paused) {
     a.src = silentUrl();
     a.muted = false;
-    void a.play().then(() => { unlocked = true; }).catch(() => undefined);
+    void a
+      .play()
+      .then(() => {
+        unlocked = true;
+      })
+      .catch(() => undefined);
   }
 }
 if (typeof window !== "undefined") {
   const once = () => {
     unlockAlarmAudio();
-    if (unlocked) ["pointerdown", "touchend", "keydown"].forEach((e) => window.removeEventListener(e, once, true));
+    if (unlocked)
+      ["pointerdown", "touchend", "keydown"].forEach((e) =>
+        window.removeEventListener(e, once, true),
+      );
   };
   ["pointerdown", "touchend", "keydown"].forEach((e) => window.addEventListener(e, once, true));
 }
 
 let ramp: number | null = null;
 let previewTimer: number | null = null;
-export function startRinging(sound: AlarmSound = "chime", { loop = true }: { loop?: boolean } = {}) {
+let buzz: number | null = null;
+/** Ring a sound. `gentle` starts quietly and rises to full volume over 30 seconds, then holds. */
+export function startRinging(
+  sound: AlarmSound = "chime",
+  { loop = true, gentle = false }: { loop?: boolean; gentle?: boolean } = {},
+) {
   stopRinging();
   const a = player();
   a.loop = loop;
   a.src = clipUrl(sound);
-  a.volume = loop ? 0.5 : 1;
+  const t0 = Date.now();
+  a.volume = loop && gentle ? 0.08 : 1;
   a.currentTime = 0;
-  void a.play().then(() => { unlocked = true; }).catch(() => undefined);
+  void a
+    .play()
+    .then(() => {
+      unlocked = true;
+    })
+    .catch(() => undefined);
   if (loop) {
-    // Get louder over the first ~15 seconds.
-    ramp = window.setInterval(() => { a.volume = Math.min(1, a.volume + 0.05); }, 1500);
-    navigator.vibrate?.([400, 200, 400, 200, 400]);
+    if (gentle)
+      ramp = window.setInterval(() => {
+        a.volume = Math.min(1, 0.08 + 0.92 * ((Date.now() - t0) / 30_000));
+      }, 250);
+    const vib = () =>
+      navigator.vibrate?.(sound === "mute" ? [600, 300, 600, 300, 600] : [400, 200, 400, 200, 400]);
+    vib();
+    buzz = window.setInterval(vib, 3000);
   }
 }
 export function stopRinging() {
   if (ramp) window.clearInterval(ramp);
+  if (buzz) window.clearInterval(buzz);
   if (previewTimer) window.clearTimeout(previewTimer);
-  ramp = previewTimer = null;
+  ramp = previewTimer = buzz = null;
+  try {
+    navigator.vibrate?.(0);
+  } catch {
+    /* unsupported */
+  }
   if (el) {
     el.pause();
     el.loop = false;
@@ -192,15 +243,32 @@ export function stopRinging() {
 /** Plays one round of a sound so it can be heard before saving the alarm. */
 export function previewSound(s: AlarmSound, onEnd?: () => void) {
   startRinging(s, { loop: false });
-  previewTimer = window.setTimeout(() => { stopRinging(); onEnd?.(); }, PATTERNS[s].length * 1000 + 100);
+  if (s === "mute") navigator.vibrate?.(400);
+  previewTimer = window.setTimeout(
+    () => {
+      stopRinging();
+      onEnd?.();
+    },
+    Math.min(6, soundLength(s)) * 1000 + 100,
+  );
 }
 
 /** Snoozes are kept apart from the alarm list, so a snooze never adds a duplicate alarm. */
-export type Snooze = { id: string; alarmId: string | null; title: string; sound: AlarmSound; at: number };
+export type Snooze = {
+  id: string;
+  alarmId: string | null;
+  title: string;
+  sound: AlarmSound;
+  at: number;
+};
 const SNOOZE_KEY = "elixir-alarm-snoozes-v1";
 export const loadSnoozes = (): Snooze[] => {
   if (typeof localStorage === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? "[]") as Snooze[]; } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? "[]") as Snooze[];
+  } catch {
+    return [];
+  }
 };
 export const saveSnoozes = (l: Snooze[]) => {
   localStorage.setItem(SNOOZE_KEY, JSON.stringify(l));
@@ -217,7 +285,12 @@ export async function askNotificationPermission() {
 }
 export function notify(title: string, body: string) {
   try {
-    if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) new Notification(title, { body, icon: "/apple-touch-icon.png" });
+    if (
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted" &&
+      document.hidden
+    )
+      new Notification(title, { body, icon: "/apple-touch-icon.png" });
   } catch {
     /* ignore */
   }

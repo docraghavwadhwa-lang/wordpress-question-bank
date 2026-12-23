@@ -28,9 +28,15 @@ export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
       { title: "Your profile | Elixir" },
-      { name: "description", content: "Manage your photo, personal details and Elixir subscription." },
+      {
+        name: "description",
+        content: "Manage your photo, personal details and Elixir subscription.",
+      },
       { property: "og:title", content: "Your profile | Elixir by Nirmaya Care" },
-      { property: "og:description", content: "Manage your photo, personal details and Elixir subscription." },
+      {
+        property: "og:description",
+        content: "Manage your photo, personal details and Elixir subscription.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -41,7 +47,11 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function ProfilePage() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => user ? fetchProfile(user.id) : Promise.resolve(null), enabled: !!user });
+  const profile = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
+    enabled: !!user,
+  });
   const [form, setForm] = useState<Partial<Profile>>({});
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
@@ -68,7 +78,7 @@ function ProfilePage() {
 
   async function handleDeleteAccount() {
     if (deleteConfirmationText.trim() !== "DELETE") {
-      toast.error('Please type DELETE to confirm account deletion.');
+      toast.error("Please type DELETE to confirm account deletion.");
       return;
     }
     setDeletingAccount(true);
@@ -82,7 +92,9 @@ function ProfilePage() {
       try {
         localStorage.clear();
         sessionStorage.clear();
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       await supabase.auth.signOut({ scope: "local" });
       void navigate({ to: "/", replace: true });
@@ -104,13 +116,14 @@ function ProfilePage() {
       setGoalHoursInput(
         profile.data.daily_focus_goal_minutes
           ? (profile.data.daily_focus_goal_minutes / 60).toString()
-          : "4"
+          : "4",
       );
       setGoalError(null);
     }
   }, [profile.data]);
 
-  const googlePhoto = (user?.user_metadata?.["avatar_url"] || user?.user_metadata?.["picture"]) as string | undefined;
+  const googlePhoto = (user?.user_metadata?.["avatar_url"] || user?.user_metadata?.["picture"]) as
+    string | undefined;
   const set = (k: keyof Profile, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
 
   const [photoSaving, setPhotoSaving] = useState(false);
@@ -122,7 +135,9 @@ function ProfilePage() {
     setPhotoSaving(true);
     try {
       await updateProfile(user.id, { avatar_url: next });
-      qc.setQueryData<Profile | null>(["profile", user.id], (old) => (old ? { ...old, avatar_url: next } : old));
+      qc.setQueryData<Profile | null>(["profile", user.id], (old) =>
+        old ? { ...old, avatar_url: next } : old,
+      );
       await qc.invalidateQueries({ queryKey: ["home_profile", user.id] });
       toast.success(next ? "Profile photo updated" : "Profile photo removed");
     } catch (err) {
@@ -138,7 +153,10 @@ function ProfilePage() {
     const f = input.files?.[0];
     input.value = ""; // picking the same file again still fires a change
     if (!f) return;
-    if (f.type && !f.type.startsWith("image/")) { toast.error("Please choose an image file."); return; }
+    if (f.type && !f.type.startsWith("image/")) {
+      toast.error("Please choose an image file.");
+      return;
+    }
     try {
       await savePhoto(await photoToDataUrl(f));
     } catch (err) {
@@ -160,7 +178,13 @@ function ProfilePage() {
       const patch: Partial<Profile> = {
         full_name: form.full_name?.trim().slice(0, 100) || null,
         phone: form.phone?.trim().slice(0, 20) || null,
-        handle: form.handle ? form.handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30) : null,
+        handle: form.handle
+          ? form.handle
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9_]/g, "")
+              .slice(0, 30)
+          : null,
         dream_specialisation: form.dream_specialisation?.trim().slice(0, 80) || null,
         todays_mood: form.todays_mood?.trim().slice(0, 50) || null,
         daily_focus_goal_minutes: check.minutes ?? 240,
@@ -182,24 +206,54 @@ function ProfilePage() {
       <AppHeader />
       <main className="mx-auto max-w-3xl px-4 py-10">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">Account</p>
-        <h1 className="text-5xl text-primary">Your <em>profile</em></h1>
+        <h1 className="text-5xl text-primary">
+          Your <em>profile</em>
+        </h1>
         <SubscriptionStatus />
 
         <section className="mt-8 rounded-2xl border bg-card p-6">
           <div className="flex flex-wrap items-center gap-5">
             <div className="relative">
               <UserAvatar src={form.avatar_url} name={form.full_name || user?.email} size={88} />
-              <button type="button" onClick={() => file.current?.click()} aria-label="Change photo" className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-foreground shadow">
+              <button
+                type="button"
+                onClick={() => file.current?.click()}
+                aria-label="Change photo"
+                className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-foreground shadow"
+              >
                 <Camera className="h-4 w-4" />
               </button>
               <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" disabled={photoSaving} onClick={() => file.current?.click()}>{photoSaving ? "Saving photo…" : "Upload photo"}</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={photoSaving}
+                onClick={() => file.current?.click()}
+              >
+                {photoSaving ? "Saving photo…" : "Upload photo"}
+              </Button>
               {googlePhoto && form.avatar_url !== googlePhoto && (
-                <Button variant="outline" size="sm" disabled={photoSaving} onClick={() => void savePhoto(googlePhoto)}>Use Google photo</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={photoSaving}
+                  onClick={() => void savePhoto(googlePhoto)}
+                >
+                  Use Google photo
+                </Button>
               )}
-              {form.avatar_url && <Button variant="ghost" size="sm" disabled={photoSaving} onClick={() => void savePhoto(null)}>Remove</Button>}
+              {form.avatar_url && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={photoSaving}
+                  onClick={() => void savePhoto(null)}
+                >
+                  Remove
+                </Button>
+              )}
             </div>
           </div>
 
@@ -210,9 +264,18 @@ function ProfilePage() {
               <Input value={user?.email ?? ""} disabled />
             </div>
             <Field label="Phone" value={form.phone} onChange={(v) => set("phone", v)} type="tel" />
-            <div className="space-y-1.5"><Label>Year of study</Label><Input value={form.study_year ?? ""} disabled /></div>
+            <div className="space-y-1.5">
+              <Label>Year of study</Label>
+              <Input value={form.study_year ?? ""} disabled />
+            </div>
             <div className="sm:col-span-2">
-              <div className="space-y-1.5"><Label>College</Label><Input value={form.college ?? ""} disabled /><p className="text-xs text-muted-foreground">Year of study and college are locked after setup and can't be changed.</p></div>
+              <div className="space-y-1.5">
+                <Label>College</Label>
+                <Input value={form.college ?? ""} disabled />
+                <p className="text-xs text-muted-foreground">
+                  Year of study and college are locked after setup and can't be changed.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -221,14 +284,18 @@ function ProfilePage() {
         <section className="mt-6 rounded-2xl border bg-card p-6">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="h-4 w-4 text-accent" />
-            <h2 className="text-xl font-display font-semibold text-foreground">Study profile & Privacy</h2>
+            <h2 className="text-xl font-display font-semibold text-foreground">
+              Study profile & Privacy
+            </h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Study Handle</Label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">@</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
+                  @
+                </span>
                 <Input
                   className="pl-7 font-mono text-xs"
                   placeholder="e.g. raghav_mbbs"
@@ -236,7 +303,9 @@ function ProfilePage() {
                   onChange={(e) => set("handle", e.target.value)}
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">Used for study buddy searches and group chambers.</p>
+              <p className="text-[11px] text-muted-foreground">
+                Used for study buddy searches and group chambers.
+              </p>
             </div>
 
             <Field
@@ -269,7 +338,9 @@ function ProfilePage() {
                 onBlur={() => {
                   const check = validateGoal(goalHoursInput);
                   if (!check.valid) {
-                    setGoalError(check.error || "Daily focus goal must be greater than 0 and up to 20 hours.");
+                    setGoalError(
+                      check.error || "Daily focus goal must be greater than 0 and up to 20 hours.",
+                    );
                   } else {
                     setGoalError(null);
                     set("daily_focus_goal_minutes", check.minutes);
@@ -282,7 +353,8 @@ function ProfilePage() {
                 <p className="text-xs font-medium text-destructive mt-1">{goalError}</p>
               ) : (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Type any manual value greater than 0 and up to 20 hours (decimals supported, e.g. 4.5).
+                  Type any manual value greater than 0 and up to 20 hours (decimals supported, e.g.
+                  4.5).
                 </p>
               )}
             </div>
@@ -317,7 +389,9 @@ function ProfilePage() {
         </section>
 
         <div className="mt-6 flex justify-end">
-          <Button size="lg" onClick={save} disabled={saving || !profile.data}>{saving ? "Saving…" : "Save changes"}</Button>
+          <Button size="lg" onClick={save} disabled={saving || !profile.data}>
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
         </div>
 
         {/* About Elixir: medical disclaimer and legal pages (Google Play) */}
@@ -334,14 +408,18 @@ function ProfilePage() {
             <h2 className="text-lg font-display font-semibold text-destructive">Danger Zone</h2>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">
-            Permanently delete your account, clinical progress, mistake vault, daily study streaks, focus sessions, and active subscriptions. This cannot be undone.
+            Permanently delete your account, clinical progress, mistake vault, daily study streaks,
+            focus sessions, and active subscriptions. This cannot be undone.
           </p>
 
           <div className="mt-4">
-            <AlertDialog open={deleteDialogOpen} onOpenChange={(open) => {
-              setDeleteDialogOpen(open);
-              if (!open) setDeleteConfirmationText("");
-            }}>
+            <AlertDialog
+              open={deleteDialogOpen}
+              onOpenChange={(open) => {
+                setDeleteDialogOpen(open);
+                if (!open) setDeleteConfirmationText("");
+              }}
+            >
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" size="sm" className="gap-1.5">
                   <Trash2 className="h-4 w-4" /> Delete Account
@@ -353,13 +431,16 @@ function ProfilePage() {
                     <AlertTriangle className="h-5 w-5" /> Permanently Delete Account?
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-xs text-muted-foreground pt-1 leading-relaxed">
-                    All your Q-Bank attempts, mistake reviews, study streak history, saved bookmarks, Apothecary vials, and active subscription access will be completely wiped from Elixir servers.
+                    All your quiz attempts, mistake reviews, study streak history, saved bookmarks,
+                    Apothecary vials, and active subscription access will be completely wiped from
+                    Elixir servers.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
 
                 <div className="my-4 space-y-2">
                   <Label className="text-xs font-semibold text-foreground">
-                    Type <span className="font-mono font-bold text-destructive">DELETE</span> to confirm:
+                    Type <span className="font-mono font-bold text-destructive">DELETE</span> to
+                    confirm:
                   </Label>
                   <Input
                     value={deleteConfirmationText}
@@ -387,17 +468,33 @@ function ProfilePage() {
             </AlertDialog>
           </div>
         </section>
-
       </main>
     </div>
   );
 }
 
-function Field({ label, value, onChange, type = "text", placeholder }: { label: string; value?: string | null | undefined; onChange: (v: string) => void; type?: string; placeholder?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+}: {
+  label: string;
+  value?: string | null | undefined;
+  onChange: (v: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
-      <Input type={type} value={value ?? ""} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        type={type}
+        value={value ?? ""}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }

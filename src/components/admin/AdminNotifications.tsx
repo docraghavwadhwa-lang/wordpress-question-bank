@@ -52,7 +52,9 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
     setIntervalSaving(true);
     try {
       await setFriendRecommendationIntervalDays(intervalDays);
-      toast.success(`Friend recommendation notification interval set to every ${intervalDays} days`);
+      toast.success(
+        `Friend recommendation notification interval set to every ${intervalDays} days`,
+      );
     } catch {
       toast.error("Failed to update notification interval");
     } finally {
@@ -63,7 +65,11 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   // Direct student search
   const [studentSearch, setStudentSearch] = useState("");
   const deferredStudentSearch = useDeferredValue(studentSearch);
-  const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
 
   const studentsQuery = useQuery({
     queryKey: ["admin", "users", deferredStudentSearch, 0, false],
@@ -86,7 +92,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const handleApplyTrialEndingPreset = () => {
     setTitle("⏳ Your Elixir Trial is Ending Soon");
     setMessage(
-      "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Apothecary access uninterrupted 🚀"
+      "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your quizzes and Apothecary access uninterrupted 🚀",
     );
     setType("alert");
     setLink("/plans");
@@ -96,7 +102,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
   const handleApplyBatchmatesPreset = () => {
     setTitle("🎓 Your Batchmates Are Locked In!");
     setMessage(
-      "Students from your college are studying in Elixir Apothecary right now. Tap to add your Friends and crush your daily goals together 🔥"
+      "Students from your college are studying in Elixir Apothecary right now. Tap to add your Friends and crush your daily goals together 🔥",
     );
     setType("direct");
     setLink("/library?tab=buddies");
@@ -121,7 +127,7 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
       toast.success(
         mode === "broadcast"
           ? "Broadcast announcement dispatched to all students!"
-          : `Direct notification sent to ${selectedStudent?.name || "student"}!`
+          : `Direct notification sent to ${selectedStudent?.name || "student"}!`,
       );
       setTitle("");
       setMessage("");
@@ -140,7 +146,8 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
       <div>
         <h2 className="text-2xl text-primary font-display">Notifications & Broadcasts</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Send announcements to all students or target individual doctors directly with custom alerts, presets, and links.
+          Send announcements to all students or target individual doctors directly with custom
+          alerts, presets, and links.
         </p>
       </div>
 
@@ -154,7 +161,8 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
             </h4>
           </div>
           <p className="text-xs text-muted-foreground">
-            How often (in days) the app checks and notifies students about unadded batchmates from their medical college.
+            How often (in days) the app checks and notifies students about unadded batchmates from
+            their medical college.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -257,7 +265,9 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
               <div className="flex items-center justify-between rounded-md border bg-background p-2.5 text-xs">
                 <div>
                   <p className="font-semibold text-primary">{selectedStudent.name}</p>
-                  <p className="text-muted-foreground font-mono text-[11px]">{selectedStudent.email}</p>
+                  <p className="text-muted-foreground font-mono text-[11px]">
+                    {selectedStudent.email}
+                  </p>
                 </div>
                 <Button
                   size="sm"
@@ -281,37 +291,41 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                 </div>
 
                 {/* Quick picker for expiring trial users */}
-                {expiringUsersQuery.data && expiringUsersQuery.data.length > 0 && !studentSearch && (
-                  <div className="space-y-1 pt-1">
-                    <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                      Trials Expiring Soon (Within 3 Days)
-                    </p>
-                    <div className="max-h-32 overflow-y-auto rounded-md border bg-background divide-y">
-                      {expiringUsersQuery.data.map((u, idx) => (
-                        <button
-                          key={u.id}
-                          type="button"
-                          className="w-full text-left p-2 hover:bg-secondary flex items-center justify-between text-xs"
-                          onClick={() => {
-                            setSelectedStudent({
-                              id: u.id,
-                              name: u.name,
-                              email: u.email,
-                            });
-                          }}
-                        >
-                          <div>
-                            <p className="font-semibold text-foreground">{idx + 1}. {u.name}</p>
-                            <p className="text-muted-foreground text-[11px]">{u.email}</p>
-                          </div>
-                          <span className="text-[10px] text-amber-600 font-medium">
-                            Expires {new Date(u.ends_at).toLocaleDateString("en-IN")}
-                          </span>
-                        </button>
-                      ))}
+                {expiringUsersQuery.data &&
+                  expiringUsersQuery.data.length > 0 &&
+                  !studentSearch && (
+                    <div className="space-y-1 pt-1">
+                      <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                        Trials Expiring Soon (Within 3 Days)
+                      </p>
+                      <div className="max-h-32 overflow-y-auto rounded-md border bg-background divide-y">
+                        {expiringUsersQuery.data.map((u, idx) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            className="w-full text-left p-2 hover:bg-secondary flex items-center justify-between text-xs"
+                            onClick={() => {
+                              setSelectedStudent({
+                                id: u.id,
+                                name: u.name,
+                                email: u.email,
+                              });
+                            }}
+                          >
+                            <div>
+                              <p className="font-semibold text-foreground">
+                                {idx + 1}. {u.name}
+                              </p>
+                              <p className="text-muted-foreground text-[11px]">{u.email}</p>
+                            </div>
+                            <span className="text-[10px] text-amber-600 font-medium">
+                              Expires {new Date(u.ends_at).toLocaleDateString("en-IN")}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {studentsQuery.data && studentsQuery.data.length > 0 && (
                   <div className="max-h-40 overflow-y-auto rounded-md border bg-background divide-y">
@@ -329,10 +343,14 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                         }}
                       >
                         <div>
-                          <p className="font-semibold text-foreground">{s.full_name || "Student"}</p>
+                          <p className="font-semibold text-foreground">
+                            {s.full_name || "Student"}
+                          </p>
                           <p className="text-muted-foreground text-[11px]">{s.email}</p>
                         </div>
-                        <span className="text-[10px] text-muted-foreground">{s.college || s.study_year || ""}</span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {s.college || s.study_year || ""}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -442,7 +460,9 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
 
                   return (
                     <tr key={n.id} className="hover:bg-muted/40">
-                      <td className="px-4 py-3 align-top tabular-nums text-muted-foreground">{idx + 1}</td>
+                      <td className="px-4 py-3 align-top tabular-nums text-muted-foreground">
+                        {idx + 1}
+                      </td>
                       <td className="px-4 py-3 max-w-sm">
                         <p className="font-semibold text-foreground">{n.title}</p>
                         <p className="text-muted-foreground line-clamp-2 mt-0.5">{n.message}</p>
@@ -473,14 +493,16 @@ export function AdminNotifications({ onDetail }: { onDetail?: (id: string) => vo
                             n.type === "alert"
                               ? "bg-destructive/15 text-destructive"
                               : n.type === "direct"
-                              ? "bg-primary/10 text-primary"
-                              : "bg-muted text-muted-foreground"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-muted text-muted-foreground"
                           }`}
                         >
                           {n.type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{dateStr}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                        {dateStr}
+                      </td>
                     </tr>
                   );
                 })}

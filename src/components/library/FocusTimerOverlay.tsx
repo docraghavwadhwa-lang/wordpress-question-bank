@@ -8,6 +8,10 @@ import { ApothecaryRack } from "./ApothecaryRack";
 import { ShareableStudyCard } from "./ShareableStudyCard";
 import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 import { ApothecaryRewards } from "./ApothecaryRewards";
+import { StudyTogetherView } from "./StudyTogetherView";
+import { StudyBuddiesTab } from "./StudyBuddiesTab";
+import { useQuery as useProfileQuery } from "@tanstack/react-query";
+import { Users } from "lucide-react";
 import { MAX_PAUSES } from "@/contexts/LibraryTimerContext";
 import { useDrops, sfx, levelTitle, type DropsEvent } from "@/lib/drops";
 import { cn } from "@/lib/utils";
@@ -15,12 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   ArrowLeft,
   Play,
@@ -65,14 +64,21 @@ export function FocusTimerOverlay() {
   } = useLibraryTimer();
 
   const [ringMinutes, setRingMinutes] = useState(
-    Math.max(15, Math.min(180, Math.round(timerState.targetSeconds / 60)))
+    Math.max(15, Math.min(180, Math.round(timerState.targetSeconds / 60))),
   );
-  const [selectedSubject, setSelectedSubjectState] = useState(timerState.subject || SUBJECT_ORDER[0]);
+  const [selectedSubject, setSelectedSubjectState] = useState(
+    timerState.subject || SUBJECT_ORDER[0],
+  );
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [sessionGoal, setSessionGoal] = useState("");
   const [sessionTitle, setSessionTitle] = useState("");
   const [shareCardOpen, setShareCardOpen] = useState(false);
-  const [view, setView] = useState<"focus" | "rack" | "rewards">("focus");
+  const [view, setView] = useState<"focus" | "rack" | "rewards" | "together" | "friends">("focus");
+  const profileQ = useProfileQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
+    enabled: !!user && view === "together",
+  });
   const [navOpen, setNavOpen] = useState(false);
   const [subjectOpen, setSubjectOpen] = useState(false);
   const [celebrate, setCelebrate] = useState<DropsEvent | null>(null);
@@ -126,7 +132,7 @@ export function FocusTimerOverlay() {
       setRingMinutes(clamped);
       setTargetMinutes(clamped);
     },
-    [timerState.isRunning, setTargetMinutes]
+    [timerState.isRunning, setTargetMinutes],
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -208,7 +214,6 @@ export function FocusTimerOverlay() {
     }
   };
 
-
   const todayFocusSeconds = dailyQuery.data ?? 0;
   const todayFocusHours = (todayFocusSeconds / 3600).toFixed(1);
 
@@ -278,7 +283,15 @@ export function FocusTimerOverlay() {
             <Menu className="h-4 w-4" />
           </button>
           <span className="hidden min-w-0 flex-1 truncate font-display text-lg text-[#5fcfcb] sm:block lg:pl-2">
-            {view === "focus" ? "Apothecary" : view === "rack" ? "Your rack" : "Drops & badges"}
+            {view === "focus"
+              ? "Apothecary"
+              : view === "rack"
+                ? "Your rack"
+                : view === "rewards"
+                  ? "Drops & badges"
+                  : view === "together"
+                    ? "Study Together"
+                    : "Friends live"}
           </span>
 
           <div className="flex items-center gap-2">
@@ -289,7 +302,10 @@ export function FocusTimerOverlay() {
                 aria-label={`${dropsQuery.data.balance} Drops — open Drops & badges`}
                 className="drops-chip flex items-center gap-1 rounded-full border border-[#5fcfcb]/30 bg-[#0e4547] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#9be7e3] transition-all hover:border-[#5fcfcb] active:scale-95"
               >
-                <Droplet key={dropsQuery.data.balance} className="h-3.5 w-3.5 fill-[#5fcfcb]/40 text-[#5fcfcb] motion-safe:animate-[drop-bob_2.6s_ease-in-out_infinite]" />
+                <Droplet
+                  key={dropsQuery.data.balance}
+                  className="h-3.5 w-3.5 fill-[#5fcfcb]/40 text-[#5fcfcb] motion-safe:animate-[drop-bob_2.6s_ease-in-out_infinite]"
+                />
                 {dropsQuery.data.balance.toLocaleString("en-IN")}
               </button>
             )}
@@ -345,7 +361,10 @@ export function FocusTimerOverlay() {
 
       {/* Sidebar: rail on large screens, slide-in drawer on phones */}
       <div
-        className={cn("fixed inset-0 z-[55] bg-black/50 backdrop-blur-sm transition-opacity lg:hidden", navOpen ? "opacity-100" : "pointer-events-none opacity-0")}
+        className={cn(
+          "fixed inset-0 z-[55] bg-black/50 backdrop-blur-sm transition-opacity lg:hidden",
+          navOpen ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
         onClick={() => setNavOpen(false)}
       />
       <aside
@@ -356,7 +375,12 @@ export function FocusTimerOverlay() {
       >
         <div className="mb-5 flex items-center justify-between lg:hidden">
           <span className="font-display text-xl text-[#5fcfcb]">Apothecary</span>
-          <button type="button" aria-label="Close menu" onClick={() => setNavOpen(false)} className="grid h-8 w-8 place-items-center rounded-full bg-[#0e4547] text-[#f3fbfb]">
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setNavOpen(false)}
+            className="grid h-8 w-8 place-items-center rounded-full bg-[#0e4547] text-[#f3fbfb]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -366,6 +390,8 @@ export function FocusTimerOverlay() {
               ["focus", "Focus session", Timer],
               ["rack", "Vial rack", FlaskConical],
               ["rewards", "Drops & badges", Droplet],
+              ["together", "Study Together", Flame],
+              ["friends", "Friends live", Users],
             ] as const
           ).map(([k, label, Icon], i) => (
             <button
@@ -378,18 +404,30 @@ export function FocusTimerOverlay() {
               style={{ animationDelay: `${i * 60}ms` }}
               className={cn(
                 "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-300 animate-in fade-in slide-in-from-left-3 fill-mode-both",
-                view === k ? "bg-[#5fcfcb] text-[#072a2b] shadow-lg shadow-[#5fcfcb]/20" : "text-[#f3fbfb]/80 hover:translate-x-1 hover:bg-[#0e4547]",
+                view === k
+                  ? "bg-[#5fcfcb] text-[#072a2b] shadow-lg shadow-[#5fcfcb]/20"
+                  : "text-[#f3fbfb]/80 hover:translate-x-1 hover:bg-[#0e4547]",
               )}
             >
               <Icon className="h-4 w-4" />
               <span className="flex-1 text-left">{label}</span>
               {k === "rewards" && dropsQuery.data && (
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]")}>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]",
+                  )}
+                >
                   {dropsQuery.data.balance.toLocaleString("en-IN")}
                 </span>
               )}
               {k === "rack" && sessionsQuery.data && (
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]")}>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]",
+                  )}
+                >
                   {sessionsQuery.data.filter((x) => x.status === "completed").length}
                 </span>
               )}
@@ -397,27 +435,66 @@ export function FocusTimerOverlay() {
           ))}
         </nav>
         <div className="pointer-events-none absolute bottom-6 left-0 right-0 flex justify-center opacity-70">
-          <ApothecaryFlask fillPercent={timerState.isRunning ? 60 : 35} durationMinutes={120} status="running" pouring={timerState.isRunning && !timerState.isPaused} size={90} showLabels={false} skin={equipped} />
+          <ApothecaryFlask
+            fillPercent={timerState.isRunning ? 60 : 35}
+            durationMinutes={120}
+            status="running"
+            pouring={timerState.isRunning && !timerState.isPaused}
+            size={90}
+            showLabels={false}
+            skin={equipped}
+          />
         </div>
       </aside>
 
       {view === "rack" && (
-        <main key="rack" className="mx-auto max-w-4xl space-y-4 px-4 py-6 animate-in fade-in slide-in-from-right-4 duration-500 lg:pl-60">
-          <ApothecaryRack sessions={sessionsQuery.data ?? []} skin={equipped} goldCork={goldCork} full />
+        <main
+          key="rack"
+          className="mx-auto max-w-4xl space-y-4 px-4 py-6 animate-in fade-in slide-in-from-right-4 duration-500 lg:pl-60"
+        >
+          <ApothecaryRack
+            sessions={sessionsQuery.data ?? []}
+            skin={equipped}
+            goldCork={goldCork}
+            full
+          />
         </main>
       )}
       {view === "rewards" && (
-        <main key="rewards" className="mx-auto max-w-3xl px-4 py-6 animate-in fade-in slide-in-from-right-4 duration-500 lg:pl-60">
+        <main
+          key="rewards"
+          className="mx-auto max-w-3xl px-4 py-6 animate-in fade-in slide-in-from-right-4 duration-500 lg:pl-60"
+        >
           <ApothecaryRewards drops={dropsQuery.data} equipped={equipped} />
         </main>
       )}
-      <main key="focus" className={cn("mx-auto max-w-xl px-4 py-6 space-y-6 animate-in fade-in duration-500", view !== "focus" && "hidden")}>
+      {(view === "together" || view === "friends") && user && (
+        <main
+          key={view}
+          className="mx-auto max-w-4xl px-4 py-6 animate-in fade-in slide-in-from-right-4 duration-500 lg:pl-60"
+        >
+          <div className="rounded-3xl bg-background p-4 text-foreground shadow-2xl shadow-black/30 sm:p-6">
+            {view === "together" ? (
+              <StudyTogetherView
+                currentUserId={user.id}
+                userCollege={profileQ.data?.college ?? null}
+                onBackToTimer={() => setView("focus")}
+              />
+            ) : (
+              <StudyBuddiesTab currentUserId={user.id} />
+            )}
+          </div>
+        </main>
+      )}
+      <main
+        key="focus"
+        className={cn(
+          "mx-auto max-w-xl px-4 py-6 space-y-6 animate-in fade-in duration-500",
+          view !== "focus" && "hidden",
+        )}
+      >
         {/* Prominent Forest-Style Focus Goal Hero Module */}
-        <ForestFocusGoalCard
-          focusHrs={todayFocusHours}
-          goalHrs={goalHours}
-          hideButton={true}
-        />
+        <ForestFocusGoalCard focusHrs={todayFocusHours} goalHrs={goalHours} hideButton={true} />
 
         {/* Timer container card */}
         <div className="rounded-3xl border border-[#0e4547] bg-[#072a2b] p-6 shadow-2xl flex flex-col items-center">
@@ -426,7 +503,8 @@ export function FocusTimerOverlay() {
             <div className="w-full mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-medium">
                 <AlertTriangle className="h-4 w-4 text-amber-400" />
-                Paused · {Math.floor(pauseSecondsLeft / 60)}m {pauseSecondsLeft % 60}s left · {pausesLeft} pause{pausesLeft === 1 ? "" : "s"} left
+                Paused · {Math.floor(pauseSecondsLeft / 60)}m {pauseSecondsLeft % 60}s left ·{" "}
+                {pausesLeft} pause{pausesLeft === 1 ? "" : "s"} left
               </span>
               <Button
                 size="sm"
@@ -495,14 +573,37 @@ export function FocusTimerOverlay() {
                 strokeDashoffset={strokeDashoffset}
                 style={{
                   transition: "stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)",
-                  filter: timerState.isRunning ? "drop-shadow(0 0 6px rgba(95,207,203,0.55))" : undefined,
+                  filter: timerState.isRunning
+                    ? "drop-shadow(0 0 6px rgba(95,207,203,0.55))"
+                    : undefined,
                 }}
               />
               {/* Breathing halo while a session runs */}
               {timerState.isRunning && !timerState.isPaused && (
-                <circle cx={140} cy={140} r={ringRadius - 20} fill="none" stroke="#5fcfcb" strokeOpacity="0.18" strokeWidth={1.5} strokeDasharray="2 10">
-                  <animateTransform attributeName="transform" type="rotate" from="0 140 140" to="360 140 140" dur="40s" repeatCount="indefinite" />
-                  <animate attributeName="stroke-opacity" values="0.08;0.3;0.08" dur="4s" repeatCount="indefinite" />
+                <circle
+                  cx={140}
+                  cy={140}
+                  r={ringRadius - 20}
+                  fill="none"
+                  stroke="#5fcfcb"
+                  strokeOpacity="0.18"
+                  strokeWidth={1.5}
+                  strokeDasharray="2 10"
+                >
+                  <animateTransform
+                    attributeName="transform"
+                    type="rotate"
+                    from="0 140 140"
+                    to="360 140 140"
+                    dur="40s"
+                    repeatCount="indefinite"
+                  />
+                  <animate
+                    attributeName="stroke-opacity"
+                    values="0.08;0.3;0.08"
+                    dur="4s"
+                    repeatCount="indefinite"
+                  />
                 </circle>
               )}
 
@@ -514,12 +615,29 @@ export function FocusTimerOverlay() {
                 fill="#5fcfcb"
                 stroke="#072a2b"
                 strokeWidth={3}
-                className={timerState.isRunning ? "shadow-lg pointer-events-none" : "cursor-grab active:cursor-grabbing shadow-lg"}
+                className={
+                  timerState.isRunning
+                    ? "shadow-lg pointer-events-none"
+                    : "cursor-grab active:cursor-grabbing shadow-lg"
+                }
               />
               {timerState.isRunning && !timerState.isPaused && (
-                <circle cx={thumbX} cy={thumbY} r={12} fill="none" stroke="#5fcfcb" strokeWidth={2} pointerEvents="none">
+                <circle
+                  cx={thumbX}
+                  cy={thumbY}
+                  r={12}
+                  fill="none"
+                  stroke="#5fcfcb"
+                  strokeWidth={2}
+                  pointerEvents="none"
+                >
                   <animate attributeName="r" values="12;22" dur="1.8s" repeatCount="indefinite" />
-                  <animate attributeName="stroke-opacity" values="0.7;0" dur="1.8s" repeatCount="indefinite" />
+                  <animate
+                    attributeName="stroke-opacity"
+                    values="0.7;0"
+                    dur="1.8s"
+                    repeatCount="indefinite"
+                  />
                 </circle>
               )}
             </svg>
@@ -529,7 +647,12 @@ export function FocusTimerOverlay() {
               <ApothecaryFlask
                 fillPercent={
                   timerState.isRunning
-                    ? Math.min(100, Math.floor((timerState.elapsedSeconds / Math.max(1, timerState.targetSeconds)) * 100))
+                    ? Math.min(
+                        100,
+                        Math.floor(
+                          (timerState.elapsedSeconds / Math.max(1, timerState.targetSeconds)) * 100,
+                        ),
+                      )
                     : 15
                 }
                 durationMinutes={currentDurationMinutes}
@@ -542,9 +665,7 @@ export function FocusTimerOverlay() {
               />
 
               <div className="font-mono text-3xl font-bold tracking-tight text-[#f3fbfb] mt-1">
-                {timerState.isRunning
-                  ? formatFocusDuration(displaySeconds)
-                  : `${ringMinutes}m`}
+                {timerState.isRunning ? formatFocusDuration(displaySeconds) : `${ringMinutes}m`}
               </div>
 
               <div className="text-[11px] font-semibold text-[#5fcfcb] uppercase tracking-wider mt-0.5 max-w-[140px] truncate">
@@ -587,10 +708,19 @@ export function FocusTimerOverlay() {
                     className="flex h-10 w-full items-center justify-between rounded-xl border border-[#0e4547] bg-[#0e4547]/60 px-3 text-xs font-semibold text-[#f3fbfb] outline-none transition hover:border-[#5fcfcb]/60 focus-visible:border-[#5fcfcb]"
                   >
                     {subjectLabel(selectedSubject)}
-                    <ChevronDown className={cn("h-4 w-4 text-[#5fcfcb] transition-transform duration-300", subjectOpen && "rotate-180")} />
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-[#5fcfcb] transition-transform duration-300",
+                        subjectOpen && "rotate-180",
+                      )}
+                    />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" sideOffset={6} className="dark z-[60] max-h-72 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl border border-[#0e4547] bg-[#072a2b] p-1.5 text-[#f3fbfb] shadow-2xl">
+                <PopoverContent
+                  align="start"
+                  sideOffset={6}
+                  className="dark z-[60] max-h-72 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl border border-[#0e4547] bg-[#072a2b] p-1.5 text-[#f3fbfb] shadow-2xl"
+                >
                   {SUBJECT_ORDER.map((sub, i) => (
                     <button
                       key={sub}
@@ -603,7 +733,9 @@ export function FocusTimerOverlay() {
                       style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}
                       className={cn(
                         "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition animate-in fade-in slide-in-from-top-1 fill-mode-both",
-                        sub === selectedSubject ? "bg-[#5fcfcb] font-bold text-[#072a2b]" : "hover:bg-[#0e4547]",
+                        sub === selectedSubject
+                          ? "bg-[#5fcfcb] font-bold text-[#072a2b]"
+                          : "hover:bg-[#0e4547]",
                       )}
                     >
                       {subjectLabel(sub)}
@@ -642,7 +774,8 @@ export function FocusTimerOverlay() {
                     disabled={pausesLeft === 0}
                     className="bg-[#0e4547] text-[#f3fbfb] font-semibold text-xs hover:bg-[#127a7c] gap-1.5 disabled:opacity-50"
                   >
-                    <Pause className="h-3.5 w-3.5" /> {pausesLeft === 0 ? "No pauses left" : `Pause (${pausesLeft} left)`}
+                    <Pause className="h-3.5 w-3.5" />{" "}
+                    {pausesLeft === 0 ? "No pauses left" : `Pause (${pausesLeft} left)`}
                   </Button>
                 )}
                 <Button
@@ -660,7 +793,6 @@ export function FocusTimerOverlay() {
             )}
           </div>
         </div>
-
       </main>
 
       {/* Setup modal before starting timer */}
@@ -673,7 +805,9 @@ export function FocusTimerOverlay() {
           </DialogHeader>
           <div className="space-y-4 py-2 text-xs">
             <div>
-              <Label className="text-xs font-semibold text-[#f3fbfb]">Session Title (Optional)</Label>
+              <Label className="text-xs font-semibold text-[#f3fbfb]">
+                Session Title (Optional)
+              </Label>
               <Input
                 value={sessionTitle}
                 onChange={(e) => setSessionTitle(e.target.value)}
@@ -706,16 +840,26 @@ export function FocusTimerOverlay() {
 
       {/* Level-up / badge celebration */}
       {celebrate && celebrate.kind !== "gain" && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/60 p-6 backdrop-blur-sm animate-in fade-in" onClick={() => setCelebrate(null)}>
+        <div
+          className="fixed inset-0 z-[70] grid place-items-center bg-black/60 p-6 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setCelebrate(null)}
+        >
           <div className="level-burst relative w-full max-w-xs overflow-hidden rounded-3xl border border-[#5fcfcb]/50 bg-gradient-to-b from-[#0e4c4e] to-[#072a2b] p-6 text-center shadow-2xl shadow-[#5fcfcb]/30">
             {Array.from({ length: 14 }).map((_, i) => (
               <span
                 key={i}
                 className="drop-fall absolute h-2 w-2 rounded-full"
-                style={{ left: `${(i * 37) % 100}%`, top: `${(i * 23) % 60}%`, background: i % 2 ? "#5fcfcb" : "#fde047", animationDelay: `${i * 60}ms` }}
+                style={{
+                  left: `${(i * 37) % 100}%`,
+                  top: `${(i * 23) % 60}%`,
+                  background: i % 2 ? "#5fcfcb" : "#fde047",
+                  animationDelay: `${i * 60}ms`,
+                }}
               />
             ))}
-            <div className="relative text-5xl">{celebrate.kind === "badge" ? celebrate.badge.emoji : "⚗️"}</div>
+            <div className="relative text-5xl">
+              {celebrate.kind === "badge" ? celebrate.badge.emoji : "⚗️"}
+            </div>
             <p className="relative mt-3 text-xs font-bold uppercase tracking-widest text-[#5fcfcb]">
               {celebrate.kind === "badge" ? "Badge unlocked" : "Level up"}
             </p>
@@ -723,9 +867,14 @@ export function FocusTimerOverlay() {
               {celebrate.kind === "badge" ? celebrate.badge.name : `Level ${celebrate.level}`}
             </p>
             <p className="relative mt-1 text-xs text-[#f3fbfb]/70">
-              {celebrate.kind === "badge" ? celebrate.badge.text : `You're now a ${levelTitle(celebrate.level)}.`}
+              {celebrate.kind === "badge"
+                ? celebrate.badge.text
+                : `You're now a ${levelTitle(celebrate.level)}.`}
             </p>
-            <Button onClick={() => setCelebrate(null)} className="relative mt-5 w-full bg-[#5fcfcb] font-bold text-[#072a2b] hover:bg-[#5fcfcb]/90">
+            <Button
+              onClick={() => setCelebrate(null)}
+              className="relative mt-5 w-full bg-[#5fcfcb] font-bold text-[#072a2b] hover:bg-[#5fcfcb]/90"
+            >
               Brilliant
             </Button>
           </div>
@@ -737,7 +886,9 @@ export function FocusTimerOverlay() {
         <ShareableStudyCard
           onClose={() => setShareCardOpen(false)}
           todayFocusHours={parseFloat(todayFocusHours)}
-          sealedVialsCount={(sessionsQuery.data ?? []).filter((s) => s.status === "completed").length}
+          sealedVialsCount={
+            (sessionsQuery.data ?? []).filter((s) => s.status === "completed").length
+          }
           currentStreak={0}
           currentSubject={selectedSubject}
         />

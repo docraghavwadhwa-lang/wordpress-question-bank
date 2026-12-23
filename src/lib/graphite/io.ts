@@ -21,21 +21,32 @@ export async function importPdf(
   onProgress?: (done: number, total: number) => void,
 ): Promise<Page[]> {
   const lib = await pdfjs();
-  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  // Phones and tablets with little memory get smaller page images so big books never crash the app.
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  const small = mem <= 4 || /iPhone|iPad|Android/i.test(navigator.userAgent);
+  const maxW = small ? 1100 : 1400;
+  const doc = await lib.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    disableAutoFetch: true,
+    disableStream: true,
+    isEvalSupported: false,
+    maxImageSize: small ? 4096 * 4096 : -1,
+  }).promise;
   const pages: Page[] = [];
+  // One canvas, reused for every page and emptied at the end, instead of one per page.
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { alpha: false })!;
   for (let i = 1; i <= doc.numPages; i++) {
     const pg = await doc.getPage(i);
     const v1 = pg.getViewport({ scale: 1 });
-    const scale = Math.min(2, 1400 / v1.width);
+    const scale = Math.min(small ? 1.5 : 2, maxW / v1.width);
     const vp = pg.getViewport({ scale });
-    const canvas = document.createElement("canvas");
     canvas.width = Math.round(vp.width);
     canvas.height = Math.round(vp.height);
-    const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-    const blob = await toBlob(canvas, "image/webp", 0.72);
+    const blob = await toBlob(canvas, "image/webp", small ? 0.66 : 0.72);
     const asset = await store.putAsset(blob);
     const w = v1.width > v1.height ? 1123 : PAGE_W;
     const h = Math.round(w * (v1.height / v1.width));
@@ -52,7 +63,10 @@ export async function importPdf(
     });
     onProgress?.(i, doc.numPages);
     pg.cleanup();
+    // Let the screen breathe between pages so the device never freezes on a long book.
+    await new Promise((r) => setTimeout(r, 0));
   }
+  canvas.width = canvas.height = 0;
   await doc.destroy();
   return pages;
 }

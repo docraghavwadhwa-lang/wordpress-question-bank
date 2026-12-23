@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { AudioLimitError, chunkAudio, chunkText, deviceVoice, markListenUsed, speakableText, voiceLimited, warmExplanation } from "@/lib/explain-audio";
+import {
+  AudioLimitError,
+  chunkAudio,
+  claimNarration,
+  deviceVoice,
+  markListenUsed,
+  narrationChunks,
+  voiceLimited,
+  warmExplanation,
+} from "@/lib/explain-audio";
 
 type State = "idle" | "loading" | "playing" | "paused";
 // 0.05 s of silence. Playing it inside the tap "unlocks" the audio element on iPhone/iPad,
 // so the real narration can start once it has downloaded.
 const SILENCE =
   "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
-// The voice's natural pace felt slow, so "1×" plays 1.2× faster than the raw clip.
-const BASE_RATE = 1.2;
+// "1×" is the voice's natural, normal pace.
+const BASE_RATE = 1;
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
-const SPEED_KEY = "elixir-listen-speed";
+// New key: everyone starts again at normal 1× speed.
+const SPEED_KEY = "elixir-listen-speed-v2";
 const savedSpeed = () => {
   if (typeof localStorage === "undefined") return 1;
   const n = Number(localStorage.getItem(SPEED_KEY));
@@ -29,32 +39,62 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const run = useRef(0);
   const speedRef = useRef(speed);
   const device = useRef(false);
+  const pauseTimer = useRef<number | null>(null);
   speedRef.current = speed;
+  // Reset only when the words change (not when image links in the HTML are rewritten).
+  const chunks = useMemo(() => narrationChunks(html), [html]);
+  const textKey = chunks.map((c) => c.text).join("|");
 
   const cleanup = () => {
     run.current++;
     audio.current?.pause();
-    if (device.current && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    if (pauseTimer.current) window.clearTimeout(pauseTimer.current);
+    pauseTimer.current = null;
+    if (typeof speechSynthesis !== "undefined" && (device.current || speechSynthesis.speaking))
+      speechSynthesis.cancel();
     device.current = false;
   };
+  // Another Listen player starting stops this one, so voices never overlap.
+  const stopFromOutside = useRef(() => {
+    cleanup();
+    setState("idle");
+    setProgress(0);
+  });
+  useEffect(
+    () => () => {
+      stopFromOutside.current();
+    },
+    [],
+  );
   useEffect(() => {
     cleanup();
     setState("idle");
     setProgress(0);
     // Prepare the opening sentences in the background, so the tap plays instantly.
     const w = typeof window !== "undefined" ? window : null;
-    const idle = w && "requestIdleCallback" in w
-      ? (w as Window & { requestIdleCallback: (f: () => void) => number }).requestIdleCallback(() => warmExplanation(html))
-      : setTimeout(() => warmExplanation(html), 300);
+    const idle =
+      w && "requestIdleCallback" in w
+        ? (w as Window & { requestIdleCallback: (f: () => void) => number }).requestIdleCallback(
+            () => warmExplanation(html),
+          )
+        : setTimeout(() => warmExplanation(html), 300);
     return () => {
       cleanup();
-      if (w && "cancelIdleCallback" in w) (w as Window & { cancelIdleCallback: (n: number) => void }).cancelIdleCallback(idle as number);
+      if (w && "cancelIdleCallback" in w)
+        (w as Window & { cancelIdleCallback: (n: number) => void }).cancelIdleCallback(
+          idle as number,
+        );
       else clearTimeout(idle as ReturnType<typeof setTimeout>);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html]);
+  }, [textKey]);
 
-  function speakOnDevice(chunks: string[], from: number, id: number) {
+  const wait = (ms: number, id: number) =>
+    new Promise<boolean>((res) => {
+      pauseTimer.current = window.setTimeout(() => res(run.current === id), ms);
+    });
+
+  function speakOnDevice(from: number, id: number) {
     if (typeof speechSynthesis === "undefined") {
       toast.error("Audio isn't available on this device.");
       setState("idle");
@@ -65,13 +105,28 @@ export function ListenButton({ html, className }: { html: string; className?: st
     let i = from;
     const next = () => {
       if (run.current !== id) return;
-      if (i >= chunks.length) { setState("idle"); setProgress(1); device.current = false; return; }
-      const u = new SpeechSynthesisUtterance(chunks[i]!);
+      if (i >= chunks.length) {
+        setState("idle");
+        setProgress(1);
+        device.current = false;
+        return;
+      }
+      const c = chunks[i]!;
+      const u = new SpeechSynthesisUtterance(c.text);
       if (voice) u.voice = voice;
       u.lang = voice?.lang ?? "en-IN";
-      u.rate = Math.min(2, 1.1 * speedRef.current);
-      u.onend = () => { i++; setProgress(i / chunks.length); next(); };
-      u.onerror = () => { if (run.current === id) setState("idle"); };
+      u.rate = Math.min(2, speedRef.current);
+      u.pitch = voice ? 1 : 1.15;
+      u.onend = () => {
+        i++;
+        setProgress(i / chunks.length);
+        // A one-second pause where the explanation shows a picture, then carry on.
+        if (c.pauseAfter) void wait(1000, id).then((ok) => ok && next());
+        else next();
+      };
+      u.onerror = () => {
+        if (run.current === id) setState("idle");
+      };
       speechSynthesis.speak(u);
     };
     setState("playing");
@@ -97,27 +152,28 @@ export function ListenButton({ html, className }: { html: string; className?: st
       u.volume = 0;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
-    } catch { /* unsupported */ }
+    } catch {
+      /* unsupported */
+    }
   }
 
   async function start() {
-    const text = speakableText(html);
-    if (!text) return;
+    if (!chunks.length) return;
     cleanup();
+    claimNarration(stopFromOutside.current);
     markListenUsed();
     unlockDeviceVoice();
     const a = unlockedAudio();
     if (voiceLimited()) {
-      speakOnDevice(chunkText(text), 0, run.current);
+      speakOnDevice(0, run.current);
       return;
     }
     const id = run.current;
-    const chunks = chunkText(text);
     setState("loading");
     setProgress(0);
     // Fetch the first two chunks straight away; later ones while earlier ones play.
-    const blobs = chunks.map((c, i) => (i < 2 ? chunkAudio(c) : null));
-    const get = (i: number) => (blobs[i] ??= chunkAudio(chunks[i]!));
+    const blobs = chunks.map((c, i) => (i < 2 ? chunkAudio(c.text) : null));
+    const get = (i: number) => (blobs[i] ??= chunkAudio(chunks[i]!.text));
     for (let i = 0; i < chunks.length; i++) {
       if (run.current !== id) return;
       let url: string;
@@ -125,8 +181,16 @@ export function ListenButton({ html, className }: { html: string; className?: st
         url = await get(i);
       } catch (e) {
         if (run.current !== id) return;
-        if (e instanceof AudioLimitError && i === 0) toast("Using your device's voice for now", { description: "The natural Elixir voice is busy. It switches back automatically." });
-        speakOnDevice(chunks, i, id);
+        if (e instanceof AudioLimitError && i === 0)
+          toast("Using your device's voice for now", {
+            description: "The natural Elixir voice is busy. It switches back automatically.",
+          });
+        // Never mix voices mid-explanation: if the Elixir voice fails after it started, stop cleanly.
+        if (i === 0) speakOnDevice(0, id);
+        else {
+          setState("idle");
+          setProgress(1);
+        }
         return;
       }
       if (run.current !== id) return;
@@ -136,41 +200,66 @@ export function ListenButton({ html, className }: { html: string; className?: st
       a.preservesPitch = true;
       a.defaultPlaybackRate = rate(speedRef.current);
       a.playbackRate = rate(speedRef.current);
-      const done = new Promise<void>((res) => { a.onended = () => res(); a.onerror = () => res(); });
-      a.ontimeupdate = () => a.duration && setProgress((i + a.currentTime / a.duration) / chunks.length);
+      const done = new Promise<void>((res) => {
+        a.onended = () => res();
+        a.onerror = () => res();
+      });
+      a.ontimeupdate = () =>
+        a.duration && setProgress((i + a.currentTime / a.duration) / chunks.length);
       try {
         await a.play();
       } catch {
         if (run.current !== id) return;
-        // Browser refused to play without a fresh tap: fall back to the device voice for the rest.
-        speakOnDevice(chunks, i, id);
+        // Browser refused to play without a fresh tap: use the device voice (only if nothing has played yet).
+        if (i === 0) speakOnDevice(0, id);
+        else setState("paused");
         return;
       }
       if (run.current !== id) return;
       setState("playing");
       await done;
+      if (chunks[i]!.pauseAfter && i + 1 < chunks.length && !(await wait(1000, id))) return;
     }
-    if (run.current === id) { setState("idle"); setProgress(1); }
+    if (run.current === id) {
+      setState("idle");
+      setProgress(1);
+    }
   }
 
   function toggle() {
     if (state === "idle") return void start();
+    claimNarration(stopFromOutside.current);
     if (state === "loading") return;
     if (device.current) {
-      if (state === "playing") { speechSynthesis.pause(); setState("paused"); }
-      else { speechSynthesis.resume(); setState("playing"); }
+      if (state === "playing") {
+        speechSynthesis.pause();
+        setState("paused");
+      } else {
+        speechSynthesis.resume();
+        setState("playing");
+      }
       return;
     }
     const a = audio.current;
     if (!a) return;
-    if (state === "playing") { a.pause(); setState("paused"); }
-    else { a.play().then(() => setState("playing")).catch(() => setState("paused")); }
+    if (state === "playing") {
+      a.pause();
+      setState("paused");
+    } else {
+      a.play()
+        .then(() => setState("playing"))
+        .catch(() => setState("paused"));
+    }
   }
 
   function cycleSpeed() {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
     setSpeed(next);
-    try { localStorage.setItem(SPEED_KEY, String(next)); } catch { /* private mode */ }
+    try {
+      localStorage.setItem(SPEED_KEY, String(next));
+    } catch {
+      /* private mode */
+    }
     if (audio.current) audio.current.playbackRate = rate(next);
   }
 
@@ -197,14 +286,36 @@ export function ListenButton({ html, className }: { html: string; className?: st
           state === "playing" && "listen-pulse",
         )}
       >
-        {state === "loading" ? <Loader2 className="h-5 w-5 animate-spin" /> : state === "playing" ? <Pause className="h-5 w-5" /> : state === "paused" ? <Play className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+        {state === "loading" ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : state === "playing" ? (
+          <Pause className="h-5 w-5" />
+        ) : state === "paused" ? (
+          <Play className="h-5 w-5" />
+        ) : (
+          <Volume2 className="h-5 w-5" />
+        )}
       </button>
       <button type="button" onClick={toggle} className="relative min-w-0 flex-1 text-left">
         <span className="block text-sm font-semibold text-primary">Listen to explanation</span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          {state === "loading" ? "Preparing audio…" : state === "playing" ? (
-            <><span className="listen-bars" aria-hidden><i /><i /><i /><i /></span>Playing</>
-          ) : state === "paused" ? "Paused" : "Clear doctor-style narration"}
+          {state === "loading" ? (
+            "Preparing audio…"
+          ) : state === "playing" ? (
+            <>
+              <span className="listen-bars" aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              Playing
+            </>
+          ) : state === "paused" ? (
+            "Paused"
+          ) : (
+            "Clear doctor-style narration"
+          )}
         </span>
       </button>
       <button
@@ -218,7 +329,11 @@ export function ListenButton({ html, className }: { html: string; className?: st
       {active && (
         <button
           type="button"
-          onClick={() => { cleanup(); setState("idle"); setProgress(0); }}
+          onClick={() => {
+            cleanup();
+            setState("idle");
+            setProgress(0);
+          }}
           className="relative grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted animate-in fade-in zoom-in-75"
           aria-label="Stop"
         >

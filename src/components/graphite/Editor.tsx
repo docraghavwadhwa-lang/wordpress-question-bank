@@ -268,18 +268,21 @@ export function Editor({
     [],
   );
 
-  // Load images & backgrounds for pages
+  // Load images & backgrounds only for pages on or near the screen, and let go of the rest,
+  // so a 500-page PDF holds a handful of page pictures in memory instead of all of them.
   useEffect(() => {
     let live = true;
     void (async () => {
-      const needImg = new Set<string>();
-      const needBg = new Set<string>();
-      for (const p of pages) {
-        if (p.bg && !bgs.has(p.bg)) needBg.add(p.bg);
-        for (const e of p.elements)
-          if (e.kind === "image" && !images.has(e.asset)) needImg.add(e.asset);
-      }
-      if (!needImg.size && !needBg.size) return;
+      const near = pages.filter((p) => visible.has(p.id) || p.index === current);
+      const keepBg = new Set(near.map((p) => p.bg).filter(Boolean) as string[]);
+      const keepImg = new Set<string>();
+      for (const p of near)
+        for (const e of p.elements) if (e.kind === "image") keepImg.add(e.asset);
+      const needImg = [...keepImg].filter((id) => !images.has(id));
+      const needBg = [...keepBg].filter((id) => !bgs.has(id));
+      const dropBg = [...bgs.keys()].some((id) => !keepBg.has(id));
+      const dropImg = images.size > 80 && [...images.keys()].some((id) => !keepImg.has(id));
+      if (!needImg.length && !needBg.length && !dropBg && !dropImg) return;
       const ni = new Map(images),
         nbg = new Map(bgs);
       for (const id of needImg) {
@@ -290,15 +293,17 @@ export function Editor({
         const u = await store.assetUrl(id);
         if (u) nbg.set(id, await loadImage(u).catch(() => new Image()));
       }
+      for (const id of [...nbg.keys()]) if (!keepBg.has(id)) nbg.delete(id);
+      if (dropImg) for (const id of [...ni.keys()]) if (!keepImg.has(id)) ni.delete(id);
       if (live) {
-        if (needImg.size) setImages(ni);
-        if (needBg.size) setBgs(nbg);
+        if (needImg.length || dropImg) setImages(ni);
+        if (needBg.length || dropBg) setBgs(nbg);
       }
     })();
     return () => {
       live = false;
     };
-  }, [pages, store, images, bgs]);
+  }, [pages, store, images, bgs, visible, current]);
 
   // Track which pages are on screen (render only those) and the current page.
   useEffect(() => {
@@ -1412,12 +1417,26 @@ export function Editor({
             const s0 = swipe.current;
             swipe.current = null;
             const el = scroller.current;
-            if (!s0 || !el || layout !== "horizontal" || (tools.fingerDraw && tools.tool !== "hand")) return;
+            if (
+              !s0 ||
+              !el ||
+              layout !== "horizontal" ||
+              (tools.fingerDraw && tools.tool !== "hand")
+            )
+              return;
             const t = e.changedTouches[0]!;
             const dx = t.clientX - s0.x,
               dy = t.clientY - s0.y;
-            const atEdge = el.scrollWidth <= el.clientWidth + 2 || (dx < 0 ? el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 : el.scrollLeft <= 2);
-            if (atEdge && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - s0.t < 600) goTo(current + (dx < 0 ? 1 : -1));
+            const atEdge =
+              el.scrollWidth <= el.clientWidth + 2 ||
+              (dx < 0 ? el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 : el.scrollLeft <= 2);
+            if (
+              atEdge &&
+              Math.abs(dx) > 70 &&
+              Math.abs(dx) > Math.abs(dy) * 1.6 &&
+              Date.now() - s0.t < 600
+            )
+              goTo(current + (dx < 0 ? 1 : -1));
           }}
           onPointerDownCapture={(e) => {
             if (tray) setTray(false);
@@ -1450,7 +1469,14 @@ export function Editor({
                     paged && turnDir.current > 0 && "slide-in-from-right-12",
                     paged && turnDir.current < 0 && "slide-in-from-left-12",
                   )}
-                  style={paged ? { willChange: "transform, opacity" } : { contentVisibility: "auto", containIntrinsicSize: `${p.w * zoom}px ${p.h * zoom}px` }}
+                  style={
+                    paged
+                      ? { willChange: "transform, opacity" }
+                      : {
+                          contentVisibility: "auto",
+                          containIntrinsicSize: `${p.w * zoom}px ${p.h * zoom}px`,
+                        }
+                  }
                 >
                   <PageCanvas {...pageProps(p)} />
                   {!presenting && (
@@ -2677,14 +2703,24 @@ function SettingsPopover({
           Off: only a stylus or mouse draws; fingers scroll and pinch-zoom (palm rejection).
         </p>
         <div className="space-y-2.5 rounded-2xl bg-muted/50 p-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent">Apple Pencil precision</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-accent">
+            Apple Pencil precision
+          </p>
           <div>
             <div className="mb-1.5 flex justify-between text-xs">
               <span>Stroke smoothing</span>
               <span className="font-semibold tabular-nums">{tools.pencil.smoothing}%</span>
             </div>
-            <Slider value={[tools.pencil.smoothing]} min={0} max={100} step={5} onValueChange={([v]) => setTools({ pencil: { ...tools.pencil, smoothing: v ?? 0 } })} />
-            <p className="mt-1 text-[11px] text-muted-foreground">Higher steadies shaky lines; lower follows the nib exactly.</p>
+            <Slider
+              value={[tools.pencil.smoothing]}
+              min={0}
+              max={100}
+              step={5}
+              onValueChange={([v]) => setTools({ pencil: { ...tools.pencil, smoothing: v ?? 0 } })}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Higher steadies shaky lines; lower follows the nib exactly.
+            </p>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs">
             Pressure
@@ -2694,7 +2730,12 @@ function SettingsPopover({
                   key={k}
                   type="button"
                   onClick={() => setTools({ pencil: { ...tools.pencil, pressure: k } })}
-                  className={cn("rounded-full px-2.5 py-1 font-semibold capitalize transition", tools.pencil.pressure === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 font-semibold capitalize transition",
+                    tools.pencil.pressure === k
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground",
+                  )}
                 >
                   {k}
                 </button>
@@ -2703,13 +2744,22 @@ function SettingsPopover({
           </div>
           <label className="flex items-center justify-between gap-3 text-xs">
             Hover preview
-            <Switch checked={tools.pencil.hover} onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, hover: v } })} />
+            <Switch
+              checked={tools.pencil.hover}
+              onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, hover: v } })}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs">
             Tilt to shade
-            <Switch checked={tools.pencil.tilt} onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, tilt: v } })} />
+            <Switch
+              checked={tools.pencil.tilt}
+              onCheckedChange={(v) => setTools({ pencil: { ...tools.pencil, tilt: v } })}
+            />
           </label>
-          <p className="text-[11px] text-muted-foreground">Hover preview needs an iPad that supports Pencil hover. Squeeze and barrel roll aren't available in web apps.</p>
+          <p className="text-[11px] text-muted-foreground">
+            Hover preview needs an iPad that supports Pencil hover. Squeeze and barrel roll aren't
+            available in web apps.
+          </p>
         </div>
         <label className="flex items-center justify-between gap-3">
           Draw & hold to snap shapes
@@ -3148,7 +3198,10 @@ function PageSetupDialog({
             onChange={(v) => setSize(v)}
             ariaLabel="Page size"
             className="flex-1 font-normal"
-            options={[{ value: "", label: "Keep current" }, ...Object.keys(PAGE_SIZES).map((k) => ({ value: k, label: k }))]}
+            options={[
+              { value: "", label: "Keep current" },
+              ...Object.keys(PAGE_SIZES).map((k) => ({ value: k, label: k })),
+            ]}
           />
         </label>
         <label className="flex items-center gap-2 text-sm">

@@ -192,3 +192,89 @@ export async function renameTest(id: string, title: string): Promise<void> {
   if (error) throw error;
   if (!data?.length) throw new Error("Only admins can rename tests.");
 }
+
+/** Random questions from the tests library, for the alarm's "solve questions" wake-up mission. */
+export async function fetchRandomTestQuestions(n: number): Promise<TestQuestion[]> {
+  const { count } = await supabase
+    .from("test_questions")
+    .select("id", { count: "exact", head: true });
+  const total = count ?? 0;
+  // Tests are locked for this account (row access returns nothing): use free quiz questions instead.
+  if (!total) return randomFreeQuizQuestions(n);
+  const picks = new Set<number>();
+  while (picks.size < Math.min(n * 2, total)) picks.add(Math.floor(Math.random() * total));
+  const rows = await Promise.all(
+    [...picks].map(async (off) => {
+      const { data } = await supabase
+        .from("test_questions")
+        .select("id, stem, options, answer, explanation, question_images, explanation_images")
+        .range(off, off);
+      return data?.[0] as Omit<TestQuestion, "position"> | undefined;
+    }),
+  );
+  return rows
+    .filter(
+      (q): q is Omit<TestQuestion, "position"> =>
+        !!q &&
+        Array.isArray(q.options) &&
+        (q.options as TestOption[]).length > 1 &&
+        (q.options as TestOption[]).some((o) => o.correct),
+    )
+    .slice(0, n)
+    .map((q, i) => ({ ...q, position: i + 1, options: q.options as TestOption[] }));
+}
+
+async function randomFreeQuizQuestions(n: number): Promise<TestQuestion[]> {
+  const { count } = await supabase
+    .from("questions")
+    .select("id", { count: "exact", head: true })
+    .eq("is_free", true);
+  const total = count ?? 0;
+  if (!total) return [];
+  const picks = new Set<number>();
+  while (picks.size < Math.min(n * 2, total)) picks.add(Math.floor(Math.random() * total));
+  const rows = await Promise.all(
+    [...picks].map(async (off) => {
+      const { data } = await supabase
+        .from("questions")
+        .select("id, stem, options, answer, explanation")
+        .eq("is_free", true)
+        .range(off, off);
+      return data?.[0] as
+        | {
+            id: number;
+            stem: string;
+            options: string[] | null;
+            answer: string | null;
+            explanation: string | null;
+          }
+        | undefined;
+    }),
+  );
+  const L = "ABCDE";
+  return rows
+    .filter(
+      (q): q is NonNullable<typeof q> =>
+        !!q &&
+        Array.isArray(q.options) &&
+        q.options.length > 1 &&
+        !!q.answer &&
+        /^[A-E]$/.test(q.answer),
+    )
+    .slice(0, n)
+    .map(
+      (q, i) =>
+        ({
+          id: q.id as unknown as TestQuestion["id"],
+          position: i + 1,
+          stem: q.stem,
+          options: q
+            .options!.slice(0, 5)
+            .map((text, k) => ({ label: L[k]!, text, correct: L[k] === q.answer })),
+          answer: q.answer,
+          explanation: q.explanation,
+          question_images: [],
+          explanation_images: [],
+        }) as TestQuestion,
+    );
+}

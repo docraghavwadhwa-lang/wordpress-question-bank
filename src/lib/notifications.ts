@@ -15,7 +15,80 @@ export interface NotificationItem {
   is_read?: boolean;
 }
 
-export async function fetchUserNotifications(userId: string): Promise<NotificationItem[]> {
+export const WELCOME_TRIAL_ID = "welcome-trial";
+const TRIAL_ALERT = /trial is ending|trial is almost over/i;
+const welcomeKey = (u: string) => `elixir-welcome-trial-read:${u}`;
+export function markWelcomeRead(userId: string) {
+  try {
+    localStorage.setItem(welcomeKey(userId), "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+/**
+ * Notifications for this user. Broadcasts sent before they joined are hidden, trial-ending alerts
+ * only show while a trial is actually running, and a brand-new user without any plan or trial
+ * request gets one note asking them to activate their free trial.
+ */
+export async function fetchUserNotifications(
+  userId: string,
+  joinedAt?: string | null,
+): Promise<NotificationItem[]> {
+  const list = await fetchStoredNotifications(userId);
+  const [{ data: subs }, { data: req }] = await Promise.all([
+    db.from("subscriptions").select("is_trial, revoked, starts_at, ends_at").eq("user_id", userId),
+    db.from("trial_requests").select("user_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  const now = Date.now();
+  const all = (subs ?? []) as {
+    is_trial: boolean;
+    revoked: boolean;
+    starts_at: string;
+    ends_at: string | null;
+  }[];
+  const trialRunning = all.some(
+    (x) =>
+      x.is_trial &&
+      !x.revoked &&
+      Date.parse(x.starts_at) <= now &&
+      (!x.ends_at || Date.parse(x.ends_at) > now),
+  );
+  const joined = joinedAt ? Date.parse(joinedAt) : NaN;
+  const out = list.filter((n) => {
+    if (
+      n.recipient_id == null &&
+      Number.isFinite(joined) &&
+      Date.parse(n.created_at) < joined - 60_000
+    )
+      return false;
+    if (TRIAL_ALERT.test(`${n.title} ${n.message}`) && !trialRunning) return false;
+    return true;
+  });
+  if (!all.length && !req) {
+    let read = false;
+    try {
+      read = localStorage.getItem(welcomeKey(userId)) === "1";
+    } catch {
+      /* ignore */
+    }
+    out.unshift({
+      id: WELCOME_TRIAL_ID,
+      created_by: null,
+      recipient_id: userId,
+      title: "🎁 Activate your free Elixir trial",
+      message:
+        "Welcome to Elixir! Request your free trial to unlock every quiz, test and Apothecary feature for a few days.",
+      type: "direct",
+      link: "/plans",
+      created_at: joinedAt ?? new Date().toISOString(),
+      is_read: read,
+    });
+  }
+  return out;
+}
+
+async function fetchStoredNotifications(userId: string): Promise<NotificationItem[]> {
   try {
     // 1. Fetch user notifications (broadcasts where recipient_id IS NULL or direct messages for this user)
     const { data: notifs, error } = await db
@@ -38,7 +111,9 @@ export async function fetchUserNotifications(userId: string): Promise<Notificati
       .select("notification_id")
       .eq("user_id", userId);
 
-    const readSet = new Set((reads || []).map((r: { notification_id: string }) => r.notification_id));
+    const readSet = new Set(
+      (reads || []).map((r: { notification_id: string }) => r.notification_id),
+    );
 
     return notifs.map((n: NotificationItem) => ({
       ...n,
@@ -51,18 +126,21 @@ export async function fetchUserNotifications(userId: string): Promise<Notificati
 }
 
 export async function markNotificationAsRead(notificationId: string, userId: string) {
+  if (notificationId === WELCOME_TRIAL_ID) return markWelcomeRead(userId);
   const { error } = await db.from("notification_reads").upsert(
     {
       notification_id: notificationId,
       user_id: userId,
       read_at: new Date().toISOString(),
     },
-    { onConflict: "notification_id,user_id" }
+    { onConflict: "notification_id,user_id" },
   );
   if (error) throw error;
 }
 
 export async function markAllNotificationsAsRead(notificationIds: string[], userId: string) {
+  if (notificationIds.includes(WELCOME_TRIAL_ID)) markWelcomeRead(userId);
+  notificationIds = notificationIds.filter((id) => id !== WELCOME_TRIAL_ID);
   if (notificationIds.length === 0) return;
   const rows = notificationIds.map((id) => ({
     notification_id: id,
@@ -262,7 +340,7 @@ export async function checkTrialEndingNotification(userId: string) {
       recipient_id: userId,
       title: "⏳ Your Elixir Trial is Ending Soon",
       message:
-        "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your Q-bank and Apothecary access uninterrupted 🚀",
+        "Don't break your streak! Your trial is almost over—get in touch with our team today to keep your quizzes and Apothecary access uninterrupted 🚀",
       type: "alert",
       link: "/plans",
     });
@@ -271,7 +349,9 @@ export async function checkTrialEndingNotification(userId: string) {
   }
 }
 
-export async function fetchUsersExpiringWithinThreeDays(): Promise<{ id: string; name: string; email: string; ends_at: string }[]> {
+export async function fetchUsersExpiringWithinThreeDays(): Promise<
+  { id: string; name: string; email: string; ends_at: string }[]
+> {
   try {
     const now = new Date();
     const threeDaysLater = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);

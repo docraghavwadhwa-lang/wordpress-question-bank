@@ -216,7 +216,11 @@ function Index() {
     setSavedTimer(Number(localStorage.getItem("qb_timer") ?? 0) || 0);
     setPaused(loadSession());
     const tool = new URLSearchParams(window.location.search).get("tool");
-    const toolPage = { bookmarks: "/bookmarks", mistakes: "/mistake-vault", notes: "/sticky-notes" }[tool ?? ""];
+    const toolPage = {
+      bookmarks: "/bookmarks",
+      mistakes: "/mistake-vault",
+      notes: "/sticky-notes",
+    }[tool ?? ""];
     if (toolPage) window.location.replace(toolPage);
     const pending = takePendingPick();
     if (pending) setPick(pending);
@@ -363,7 +367,7 @@ function Index() {
   async function resume(restart: boolean) {
     if (!paused) return;
     if (!features.enabled("qbanks")) {
-      toast.error("Q-Banks are currently disabled.");
+      toast.error("Quizzes are currently disabled.");
       return;
     }
     setLoading(true);
@@ -653,7 +657,7 @@ function Index() {
                   }
                 >
                   {isApp ? (
-                    "Q-Banks"
+                    "Quizzes"
                   ) : (
                     <>
                       Choose a <em>subject</em>
@@ -702,7 +706,7 @@ function Index() {
                 skin={profileForSkin}
               />
 
-              {/* Quick actions: To-do, Study Together, Elixir AI, Friends live — one family of teal pills */}
+              {/* Quick actions: To-do, Elixir AI, Alarm (Study Together and Friends live now live in the Apothecary sidebar) */}
               <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
                 <Link to="/todo" className="home-pill" style={{ animationDelay: "0ms" }}>
                   <span className="home-pill-icon">
@@ -710,31 +714,22 @@ function Index() {
                   </span>
                   <span>To-do</span>
                   {pendingTasks > 0 && (
-                    <span className="rounded-full bg-[#178C8E] px-1.5 text-[10px] font-bold leading-4 text-white">{pendingTasks}</span>
+                    <span className="rounded-full bg-[#178C8E] px-1.5 text-[10px] font-bold leading-4 text-white">
+                      {pendingTasks}
+                    </span>
                   )}
                 </Link>
-                <Link to="/friends" search={{ tab: "rooms" }} className="home-pill" style={{ animationDelay: "60ms" }}>
-                  <span className="home-pill-icon">
-                    <Flame className="h-3.5 w-3.5" />
-                  </span>
-                  <span>Study Together</span>
-                </Link>
-                <Link to="/ai" className="home-pill home-pill-dark" style={{ animationDelay: "120ms" }}>
+                <Link
+                  to="/ai"
+                  className="home-pill home-pill-dark"
+                  style={{ animationDelay: "60ms" }}
+                >
                   <span className="home-pill-icon">
                     <Sparkles className="h-3.5 w-3.5" />
                   </span>
                   <span>Elixir AI</span>
                 </Link>
-                <Link to="/friends" search={{ tab: "friends" }} className="home-pill" style={{ animationDelay: "180ms" }}>
-                  <span className="home-pill-icon">
-                    <Users className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", liveFriends ? "bg-[#22c55e] shadow-[0_0_0_3px_rgba(34,197,94,0.2)] animate-pulse" : "bg-[#178C8E]/30")} />
-                    {liveFriends} friends live
-                  </span>
-                </Link>
-                <HomeAlarmPill delay={240} />
+                <HomeAlarmPill delay={120} />
               </div>
             </div>
 
@@ -854,8 +849,12 @@ function Index() {
                     <PlayCircle className="h-6 w-6" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-accent">Paused</span>
-                    <span className="block truncate font-display text-lg leading-tight text-primary">{paused.title}</span>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-accent">
+                      Paused
+                    </span>
+                    <span className="block truncate font-display text-lg leading-tight text-primary">
+                      {paused.title}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       Question {paused.index + 1} of {paused.ids.length}
                     </span>
@@ -864,7 +863,9 @@ function Index() {
                 <div className="mx-4 mt-3 h-1.5 overflow-hidden rounded-full bg-muted sm:mx-5">
                   <div
                     className="h-full rounded-full bg-accent transition-[width] duration-700"
-                    style={{ width: `${Math.round((paused.index / Math.max(1, paused.ids.length)) * 100)}%` }}
+                    style={{
+                      width: `${Math.round((paused.index / Math.max(1, paused.ids.length)) * 100)}%`,
+                    }}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-2 p-4 sm:flex sm:items-center sm:justify-end sm:px-5">
@@ -876,11 +877,21 @@ function Index() {
                     Continue
                   </Button>
                   {features.enabled("reviews") && !!Object.keys(paused.choices ?? {}).length && (
-                    <Button variant="outline" size="sm" disabled={loading} onClick={() => void reviewPaused()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loading}
+                      onClick={() => void reviewPaused()}
+                    >
                       Review
                     </Button>
                   )}
-                  <Button variant="outline" size="sm" disabled={loading} onClick={() => void resume(true)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={loading}
+                    onClick={() => void resume(true)}
+                  >
                     Restart
                   </Button>
                   <Button
@@ -921,7 +932,7 @@ function Index() {
                         onClick={goHome}
                         className="text-xs font-semibold text-accent"
                       >
-                        All Q-Banks →
+                        All Quizzes →
                       </Link>
                     </div>
                   )}
@@ -1025,14 +1036,38 @@ function Index() {
 }
 
 const TILE_TONES = {
-  teal: { icon: "bg-[#178C8E]/15 text-accent", glow: "bg-[#5fcfcb]/30", ring: "hover:border-accent/60" },
-  rose: { icon: "bg-rose-500/15 text-rose-500 dark:text-rose-300", glow: "bg-rose-400/25", ring: "hover:border-rose-400/60" },
-  amber: { icon: "bg-amber-500/15 text-amber-600 dark:text-amber-300", glow: "bg-amber-300/30", ring: "hover:border-amber-400/60" },
+  teal: {
+    icon: "bg-[#178C8E]/15 text-accent",
+    glow: "bg-[#5fcfcb]/30",
+    ring: "hover:border-accent/60",
+  },
+  rose: {
+    icon: "bg-rose-500/15 text-rose-500 dark:text-rose-300",
+    glow: "bg-rose-400/25",
+    ring: "hover:border-rose-400/60",
+  },
+  amber: {
+    icon: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+    glow: "bg-amber-300/30",
+    ring: "hover:border-amber-400/60",
+  },
 } as const;
 
 /** Home study tool tile that opens its own page. */
-function StudyTile({ to, title, meta, icon, tone, delay }: {
-  to: "/bookmarks" | "/mistake-vault" | "/sticky-notes"; title: string; meta: string; icon: React.ReactNode; tone: keyof typeof TILE_TONES; delay: number;
+function StudyTile({
+  to,
+  title,
+  meta,
+  icon,
+  tone,
+  delay,
+}: {
+  to: "/bookmarks" | "/mistake-vault" | "/sticky-notes";
+  title: string;
+  meta: string;
+  icon: React.ReactNode;
+  tone: keyof typeof TILE_TONES;
+  delay: number;
 }) {
   const t = TILE_TONES[tone];
   return (
@@ -1044,12 +1079,24 @@ function StudyTile({ to, title, meta, icon, tone, delay }: {
         t.ring,
       )}
     >
-      <span className={cn("pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full blur-2xl opacity-60 transition-transform duration-700 group-hover:scale-150", t.glow)} />
-      <span className={cn("relative grid h-10 w-10 place-items-center rounded-xl transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110", t.icon)}>
+      <span
+        className={cn(
+          "pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full blur-2xl opacity-60 transition-transform duration-700 group-hover:scale-150",
+          t.glow,
+        )}
+      />
+      <span
+        className={cn(
+          "relative grid h-10 w-10 place-items-center rounded-xl transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110",
+          t.icon,
+        )}
+      >
         {icon}
       </span>
       <span className="relative min-w-0">
-        <span className="block font-display text-base leading-tight text-primary sm:text-lg">{title}</span>
+        <span className="block font-display text-base leading-tight text-primary sm:text-lg">
+          {title}
+        </span>
         <span className="mt-0.5 flex items-center justify-between gap-1 text-xs text-muted-foreground">
           <span className="truncate">{meta}</span>
           <ArrowRight className="h-3.5 w-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
