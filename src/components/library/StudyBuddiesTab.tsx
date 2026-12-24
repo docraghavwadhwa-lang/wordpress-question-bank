@@ -513,36 +513,35 @@ export function StudyBuddiesTab({ currentUserId }: StudyBuddiesTabProps) {
             </h4>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {collegeSuggestions.slice(0, 5).map((peer) => (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            {collegeSuggestions.slice(0, 5).map((peer, k) => (
               <div
                 key={peer.user_id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-secondary/40 border border-border p-2.5 text-xs hover:bg-secondary/60 transition-colors"
+                style={{ animationDelay: `${k * 70}ms` }}
+                className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-border bg-secondary/40 p-3 text-center transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both hover:-translate-y-0.5 hover:border-accent/40 hover:bg-secondary/70 hover:shadow-md"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <UserAvatar src={peer.avatar_url} name={peer.full_name} size={32} />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-foreground truncate">
-                      {peer.full_name || "Batchmate"}
-                    </p>
-                    {peer.handle && (
-                      <p className="font-mono text-[10px] text-accent truncate">
-                        @{peer.handle}
-                      </p>
-                    )}
-                    <p className="text-[10px] text-foreground/60 truncate">
-                      {peer.study_year || "MBBS"}
-                    </p>
-                  </div>
+                <span className="rounded-full ring-2 ring-accent/25 ring-offset-2 ring-offset-card transition-transform duration-300 group-hover:scale-105">
+                  <UserAvatar src={peer.avatar_url} name={peer.full_name} size={44} />
+                </span>
+                <div className="w-full min-w-0">
+                  <p
+                    className="line-clamp-2 break-words text-sm font-semibold leading-tight text-foreground"
+                    title={peer.full_name || "Batchmate"}
+                  >
+                    {peer.full_name || "Batchmate"}
+                  </p>
+                  {peer.handle && (
+                    <p className="mt-0.5 truncate font-mono text-[10px] text-accent">@{peer.handle}</p>
+                  )}
+                  <p className="truncate text-[10px] text-foreground/60">{peer.study_year || "MBBS"}</p>
                 </div>
-
                 <Button
                   size="sm"
                   disabled={addBuddyMutation.isPending}
                   onClick={() => addBuddyMutation.mutate(peer.user_id)}
-                  className="h-7 text-[11px] font-semibold text-accent border border-accent/30 bg-accent/10 hover:bg-accent/20 px-2 shrink-0 shadow-sm"
+                  className="mt-auto h-8 w-full border border-accent/30 bg-accent/10 px-2 text-[11px] font-semibold text-accent shadow-sm hover:bg-accent/20"
                 >
-                  <UserPlus className="mr-1 h-3 w-3 text-accent" /> Add Friend
+                  <UserPlus className="mr-1 h-3.5 w-3.5 text-accent" /> Add friend
                 </Button>
               </div>
             ))}

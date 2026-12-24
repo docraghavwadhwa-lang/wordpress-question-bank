@@ -28,6 +28,7 @@ import { Route as MyastheniaGravisRouteImport } from './routes/myasthenia-gravis
 import { Route as NeetPgQuestionBankRouteImport } from './routes/neet-pg-question-bank'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuizzesRouteImport } from './routes/quizzes'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as ShippingPolicyRouteImport } from './routes/shipping-policy'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -147,6 +148,11 @@ const PlansRoute = PlansRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizzesRoute = QuizzesRouteImport.update({
+  id: '/quizzes',
+  path: '/quizzes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RefundPolicyRoute = RefundPolicyRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/quizzes': typeof QuizzesRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/quizzes': typeof QuizzesRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/neet-pg-question-bank': typeof NeetPgQuestionBankRoute
   '/plans': typeof PlansRoute
   '/privacy': typeof PrivacyRoute
+  '/quizzes': typeof QuizzesRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/terms': typeof TermsRoute
@@ -447,6 +456,7 @@ export interface FileRouteTypes {
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
+    | '/quizzes'
     | '/refund-policy'
     | '/shipping-policy'
     | '/terms'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
+    | '/quizzes'
     | '/refund-policy'
     | '/shipping-policy'
     | '/terms'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/neet-pg-question-bank'
     | '/plans'
     | '/privacy'
+    | '/quizzes'
     | '/refund-policy'
     | '/shipping-policy'
     | '/terms'
@@ -588,6 +600,7 @@ export interface RootRouteChildren {
   NeetPgQuestionBankRoute: typeof NeetPgQuestionBankRoute
   PlansRoute: typeof PlansRoute
   PrivacyRoute: typeof PrivacyRoute
+  QuizzesRoute: typeof QuizzesRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
   ShippingPolicyRoute: typeof ShippingPolicyRoute
   TermsRoute: typeof TermsRoute
@@ -734,6 +747,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quizzes': {
+      id: '/quizzes'
+      path: '/quizzes'
+      fullPath: '/quizzes'
+      preLoaderRoute: typeof QuizzesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/refund-policy': {
@@ -980,6 +1000,7 @@ const rootRouteChildren: RootRouteChildren = {
   NeetPgQuestionBankRoute: NeetPgQuestionBankRoute,
   PlansRoute: PlansRoute,
   PrivacyRoute: PrivacyRoute,
+  QuizzesRoute: QuizzesRoute,
   RefundPolicyRoute: RefundPolicyRoute,
   ShippingPolicyRoute: ShippingPolicyRoute,
   TermsRoute: TermsRoute,

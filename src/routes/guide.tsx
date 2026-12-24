@@ -222,7 +222,7 @@ function Guide() {
         </Accordion>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild>
-            <Link to="/" hash="qbanks">
+            <Link to="/quizzes">
               Open Quizzes
             </Link>
           </Button>

@@ -242,7 +242,7 @@ function CheckoutPage() {
                     : "Your payment is verified. Your plan is being activated — refresh in a moment."}
                 </p>
                 <Button asChild className="mt-8 w-full">
-                  <Link to="/" hash="qbanks">
+                  <Link to="/quizzes">
                     Back to quizzes
                   </Link>
                 </Button>

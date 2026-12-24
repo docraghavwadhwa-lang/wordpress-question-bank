@@ -13,6 +13,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: state.user, ready: 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options }),
   useLocation: () => ({ hash: "" }),
+  useNavigate: () => () => undefined,
   Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }));
 vi.mock("@/contexts/LibraryTimerContext", () => ({

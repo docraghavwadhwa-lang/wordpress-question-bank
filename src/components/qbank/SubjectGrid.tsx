@@ -206,9 +206,10 @@ export function SubjectGrid({
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {subjects.map((s) => (
+              {subjects.map((s, n) => (
                 <Tile
                   key={s.path}
+                  index={n}
                   label={subjectLabel(s.path)}
                   icon={(() => {
                     const I = subjectIcon(s.path);
@@ -220,9 +221,10 @@ export function SubjectGrid({
                   }}
                 />
               ))}
-              <hr className="col-span-full my-3 border-border" />
+              <div aria-hidden className="sg-divider col-span-full my-3" />
               {imagesEnabled && (
                 <Tile
+                  index={subjects.length}
                   label="Image-based questions"
                   icon={<ImageIcon className="h-5 w-5" strokeWidth={1.5} />}
                   onClick={() => {
@@ -232,6 +234,7 @@ export function SubjectGrid({
                 />
               )}
               <Tile
+                index={subjects.length + 1}
                 label="Subject-wise previous year papers"
                 icon={<ScrollText className="h-5 w-5" strokeWidth={1.5} />}
                 onClick={() => {
@@ -295,6 +298,7 @@ export function Tile({
   active,
   locked,
   meta,
+  index,
   onClick,
 }: {
   label: string;
@@ -302,27 +306,43 @@ export function Tile({
   active?: boolean;
   locked?: boolean;
   meta?: string;
+  /** Position in the grid: sets the entrance cascade and the small gold number. */
+  index?: number;
   onClick: () => void;
 }) {
+  // Elixir signature tile: rises in like liquid poured into a vial, fills from the bottom on
+  // hover, and a soft light follows the pointer across the glass.
   return (
     <Button
       variant="study"
       type="button"
       onClick={onClick}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+      }}
+      style={index !== undefined ? ({ "--d": `${Math.min(index, 18) * 55}ms` } as React.CSSProperties) : undefined}
       className={cn(
-        "group flex h-auto min-h-[4.5rem] whitespace-normal w-full items-center gap-4 rounded-lg border bg-card px-4 py-3 text-left transition-all duration-200 hover:border-primary/40 hover:shadow-[0_8px_24px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]",
+        "sg-tile group relative flex h-auto min-h-[4.75rem] w-full items-center gap-4 overflow-hidden whitespace-normal rounded-2xl border bg-card px-4 py-3 text-left",
         active && "border-primary bg-secondary",
       )}
     >
+      <span aria-hidden className="sg-fill" />
+      <span aria-hidden className="sg-glow" />
+      <span aria-hidden className="sg-sheen" />
       <span
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground",
+          "sg-icon relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-secondary text-primary",
           active && "bg-primary text-primary-foreground",
         )}
       >
-        {icon}
+        <span aria-hidden className="sg-orbit" />
+        <span aria-hidden className="sg-bubble sg-bubble-1" />
+        <span aria-hidden className="sg-bubble sg-bubble-2" />
+        <span className="relative">{icon}</span>
       </span>
-      <span className="min-w-0 flex-1 break-words font-display text-lg leading-snug tracking-tight">
+      <span className="relative min-w-0 flex-1 break-words font-display text-lg leading-snug tracking-tight">
         {label}
         {meta && (
           <span className="block font-sans text-xs font-normal tracking-normal text-muted-foreground">
@@ -330,9 +350,15 @@ export function Tile({
           </span>
         )}
       </span>
+      {index !== undefined && (
+        <span aria-hidden className="sg-num relative hidden font-mono text-[10px] font-semibold tracking-widest text-gold/70 sm:block">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+      )}
+      {locked && <Lock className="relative h-3.5 w-3.5 shrink-0 text-accent" />}
       <ChevronRight
         className={cn(
-          "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+          "sg-chev relative h-4 w-4 shrink-0 text-muted-foreground",
           active && "rotate-90",
         )}
       />
@@ -382,10 +408,22 @@ function SubjectPanel({
         <ChevronLeft className="h-4 w-4" />
         All subjects
       </Button>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-3xl text-primary">{subjectLabel(subject.path)}</h2>
-          <p className="text-sm text-muted-foreground">{modules} quiz modules</p>
+      <div className="sg-hero relative mb-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-3xl border bg-card px-5 py-5 sm:px-6">
+        <span aria-hidden className="sg-hero-wave" />
+        <div className="relative flex min-w-0 items-center gap-4">
+          <span className="sg-hero-icon relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl border bg-secondary text-primary">
+            <span aria-hidden className="sg-orbit sg-orbit-on" />
+            {(() => {
+              const I = subjectIcon(subject.path);
+              return <I className="relative h-7 w-7" strokeWidth={1.5} />;
+            })()}
+          </span>
+          <div className="min-w-0">
+            <h2 className="sg-hero-title font-display text-3xl text-primary">{subjectLabel(subject.path)}</h2>
+            <p className="sg-hero-meta text-sm text-muted-foreground">
+              {modules} quiz modules · {sections.length} sections
+            </p>
+          </div>
         </div>
         <Button
           variant="study"
@@ -399,7 +437,7 @@ function SubjectPanel({
                   total: subject.question_count,
                 })
           }
-          className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground hover:bg-primary hover:text-primary-foreground"
+          className="sg-hero-cta relative rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground hover:bg-primary hover:text-primary-foreground"
         >
           Practise whole subject
         </Button>
@@ -458,15 +496,19 @@ function SubjectPanel({
           );
         })()}
       <div className="space-y-7">
-        {sections.map((sec) => {
+        {sections.map((sec, si) => {
           const name = sec.path.split(" > ").pop() ?? sec.path;
           const chapters = decks.filter(
             (d) => d.depth === 3 && d.path.startsWith(sec.path + " > "),
           );
           return (
-            <section key={sec.path}>
+            <section
+              key={sec.path}
+              className="sg-section"
+              style={{ "--d": `${Math.min(si, 6) * 90}ms` } as React.CSSProperties}
+            >
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="sg-section-title text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {name}
                 </h3>
                 <button
@@ -491,14 +533,18 @@ function SubjectPanel({
                   const title = ch.path.split(" > ").pop() ?? ch.path;
                   const lock = !!isLocked && !ch.is_free;
                   return (
-                    <li key={ch.path} className="relative flex gap-3">
+                    <li
+                      key={ch.path}
+                      className="sg-chapter relative flex gap-3"
+                      style={{ "--d": `${Math.min(si, 6) * 90 + Math.min(n, 10) * 45}ms` } as React.CSSProperties}
+                    >
                       <span className="flex w-7 shrink-0 flex-col items-center">
-                        <span className="mt-4 flex h-7 w-7 items-center justify-center rounded-full border bg-card text-xs font-semibold text-primary">
+                        <span className="sg-node mt-4 flex h-7 w-7 items-center justify-center rounded-full border bg-card text-xs font-semibold text-primary">
                           {n + 1}
                         </span>
-                        {n + 1 < chapters.length && <span className="w-0.5 flex-1 bg-border" />}
+                        {n + 1 < chapters.length && <span className="sg-line w-0.5 flex-1 bg-border" />}
                       </span>
-                      <div className="min-w-0 flex-1 rounded-xl border bg-card shadow-sm">
+                      <div className="sg-chapter-card min-w-0 flex-1 rounded-xl border bg-card shadow-sm">
                         <button
                           type="button"
                           onClick={() =>
@@ -649,10 +695,11 @@ function ImagePanel({
           Choose a subject, then a chapter. Only questions with an image are included.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {subjects.map((s) => {
+          {subjects.map((s, n) => {
             const I = subjectIcon(s.path);
             return (
               <Tile
+                index={n}
                 key={s.path}
                 label={subjectLabel(s.path)}
                 icon={<I className="h-5 w-5" strokeWidth={1.5} />}
@@ -755,11 +802,12 @@ function PyqPanel({
           AIIMS, INI-CET and NEET PG papers, subject by subject.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {withPapers.map((s) => {
+          {withPapers.map((s, k) => {
             const I = subjectIcon(s.path);
             const n = PYQ_PAPERS.filter((p) => p.subject === s.path).length;
             return (
               <Tile
+                index={k}
                 key={s.path}
                 label={subjectLabel(s.path)}
                 meta={`${n} papers`}

@@ -194,6 +194,43 @@ export function Editor({
   const [, force] = useState(0);
   const clipboard = useRef<{ elements: Element[] } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ pid: string; fx: number; fy: number; tx: number; ty: number; clearTransform?: boolean } | null>(null);
+  /** Remembers which point of which page is at (x, y) now, to be put back at (tx, ty) after zooming. */
+  const captureAnchor = (x: number, y: number, tx = x, ty = y, clearTransform = false) => {
+    const el = scroller.current;
+    if (!el) return;
+    const inner = content.current;
+    // While a pinch transform is applied, measure the untransformed layout.
+    const t = inner?.style.transform ?? "";
+    if (inner && t) inner.style.transform = "";
+    let best: { pid: string; r: DOMRect; d: number } | null = null;
+    for (const n of Array.from(el.querySelectorAll<HTMLElement>("[data-pid]"))) {
+      const r = n.getBoundingClientRect();
+      const d = Math.max(0, r.top - y, y - r.bottom) + Math.max(0, r.left - x, x - r.right);
+      if (!best || d < best.d) best = { pid: n.dataset["pid"]!, r, d };
+      if (d === 0) break;
+    }
+    if (inner && t) inner.style.transform = t;
+    if (!best) return;
+    anchor.current = {
+      pid: best.pid,
+      fx: (x - best.r.left) / Math.max(1, best.r.width),
+      fy: (y - best.r.top) / Math.max(1, best.r.height),
+      tx,
+      ty,
+      clearTransform,
+    };
+  };
+  /** Zoom from the middle of the visible area (buttons and keyboard). */
+  const zoomBy = (f: number) => {
+    const el = scroller.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      captureAnchor(r.left + r.width / 2, r.top + r.height / 2);
+    }
+    setZoom((z) => Math.max(0.25, Math.min(4, z * f)));
+  };
   const pagesRef = useRef(pages);
   const turnDir = useRef(0);
   const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -232,6 +269,8 @@ export function Editor({
       setNb({ ...n, openedAt: Date.now() });
       await store.putNotebook({ ...n, openedAt: Date.now() });
       setPagesState(ps);
+      // PDFs and books read naturally as one continuous vertical scroll.
+      if (ps.some((p) => p.pdf)) setLayout("vertical");
       setRecordings(await store.recordings(notebookId));
       setSaved(await store.savedElements());
       setLoaded(true);
@@ -942,12 +981,12 @@ export function Editor({
       }
       if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
-        setZoom((z) => Math.min(4, z * 1.15));
+        zoomBy(1.15);
         return;
       }
       if (mod && e.key === "-") {
         e.preventDefault();
-        setZoom((z) => Math.max(0.25, z / 1.15));
+        zoomBy(1 / 1.15);
         return;
       }
       if (mod) return;
@@ -992,43 +1031,77 @@ export function Editor({
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      setZoom((z) => Math.max(0.25, Math.min(4, z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))));
+      // Zoom towards the cursor so the spot being looked at stays put.
+      captureAnchor(e.clientX, e.clientY);
+      setZoom((z) => Math.max(0.25, Math.min(4, z * Math.exp(-e.deltaY * 0.0045))));
     };
-    let pinch: { d: number; z: number; mx: number; my: number } | null = null;
+    // Pinch is done with a GPU transform on the page column while the fingers move, so it stays
+    // smooth even on long PDFs; the real zoom is set once when the fingers lift, anchored at the
+    // point between them.
+    let pinch: { d: number; z: number; sx: number; sy: number; mx: number; my: number; s: number } | null = null;
     // Fingers only: the Apple Pencil also reports as a touch on iPad and must never pinch or scroll.
     const fingers = (t: TouchList) =>
       Array.from(t).filter((x) => (x as Touch & { touchType?: string }).touchType !== "stylus");
     const dist = (t: Touch[]) =>
       Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const endPinch = () => {
+      if (!pinch) return;
+      const p = pinch;
+      pinch = null;
+      const inner = content.current;
+      const nz = Math.max(0.25, Math.min(4, p.z * p.s));
+      captureAnchor(p.sx, p.sy, p.mx, p.my, true);
+      if (Math.abs(nz - zoomRef.current) < 0.002) {
+        if (inner) {
+          inner.style.transform = "";
+          inner.style.transformOrigin = "";
+        }
+        const pan = anchor.current;
+        anchor.current = null;
+        if (pan) {
+          el.scrollLeft -= p.mx - p.sx;
+          el.scrollTop -= p.my - p.sy;
+        }
+        return;
+      }
+      setZoom(nz);
+    };
     const ts = (e: TouchEvent) => {
       const f = fingers(e.touches);
-      if (f.length === 2 && !penRecently())
-        pinch = {
-          d: dist(f),
-          z: zoomRef.current,
-          mx: (f[0]!.clientX + f[1]!.clientX) / 2,
-          my: (f[0]!.clientY + f[1]!.clientY) / 2,
-        };
+      if (f.length === 2 && !penRecently()) {
+        const mx = (f[0]!.clientX + f[1]!.clientX) / 2,
+          my = (f[0]!.clientY + f[1]!.clientY) / 2;
+        pinch = { d: dist(f), z: zoomRef.current, sx: mx, sy: my, mx, my, s: 1 };
+        const inner = content.current;
+        if (inner) {
+          const r = inner.getBoundingClientRect();
+          inner.style.transformOrigin = `${mx - r.left}px ${my - r.top}px`;
+          inner.style.willChange = "transform";
+        }
+      }
     };
     const tm = (e: TouchEvent) => {
       const f = fingers(e.touches);
       if (penRecently()) {
-        pinch = null;
+        if (pinch) {
+          if (content.current) content.current.style.transform = "";
+          pinch = null;
+        }
         if (e.cancelable) e.preventDefault();
         return;
       }
       if (!pinch || f.length !== 2) return;
       e.preventDefault();
-      const mx = (f[0]!.clientX + f[1]!.clientX) / 2,
-        my = (f[0]!.clientY + f[1]!.clientY) / 2;
-      el.scrollLeft -= mx - pinch.mx;
-      el.scrollTop -= my - pinch.my;
-      pinch.mx = mx;
-      pinch.my = my;
-      setZoom(Math.max(0.25, Math.min(4, pinch.z * (dist(f) / pinch.d))));
+      pinch.mx = (f[0]!.clientX + f[1]!.clientX) / 2;
+      pinch.my = (f[0]!.clientY + f[1]!.clientY) / 2;
+      const s = Math.max(0.25 / pinch.z, Math.min(4 / pinch.z, dist(f) / pinch.d));
+      pinch.s = s;
+      const inner = content.current;
+      if (inner)
+        inner.style.transform = `translate3d(${pinch.mx - pinch.sx}px, ${pinch.my - pinch.sy}px, 0) scale(${s})`;
     };
     const te = (e: TouchEvent) => {
-      if (fingers(e.touches).length < 2) pinch = null;
+      if (fingers(e.touches).length < 2) endPinch();
       if (!e.touches.length) activeTouches.clear();
     };
     el.addEventListener("wheel", wheel, { passive: false });
@@ -1046,6 +1119,41 @@ export function Editor({
   }, [loaded]);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
+  // Optional: toolbars fade away when the screen hasn't been touched for a moment.
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef<number | null>(null);
+  const wake = useCallback(() => {
+    setIdle(false);
+    if (idleTimer.current) window.clearTimeout(idleTimer.current);
+    if (!autoHideRef.current) return;
+    idleTimer.current = window.setTimeout(() => setIdle(true), 2600);
+  }, []);
+  const autoHideRef = useRef(tools.autoHide);
+  autoHideRef.current = tools.autoHide && !tray && !sidebar;
+  useEffect(() => {
+    wake();
+    return () => {
+      if (idleTimer.current) window.clearTimeout(idleTimer.current);
+    };
+  }, [tools.autoHide, tray, sidebar, wake]);
+  // After a zoom, scroll so the same spot of the same page sits under the fingers / cursor.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const a = anchor.current;
+    const inner = content.current;
+    if (a?.clearTransform && inner) {
+      inner.style.transform = "";
+      inner.style.transformOrigin = "";
+      inner.style.willChange = "";
+    }
+    if (!el || !a) return;
+    anchor.current = null;
+    const pageEl = el.querySelector<HTMLElement>(`[data-pid="${a.pid}"]`);
+    if (!pageEl) return;
+    const r = pageEl.getBoundingClientRect();
+    el.scrollLeft += r.left + a.fx * r.width - a.tx;
+    el.scrollTop += r.top + a.fy * r.height - a.ty;
+  }, [zoom]);
   // Opening zoom: on phones show the whole first page; on larger screens fit its width.
   // Measured after the scroller exists (it isn't rendered while the notebook loads).
   const fittedOnOpen = useRef(false);
@@ -1166,16 +1274,22 @@ export function Editor({
 
   return (
     <div
+      onPointerDownCapture={wake}
+      onPointerMoveCapture={(e) => {
+        if (e.pointerType === "mouse") wake();
+      }}
+      onKeyDownCapture={wake}
       className={cn(
         "fixed inset-0 z-50 flex flex-col bg-[#e9f1f1] dark:bg-[#0b1516]",
         presenting && "bg-black",
+        idle && "graphite-idle",
       )}
     >
       {/* Top bar */}
       {!presenting && (
         <header
           className={cn(
-            "flex h-12 shrink-0 items-center gap-0.5 bg-card/95 px-1 backdrop-blur box-content sm:gap-1 sm:px-2",
+            "graphite-chrome flex h-12 shrink-0 items-center gap-0.5 bg-card/95 px-1 backdrop-blur box-content sm:gap-1 sm:px-2",
             mobile
               ? "border-b pt-[env(safe-area-inset-top)] animate-in fade-in slide-in-from-top-2 duration-300"
               : "order-last pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-2 duration-300",
@@ -1437,7 +1551,7 @@ export function Editor({
 
       {/* Toolbar */}
       {!presenting && !readOnly && !mobile && (
-        <div className="order-[9] shrink-0">
+        <div className="graphite-chrome order-[9] shrink-0">
         <Toolbar
           mobile={mobile}
           tray={tray}
@@ -1628,6 +1742,7 @@ export function Editor({
           )}
         >
           <div
+            ref={content}
             className={cn(
               "flex min-w-fit flex-col items-center gap-5 px-4 py-5",
               mobile && "gap-4 px-1.5 pb-32 pt-3",
@@ -1679,7 +1794,7 @@ export function Editor({
         {!presenting && (
           <div
             className={cn(
-              "absolute z-20 flex items-center rounded-full border bg-card/90 text-xs shadow-lg backdrop-blur transition-all duration-300 animate-in fade-in zoom-in-95",
+              "graphite-chrome absolute z-20 flex items-center rounded-full border bg-card/90 text-xs shadow-lg backdrop-blur transition-all duration-300 animate-in fade-in zoom-in-95",
               mobile ? "right-2 top-2" : "bottom-3 left-3",
               inking && "pointer-events-none opacity-0",
             )}
@@ -1730,14 +1845,14 @@ export function Editor({
               <>
                 <button
                   className="grid h-9 w-8 place-items-center"
-                  onClick={() => setZoom((z) => Math.max(0.25, z / 1.2))}
+                  onClick={() => zoomBy(1 / 1.2)}
                   aria-label="Zoom out"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
                 <button
                   className="grid h-9 w-8 place-items-center"
-                  onClick={() => setZoom((z) => Math.min(4, z * 1.2))}
+                  onClick={() => zoomBy(1.2)}
                   aria-label="Zoom in"
                 >
                   <ZoomIn className="h-4 w-4" />
@@ -1813,7 +1928,7 @@ export function Editor({
             size="icon"
             variant="ghost"
             className="h-8 w-8"
-            onClick={() => setZoom((z) => Math.max(0.25, z / 1.2))}
+            onClick={() => zoomBy(1 / 1.2)}
             aria-label="Zoom out"
           >
             <ZoomOut className="h-4 w-4" />
@@ -1825,7 +1940,7 @@ export function Editor({
             size="icon"
             variant="ghost"
             className="h-8 w-8"
-            onClick={() => setZoom((z) => Math.min(4, z * 1.2))}
+            onClick={() => zoomBy(1.2)}
             aria-label="Zoom in"
           >
             <ZoomIn className="h-4 w-4" />
@@ -2745,7 +2860,7 @@ function Toolbar({
     return (
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-[calc(env(safe-area-inset-bottom)+10px)] transition-all duration-300",
+          "graphite-chrome pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-[calc(env(safe-area-inset-bottom)+10px)] transition-all duration-300",
           dim && "translate-y-3 opacity-25",
         )}
       >
@@ -2950,6 +3065,14 @@ function SettingsPopover({
         </label>
         <p className="-mt-2 text-xs text-muted-foreground">
           Off: only a stylus or mouse draws; fingers scroll and pinch-zoom (palm rejection).
+        </p>
+        <label className="flex items-center justify-between gap-3">
+          Hide toolbars when idle
+          <Switch checked={tools.autoHide} onCheckedChange={(v) => setTools({ autoHide: v })} />
+        </label>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          The toolbars fade away when you aren't touching the screen, for a clean page. Touch
+          anywhere to bring them back.
         </p>
         <div className="space-y-2.5 rounded-2xl bg-muted/50 p-3">
           <p className="text-xs font-bold uppercase tracking-wider text-accent">

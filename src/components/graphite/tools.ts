@@ -19,6 +19,8 @@ export type ToolState = {
   laser: { color: string; mode: "trail" | "dot" };
   holdToSnap: boolean;
   fingerDraw: boolean;
+  /** Fade the toolbars away while the screen isn't being touched; any touch brings them back. */
+  autoHide: boolean;
   penFavorites: string[];
   /** Apple Pencil / stylus precision. */
   pencil: {
@@ -45,6 +47,7 @@ export const DEFAULT_TOOLS: ToolState = {
   laser: { color: "#ef4444", mode: "trail" },
   holdToSnap: true,
   fingerDraw: true,
+  autoHide: false,
   penFavorites: ["#0a2e30", "#178C8E", "#dc2626"],
   pencil: { smoothing: 35, pressure: "normal", hover: true, tilt: false },
 };

@@ -889,7 +889,6 @@ export function FocusTimerOverlay() {
           sealedVialsCount={
             (sessionsQuery.data ?? []).filter((s) => s.status === "completed").length
           }
-          currentStreak={0}
           currentSubject={selectedSubject}
         />
       )}

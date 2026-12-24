@@ -36,10 +36,15 @@ export function QuestionOfTheDay() {
 
   return (
     <section className="qotd-card relative overflow-hidden rounded-2xl border bg-card p-6 animate-in fade-in slide-in-from-bottom-3 duration-500 sm:p-8">
+      <span aria-hidden className="qotd-border" />
       <span aria-hidden className="qotd-glow pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
+      <span aria-hidden className="qotd-glow qotd-glow-2 pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full bg-primary/10 blur-3xl" />
+      <span aria-hidden className="qotd-dots pointer-events-none absolute inset-0">
+        <i /><i /><i /><i /><i />
+      </span>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-          <Sparkles className="qotd-spark h-4 w-4" /> Question of the day
+        <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+          <Sparkles className="qotd-spark h-4 w-4" /> <span className="qotd-kicker">Question of the day</span>
         </p>
         <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary animate-in fade-in zoom-in-90 duration-500">
           {subject}
@@ -69,7 +74,7 @@ export function QuestionOfTheDay() {
               onClick={() => pick(L)}
               style={{ animationDelay: `${200 + k * 70}ms` }}
               className={cn(
-                "relative flex items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm leading-snug transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both",
+                "qotd-opt relative flex items-start gap-3 overflow-hidden rounded-xl border bg-card/80 px-4 py-3 text-left text-sm leading-snug transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both",
                 !done && "cursor-pointer hover:-translate-y-0.5 hover:border-accent hover:bg-secondary hover:shadow-md active:scale-[0.98]",
                 right && "qotd-right border-success bg-success-soft",
                 wrong && "qotd-wrong border-destructive bg-danger-soft",

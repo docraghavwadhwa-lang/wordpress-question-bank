@@ -78,7 +78,11 @@ export function PageCanvas(p: PageCanvasProps) {
   const pointerId = useRef<number | null>(null);
   const laser = useRef<{ x: number; y: number; t: number }[]>([]);
   const raf = useRef<number | null>(null);
-  const dpr = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2.5);
+  // Phones draw at up to 2x: sharper than that is invisible but costs a lot of memory and scroll smoothness.
+  const dpr =
+    typeof window === "undefined"
+      ? 1
+      : Math.min(window.devicePixelRatio || 1, window.matchMedia?.("(max-width: 767px)").matches ? 2 : 2.5);
   // Caps each page's pixel size (smaller on phones and low-memory devices) so a zoomed book
   // page never grows into a canvas that stalls or crashes the browser.
   const maxSide = lowMemory() ? 2600 : 4096;

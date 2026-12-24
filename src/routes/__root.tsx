@@ -1,4 +1,5 @@
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SOCIAL_IMAGE } from "@/lib/seo";
+import { ContentProtection } from "@/components/security/ContentProtection";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -191,6 +192,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AppearanceProvider>
         <LibraryTimerProvider>
+          {/* Wide screens: soft drifting light and a faint molecular pattern so the page never looks empty. */}
+          <div aria-hidden className="app-ambient">
+            <span className="app-ambient-orb app-ambient-orb-1" />
+            <span className="app-ambient-orb app-ambient-orb-2" />
+            <span className="app-ambient-orb app-ambient-orb-3" />
+          </div>
+          <ContentProtection />
           <OfflineBanner />
           <AttributionCapture />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

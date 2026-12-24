@@ -96,7 +96,7 @@ export async function buildSuggestions(userId: string): Promise<Suggestion[]> {
       kind: "stale",
       title: `Revisit ${s.subject}`,
       reason: `Last practised ${ago(d)} · ${acc}% accuracy on ${s.attempted} questions`,
-      link: "/#qbanks",
+      link: "/quizzes",
       priority: d >= 21 ? 1 : 2,
       score: 50 + Math.min(40, d),
     });
@@ -112,7 +112,7 @@ export async function buildSuggestions(userId: string): Promise<Suggestion[]> {
       kind: "weak",
       title: `Strengthen ${weak.subject}`,
       reason: `Your lowest accuracy: ${Math.round((weak.correct / weak.attempted) * 100)}% over ${weak.attempted} questions`,
-      link: "/#qbanks",
+      link: "/quizzes",
       priority: 2,
       score: 55,
     });
@@ -143,7 +143,7 @@ export async function buildSuggestions(userId: string): Promise<Suggestion[]> {
         kind: "streak",
         title: `Answer ${left} more ${left === 1 ? "question" : "questions"} today`,
         reason: st.current > 0 ? `Keeps your ${st.current}-day streak alive` : `Your best streak was ${st.longest} days — start a new one`,
-        link: "/#qbanks",
+        link: "/quizzes",
         priority: st.current >= 3 ? 1 : 2,
         score: 80 + Math.min(15, st.current),
       });

@@ -9,6 +9,9 @@ import {
   deviceVoice,
   markListenUsed,
   narrationChunks,
+  streamChunk,
+  tapAudioContext,
+  type StreamPlayer,
   voiceLimited,
   warmExplanation,
 } from "@/lib/explain-audio";
@@ -40,6 +43,8 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const speedRef = useRef(speed);
   const device = useRef(false);
   const pauseTimer = useRef<number | null>(null);
+  const streamCtx = useRef<AudioContext | null>(null);
+  const streaming = useRef<StreamPlayer | null>(null);
   speedRef.current = speed;
   // Reset only when the words change (not when image links in the HTML are rewritten).
   const chunks = useMemo(() => narrationChunks(html), [html]);
@@ -48,6 +53,8 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const cleanup = () => {
     run.current++;
     audio.current?.pause();
+    streaming.current?.stop();
+    streaming.current = null;
     if (pauseTimer.current) window.clearTimeout(pauseTimer.current);
     pauseTimer.current = null;
     if (typeof speechSynthesis !== "undefined" && (device.current || speechSynthesis.speaking))
@@ -164,6 +171,11 @@ export function ListenButton({ html, className }: { html: string; className?: st
     markListenUsed();
     unlockDeviceVoice();
     const a = unlockedAudio();
+    // At normal speed the opening is streamed: it starts speaking while it is still being made.
+    // (Other speeds use whole clips, which keep the pitch natural when sped up.)
+    const ctx =
+      speedRef.current === 1 ? (streamCtx.current ??= tapAudioContext()) : null;
+    if (ctx) void ctx.resume().catch(() => undefined);
     if (voiceLimited()) {
       speakOnDevice(0, run.current);
       return;
@@ -172,13 +184,40 @@ export function ListenButton({ html, className }: { html: string; className?: st
     setState("loading");
     setProgress(0);
     // Fetch the first two chunks straight away; later ones while earlier ones play.
-    const blobs = chunks.map((c, i) => (i < 2 ? chunkAudio(c.text) : null));
+    const blobs = chunks.map((c, i) => ((i === 0 && !ctx) || i === 1 ? chunkAudio(c.text) : null));
     const get = (i: number) => (blobs[i] ??= chunkAudio(chunks[i]!.text));
     for (let i = 0; i < chunks.length; i++) {
       if (run.current !== id) return;
       let url: string;
       try {
-        url = await get(i);
+        if (i === 0 && ctx) {
+          const r = await streamChunk(ctx, chunks[0]!.text).catch((e) => {
+            if (e instanceof AudioLimitError) throw e;
+            return null; // streaming unavailable: use a whole clip instead
+          });
+          if (run.current !== id) {
+            if (r && "player" in r) r.player.stop();
+            return;
+          }
+          if (r && "player" in r) {
+            const ok = await r.player.started.then(
+              () => true,
+              () => false,
+            );
+            if (run.current !== id) return r.player.stop();
+            if (ok) {
+              streaming.current = r.player;
+              setState("playing");
+              await r.player.done;
+              if (run.current !== id) return;
+              streaming.current = null;
+              setProgress(1 / chunks.length);
+              if (chunks[0]!.pauseAfter && chunks.length > 1 && !(await wait(1000, id))) return;
+              continue;
+            }
+          }
+          url = r && "url" in r ? r.url : await get(0);
+        } else url = await get(i);
       } catch (e) {
         if (run.current !== id) return;
         if (e instanceof AudioLimitError && i === 0)
@@ -230,6 +269,16 @@ export function ListenButton({ html, className }: { html: string; className?: st
     if (state === "idle") return void start();
     claimNarration(stopFromOutside.current);
     if (state === "loading") return;
+    if (streaming.current) {
+      if (state === "playing") {
+        streaming.current.pause();
+        setState("paused");
+      } else {
+        streaming.current.resume();
+        setState("playing");
+      }
+      return;
+    }
     if (device.current) {
       if (state === "playing") {
         speechSynthesis.pause();

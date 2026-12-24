@@ -27,7 +27,7 @@ export function FeatureRouteGate({ children }: { children: ReactNode }) {
   const disabled =
     (pathname === "/stats" && !f.enabled("progress")) ||
     (["/plans", "/checkout"].includes(pathname) && !f.enabled("checkout")) ||
-    (pathname === "/" && hash === "qbanks" && !f.enabled("qbanks")) ||
+    (((pathname === "/" && hash === "qbanks") || pathname.startsWith("/quizzes")) && !f.enabled("qbanks")) ||
     (pathname.startsWith("/library") && !f.enabled("library"));
 
   useEffect(() => {

@@ -30,9 +30,9 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
     {
       label: "Quizzes",
       icon: NotebookPen,
-      to: "/",
-      hash: "qbanks",
-      active: pathname === "/" && hash === "qbanks",
+      to: "/quizzes",
+      hash: "",
+      active: pathname.startsWith("/quizzes") || (pathname === "/" && hash === "qbanks"),
       feat: "qbanks" as FeatureKey,
     },
     {
@@ -67,8 +67,9 @@ export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
         {visibleTabs.map((t) => (
           <Link
             key={t.label}
+            data-tour={`nav-${t.label.toLowerCase()}`}
             to={t.to}
-            hash={t.hash}
+            {...(t.hash ? { hash: t.hash } : {})}
             preload={t.to === "/stats" || t.to === "/tests" ? "render" : "intent"}
             onClick={() => {
               if (t.label !== "Progress" && t.label !== "Tests") onHome?.();

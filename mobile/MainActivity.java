@@ -160,6 +160,8 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    // Block screenshots and screen recording of the app's content (also hides it in the recent-apps preview).
+    getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
     showOpening();
     bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
       @Override

@@ -1,3 +1,4 @@
+import { REPLAY_TOUR_EVENT } from "@/components/tour/ProductTour";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import {
   Moon,
   Sun,
   Headphones,
+  Compass,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -164,6 +166,7 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger
+                    data-tour="account"
                     className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-0.5 cursor-pointer"
                     aria-label="Account menu"
                   >
@@ -198,6 +201,15 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                         <ShieldCheck className="h-4 w-4 text-accent" /> Sales desk
                       </DropdownMenuItem>
                     ) : null}
+                    <DropdownMenuItem
+                      onClick={() => {
+                        void navigate({ to: "/" }).then(() =>
+                          window.setTimeout(() => window.dispatchEvent(new Event(REPLAY_TOUR_EVENT)), 400),
+                        );
+                      }}
+                    >
+                      <Compass className="h-4 w-4" /> Take the app tour
+                    </DropdownMenuItem>
                     <GetHelpItem />
                     <AppearanceItem />
                     <DropdownMenuSeparator />

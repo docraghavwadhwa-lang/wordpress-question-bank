@@ -78,7 +78,7 @@ export function chunkText(text: string, max = 900, shortFirst = true): string[] 
   return out;
 }
 
-const VERSION = "v4";
+const VERSION = "v5";
 // Erinome: Gemini's clearest female voice, guided to a natural Indian English accent.
 export const VOICE = "Erinome";
 const SUPABASE_URL =
@@ -121,7 +121,7 @@ function pcmToWav(b64: string, sampleRate: number): Blob {
   return new Blob([header, pcm], { type: "audio/wav" });
 }
 
-const CACHE = "elixir-explain-audio-v4";
+const CACHE = "elixir-explain-audio-v5";
 const memory = new Map<string, Promise<string>>();
 
 /**
@@ -221,9 +221,18 @@ const listenUsed = () => {
  * New clips are only made for students who actually use Listen, so unheard explanations don't
  * use up the voice service's quota.
  */
+let warmedAt = 0;
+/** Keeps the voice service awake (no audio is made) so the first tap starts quickly. */
+function wakeVoiceService() {
+  if (!SUPABASE_URL || Date.now() - warmedAt < 4 * 60_000) return;
+  warmedAt = Date.now();
+  void supabase.functions.invoke("explain-audio", { body: { ping: true } }).catch(() => undefined);
+}
+
 export function warmExplanation(html: string) {
   const first = narrationChunks(html)[0]?.text;
   if (!first) return;
+  wakeVoiceService();
   const generate = listenUsed() && !voiceLimited();
   void chunkAudio(first, { generate })
     .then((u) => memory.set(`${VOICE}:${normalise(first)}`, Promise.resolve(u)))
@@ -253,4 +262,202 @@ export function claimNarration(stop: () => void) {
   for (const s of [...stoppers]) if (s !== stop) s();
   stoppers.add(stop);
   return () => stoppers.delete(stop);
+}
+
+/* ---------- streamed playback: sound starts while the rest is still being spoken ---------- */
+type Ctx = AudioContext;
+/** Create (inside the tap) the audio context streamed clips play through. */
+export function tapAudioContext(): Ctx | null {
+  if (typeof window === "undefined") return null;
+  const C =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!C || typeof ReadableStream === "undefined") return null;
+  try {
+    // iPhone: play through the silent switch, like the regular audio player does.
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = "playback";
+    const ctx = new C();
+    void ctx.resume().catch(() => undefined);
+    // A blank buffer started inside the tap unlocks output on older iOS.
+    const b = ctx.createBuffer(1, 1, 22050);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(ctx.destination);
+    s.start(0);
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+export type StreamPlayer = {
+  /** Resolves once the first sound is playing. */
+  started: Promise<void>;
+  /** Resolves when the clip has finished playing. */
+  done: Promise<void>;
+  pause(): void;
+  resume(): void;
+  stop(): void;
+};
+
+/**
+ * Plays one chunk as it is generated. Returns a ready URL instead when the clip already exists
+ * (or the service answered with a whole clip).
+ */
+export async function streamChunk(
+  ctx: Ctx,
+  raw: string,
+): Promise<{ player: StreamPlayer } | { url: string }> {
+  const text = normalise(raw);
+  const mkey = `${VOICE}:${text}`;
+  const hit = memory.get(mkey);
+  if (hit) return { url: await hit };
+  if (voiceLimited()) throw new AudioLimitError("Voice limit reached");
+  const { data: s } = await supabase.auth.getSession();
+  const token = s.session?.access_token;
+  const anon = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined;
+  if (!token || !SUPABASE_URL) return { url: await chunkAudio(raw) };
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/explain-audio`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(anon ? { apikey: anon } : {}),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text, voice: VOICE, stream: true }),
+  });
+  const type = res.headers.get("content-type") ?? "";
+  if (!/audio\/l16/i.test(type) || !res.body) {
+    const data = (await res.json().catch(() => null)) as {
+      url?: string;
+      audio?: string;
+      sampleRate?: number;
+      detail?: string;
+      error?: string;
+    } | null;
+    if (data?.url) return { url: data.url };
+    if (data?.audio) {
+      const u = URL.createObjectURL(pcmToWav(data.audio, Number(data.sampleRate) || 24000));
+      memory.set(mkey, Promise.resolve(u));
+      return { url: u };
+    }
+    if (/quota|429|RESOURCE_EXHAUSTED/i.test(JSON.stringify(data ?? {}))) {
+      limitedUntil = Date.now() + 10 * 60_000;
+      throw new AudioLimitError("Voice limit reached");
+    }
+    throw new Error(data?.error ?? `Audio failed (${res.status})`);
+  }
+
+  const rate = Number(res.headers.get("x-sample-rate")) || 24000;
+  const reader = res.body.getReader();
+  const sources = new Set<AudioBufferSourceNode>();
+  const all: Uint8Array[] = [];
+  let next = 0;
+  let carry: number | null = null;
+  let stopped = false;
+  let begun = false;
+  let resolveStart!: () => void;
+  let rejectStart!: (e: unknown) => void;
+  const started = new Promise<void>((a, b) => ((resolveStart = a), (rejectStart = b)));
+  let resolveDone!: () => void;
+  const done = new Promise<void>((a) => (resolveDone = a));
+  let pending: Float32Array[] = [];
+  let pendingLen = 0;
+  let last: AudioBufferSourceNode | null = null;
+  let finished = false;
+
+  const flush = () => {
+    if (!pendingLen) return;
+    const buf = ctx.createBuffer(1, pendingLen, rate);
+    const ch = buf.getChannelData(0);
+    let o = 0;
+    for (const p of pending) (ch.set(p, o), (o += p.length));
+    pending = [];
+    pendingLen = 0;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    // Small lead so there is never a gap if the network hiccups.
+    const at = Math.max(next, ctx.currentTime + (begun ? 0.02 : 0.06));
+    src.start(at);
+    next = at + buf.duration;
+    sources.add(src);
+    last = src;
+    src.onended = () => {
+      sources.delete(src);
+      if (finished && src === last) resolveDone();
+    };
+    if (!begun) ((begun = true), resolveStart());
+  };
+
+  void (async () => {
+    try {
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (stopped) return;
+        if (end) break;
+        if (!value?.length) continue;
+        all.push(value);
+        let bytes = value;
+        if (carry !== null) {
+          const m = new Uint8Array(bytes.length + 1);
+          m[0] = carry;
+          m.set(bytes, 1);
+          bytes = m;
+          carry = null;
+        }
+        if (bytes.length % 2) {
+          carry = bytes[bytes.length - 1]!;
+          bytes = bytes.subarray(0, bytes.length - 1);
+        }
+        const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const f = new Float32Array(bytes.length / 2);
+        for (let i = 0; i < f.length; i++) f[i] = v.getInt16(i * 2, true) / 32768;
+        pending.push(f);
+        pendingLen += f.length;
+        // First piece as soon as there is ~0.2 s of speech; later ones in ~0.4 s blocks.
+        if (pendingLen >= rate * (begun ? 0.4 : 0.2)) flush();
+      }
+      flush();
+      finished = true;
+      if (!begun) throw new Error("No audio");
+      if (!sources.size) resolveDone();
+      // Keep the whole clip for replays on this device.
+      const total = all.reduce((n, p) => n + p.length, 0);
+      const pcm = new Uint8Array(total);
+      let o = 0;
+      for (const p of all) (pcm.set(p, o), (o += p.length));
+      let s2 = "";
+      for (let i = 0; i < pcm.length; i += 0x8000)
+        s2 += String.fromCharCode(...pcm.subarray(i, i + 0x8000));
+      const blob = pcmToWav(btoa(s2), rate);
+      memory.set(mkey, Promise.resolve(URL.createObjectURL(blob)));
+    } catch (e) {
+      if (!begun) rejectStart(e);
+      resolveDone();
+    }
+  })();
+
+  return {
+    player: {
+      started,
+      done,
+      pause: () => void ctx.suspend().catch(() => undefined),
+      resume: () => void ctx.resume().catch(() => undefined),
+      stop: () => {
+        stopped = true;
+        void reader.cancel().catch(() => undefined);
+        for (const s of sources) {
+          try {
+            s.stop();
+          } catch {
+            /* already stopped */
+          }
+        }
+        sources.clear();
+        resolveDone();
+      },
+    },
+  };
 }
