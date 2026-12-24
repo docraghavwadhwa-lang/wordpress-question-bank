@@ -119,6 +119,7 @@ export function makeStore(userId: string) {
       const assetIds = new Set<string>();
       for (const p of pages) {
         if (p.bg) assetIds.add(p.bg);
+        if (p.pdf) assetIds.add(p.pdf.asset);
         for (const e of p.elements) if (e.kind === "image") assetIds.add(e.asset);
       }
       for (const c of nb?.cards ?? []) {
@@ -126,6 +127,20 @@ export function makeStore(userId: string) {
         if (c.backImg) assetIds.add(c.backImg);
       }
       if (nb?.thumb) assetIds.add(nb.thumb);
+      // Copies of a notebook (duplicates, extracted pages) share the same book file and pictures:
+      // keep anything another notebook still uses.
+      if (assetIds.size) {
+        let cur = await d.transaction("pages").store.openCursor();
+        while (cur) {
+          const p = cur.value;
+          if (p.notebookId !== id) {
+            if (p.bg) assetIds.delete(p.bg);
+            if (p.pdf) assetIds.delete(p.pdf.asset);
+            for (const e of p.elements) if (e.kind === "image") assetIds.delete(e.asset);
+          }
+          cur = await cur.continue();
+        }
+      }
       const tx = d.transaction(["pages", "recordings", "assets", "notebooks"], "readwrite");
       await Promise.all([
         ...pages.map((p) => tx.objectStore("pages").delete(p.id)),

@@ -82,6 +82,10 @@ export type Page = {
   paper: string;
   /** Asset id of a background (imported PDF page, image or custom template). */
   bg?: string | null;
+  /** A page of a book kept as the original PDF, drawn on demand instead of stored as a picture. */
+  pdf?: { asset: string; page: number } | null;
+  /** Quarter turns clockwise (0–3) for the page background. */
+  rotation?: number;
   elements: Element[];
   bookmarked?: boolean;
   title?: string;

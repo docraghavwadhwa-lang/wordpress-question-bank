@@ -17,13 +17,14 @@ import {
   type Box,
 } from "@/lib/graphite/geometry";
 import type { ToolState } from "./tools";
+import { lowMemory, type BgSource } from "@/lib/graphite/pdf";
 
 export type PageCanvasProps = {
   page: Page;
   zoom: number;
   visible: boolean;
   images: Map<string, HTMLImageElement>;
-  bg: HTMLImageElement | null;
+  bg: BgSource | null;
   tools: ToolState;
   readOnly: boolean;
   faded: ((e: Element) => boolean) | undefined;
@@ -78,7 +79,10 @@ export function PageCanvas(p: PageCanvasProps) {
   const laser = useRef<{ x: number; y: number; t: number }[]>([]);
   const raf = useRef<number | null>(null);
   const dpr = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2.5);
-  const res = Math.min(zoom * dpr, 4096 / Math.max(page.w, page.h));
+  // Caps each page's pixel size (smaller on phones and low-memory devices) so a zoomed book
+  // page never grows into a canvas that stalls or crashes the browser.
+  const maxSide = lowMemory() ? 2600 : 4096;
+  const res = Math.min(zoom * dpr, maxSide / Math.max(page.w, page.h));
   const cssW = page.w * zoom,
     cssH = page.h * zoom;
   const hidden = useRef(new Set<string>());
@@ -86,7 +90,12 @@ export function PageCanvas(p: PageCanvasProps) {
   // Base layer
   useLayoutEffect(() => {
     const c = base.current;
-    if (!c || !p.visible) return;
+    if (!c) return;
+    if (!p.visible) {
+      // Off-screen pages hand their memory back.
+      if (c.width > 1) c.width = c.height = 1;
+      return;
+    }
     c.width = Math.round(page.w * res);
     c.height = Math.round(page.h * res);
     const ctx = c.getContext("2d")!;

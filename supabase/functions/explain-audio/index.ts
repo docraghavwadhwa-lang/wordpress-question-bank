@@ -15,16 +15,18 @@ const json = (body: unknown, status = 200) =>
   });
 
 const MODELS = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
-const VOICES = new Set(["Kore", "Charon", "Aoede", "Puck", "Sulafat", "Iapetus"]);
+const VOICES = new Set(["Erinome", "Despina", "Sulafat", "Kore", "Aoede", "Charon", "Puck", "Iapetus"]);
 const MAX_CHARS = 1800;
 const BUCKET = "explain-audio";
-const VERSION = "v3";
+const VERSION = "v4";
 
 const STYLE =
-  "You are an experienced Indian medical professor reading an MCQ explanation to a NEET PG student. " +
-  "Speak as a calm, clear female teacher in a warm, neutral Indian English accent at a natural, normal speaking pace — never rushed — with natural pauses between sentences. " +
-  "Pronounce every medical term, drug name, eponym, organism and anatomical word correctly as doctors do. " +
-  "Read abbreviations the way clinicians say them (for example 'mg' as milligrams, 'IV' as I-V, 'ECG' as E-C-G). " +
+  "Read this NEET PG explanation aloud as a senior Indian woman doctor teaching a student she likes. " +
+  "Use a natural, educated Indian English accent (as spoken by doctors in Delhi or Mumbai): soft retroflex consonants, clear vowels, no American or British imitation. " +
+  "Speak fluently and smoothly at a relaxed conversational pace, in full flowing sentences — never word by word, never robotic, never rushed. " +
+  "Articulate every syllable crisply. Lift your voice slightly on key facts and take a short natural breath at commas and full stops. " +
+  "Pronounce medical terms, drug names, eponyms, organisms and anatomy exactly as Indian doctors do. " +
+  "Say abbreviations as clinicians say them (for example 'mg' as milligrams, 'IV' as I-V, 'ECG' as E-C-G, 'MI' as M-I). " +
   "Read only the text below, without adding anything:\n\n";
 
 /** Must match audioKey() in src/lib/explain-audio.ts. */
@@ -77,7 +79,7 @@ serve(async (req) => {
       .trim()
       .slice(0, MAX_CHARS);
     if (!text) return json({ error: "Nothing to read." }, 400);
-    const voice = VOICES.has(body?.voice) ? body.voice : "Kore";
+    const voice = VOICES.has(body?.voice) ? body.voice : "Erinome";
     const key = await audioKey(voice, text);
     const publicUrl = `${url}/storage/v1/object/public/${BUCKET}/${key}.wav`;
 

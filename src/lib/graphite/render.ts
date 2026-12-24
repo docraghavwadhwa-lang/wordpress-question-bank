@@ -1,3 +1,4 @@
+import { bgReady, type BgSource } from "./pdf";
 import type { Element, Page, StrokeEl, TemplateId, TextEl } from "./types";
 import { isDarkPaper } from "./types";
 
@@ -468,12 +469,25 @@ export function drawElement(ctx: CanvasRenderingContext2D, e: Element, o: Render
 export function drawPage(
   ctx: CanvasRenderingContext2D,
   page: Page,
-  bg: HTMLImageElement | null | undefined,
+  bg: BgSource | null | undefined,
   o: RenderOpts,
 ) {
-  drawTemplate(ctx, bg ? "blank" : page.template, page.w, page.h, page.paper);
-  if (bg?.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0, page.w, page.h);
-  if (bg && page.template !== "blank") {
+  const hasBg = !!bg || !!page.pdf;
+  drawTemplate(ctx, hasBg ? "blank" : page.template, page.w, page.h, page.paper);
+  if (bgReady(bg)) {
+    const r = ((page.rotation ?? 0) % 4 + 4) % 4;
+    if (!r) ctx.drawImage(bg, 0, 0, page.w, page.h);
+    else {
+      // Rotated pages: the picture keeps its own shape, turned to fit the page.
+      ctx.save();
+      ctx.translate(page.w / 2, page.h / 2);
+      ctx.rotate((r * Math.PI) / 2);
+      const [dw, dh] = r % 2 ? [page.h, page.w] : [page.w, page.h];
+      ctx.drawImage(bg, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
+  }
+  if (hasBg && page.template !== "blank") {
     ctx.save();
     ctx.globalAlpha = 0.8;
     drawTemplateLinesOnly(ctx, page);
@@ -486,12 +500,20 @@ export function drawPage(
     if (!(e.kind === "stroke" && e.tool === "highlighter")) drawElement(ctx, e, o);
 }
 
+// One small reusable canvas for ruled lines over picture/PDF pages, instead of a new
+// page-sized canvas on every redraw.
+const lineCache = new Map<string, HTMLCanvasElement>();
 function drawTemplateLinesOnly(ctx: CanvasRenderingContext2D, page: Page) {
-  const c = document.createElement("canvas");
-  c.width = page.w;
-  c.height = page.h;
-  const x = c.getContext("2d")!;
-  drawTemplate(x, page.template, page.w, page.h, "rgba(0,0,0,0)");
+  const key = `${page.template}:${page.w}x${page.h}`;
+  let c = lineCache.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = page.w;
+    c.height = page.h;
+    drawTemplate(c.getContext("2d")!, page.template, page.w, page.h, "rgba(0,0,0,0)");
+    if (lineCache.size > 6) lineCache.delete(lineCache.keys().next().value!);
+    lineCache.set(key, c);
+  }
   ctx.drawImage(c, 0, 0);
 }
 

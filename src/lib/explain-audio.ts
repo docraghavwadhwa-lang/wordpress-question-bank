@@ -78,8 +78,9 @@ export function chunkText(text: string, max = 900, shortFirst = true): string[] 
   return out;
 }
 
-const VERSION = "v3";
-export const VOICE = "Kore";
+const VERSION = "v4";
+// Erinome: Gemini's clearest female voice, guided to a natural Indian English accent.
+export const VOICE = "Erinome";
 const SUPABASE_URL =
   (import.meta.env["VITE_SUPABASE_URL"] as string | undefined)?.replace(/\/+$/, "") ?? "";
 /** Must match the text normalisation in supabase/functions/explain-audio. */
@@ -120,7 +121,7 @@ function pcmToWav(b64: string, sampleRate: number): Blob {
   return new Blob([header, pcm], { type: "audio/wav" });
 }
 
-const CACHE = "elixir-explain-audio-v3";
+const CACHE = "elixir-explain-audio-v4";
 const memory = new Map<string, Promise<string>>();
 
 /**

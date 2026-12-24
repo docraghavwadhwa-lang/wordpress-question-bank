@@ -68,6 +68,12 @@ import {
   Layers,
   Smile,
   Tags,
+  RotateCw,
+  FileOutput,
+  Share2,
+  ListTree,
+  Columns2,
+  Rows2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -114,6 +120,14 @@ import {
   toBlob,
 } from "@/lib/graphite/io";
 import { PageCanvas, activeTouches, penRecently } from "./PageCanvas";
+import {
+  bgKey,
+  bucketFor,
+  cachedPdfPage,
+  renderPdfPage,
+  thumbBg,
+  type BgSource,
+} from "@/lib/graphite/pdf";
 import { loadTools, saveTools, type ToolState } from "./tools";
 import {
   EMOJI_STICKERS,
@@ -141,6 +155,13 @@ export function Editor({
   const [loaded, setLoaded] = useState(false);
   const [tools, setToolsState] = useState<ToolState>(loadTools);
   const [zoom, setZoom] = useState(1);
+  // The zoom the page pictures are drawn for: follows the real zoom once pinching settles,
+  // so book pages are re-drawn sharp after a zoom instead of on every frame of it.
+  const [settledZoom, setSettledZoom] = useState(1);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettledZoom(zoom), 220);
+    return () => window.clearTimeout(t);
+  }, [zoom]);
   const [layout, setLayout] = useState<"vertical" | "horizontal">(
     () => (localStorage.getItem("graphite-layout") as "vertical" | "horizontal") || "vertical",
   );
@@ -157,7 +178,7 @@ export function Editor({
   const [tray, setTray] = useState(false);
   const [inking, setInking] = useState(false);
   const [images, setImages] = useState(new Map<string, HTMLImageElement>());
-  const [bgs, setBgs] = useState(new Map<string, HTMLImageElement>());
+  const [bgs, setBgs] = useState(new Map<string, BgSource>());
   const [pageDialog, setPageDialog] = useState<null | { scope: "new" | "this" | "all" }>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [recording, setRecording] = useState<{
@@ -269,41 +290,83 @@ export function Editor({
   );
 
   // Load images & backgrounds only for pages on or near the screen, and let go of the rest,
-  // so a 500-page PDF holds a handful of page pictures in memory instead of all of them.
+  // so a 900-page book holds a handful of page pictures in memory instead of all of them.
+  // Book (PDF) pages are drawn on demand at the size the screen needs: a quick small version
+  // first, then a sharp one, the current page before its neighbours.
+  const bgWidth = useRef(new Map<string, number>());
   useEffect(() => {
     let live = true;
+    const near = pages.filter((p) => visible.has(p.id) || p.index === current);
+    const keepBg = new Set(near.map((p) => bgKey(p)).filter(Boolean) as string[]);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const wanted = () => live;
+    // Pages furthest from the current one first, so the current page (queued last) draws first.
+    const order = [...near].sort(
+      (x, y) => Math.abs(y.index - current) - Math.abs(x.index - current),
+    );
+    for (const p of order) {
+      if (!p.pdf) continue;
+      const key = bgKey(p)!;
+      const need = bucketFor(p.w * settledZoom * dpr);
+      const have = bgWidth.current.get(key) ?? 0;
+      if (have >= need) continue;
+      const pdf = p.pdf;
+      const apply = (c: HTMLCanvasElement, w: number) => {
+        if ((bgWidth.current.get(key) ?? 0) >= w) return;
+        bgWidth.current.set(key, w);
+        setBgs((m) => new Map(m).set(key, c));
+      };
+      const cached = cachedPdfPage(pdf);
+      if (cached && cached.w > have) apply(cached.canvas, cached.w);
+      if (!have && !cached && need > 760)
+        void renderPdfPage(store, pdf, 600, wanted)
+          .then((c) => live && apply(c, 600))
+          .catch(() => undefined);
+      void renderPdfPage(store, pdf, need, wanted)
+        .then((c) => live && apply(c, need))
+        .catch(() => undefined);
+    }
     void (async () => {
-      const near = pages.filter((p) => visible.has(p.id) || p.index === current);
-      const keepBg = new Set(near.map((p) => p.bg).filter(Boolean) as string[]);
       const keepImg = new Set<string>();
       for (const p of near)
         for (const e of p.elements) if (e.kind === "image") keepImg.add(e.asset);
       const needImg = [...keepImg].filter((id) => !images.has(id));
-      const needBg = [...keepBg].filter((id) => !bgs.has(id));
+      const needBg = near
+        .filter((p) => p.bg && !p.pdf && !bgs.has(p.bg))
+        .map((p) => p.bg!);
       const dropBg = [...bgs.keys()].some((id) => !keepBg.has(id));
       const dropImg = images.size > 80 && [...images.keys()].some((id) => !keepImg.has(id));
       if (!needImg.length && !needBg.length && !dropBg && !dropImg) return;
-      const ni = new Map(images),
-        nbg = new Map(bgs);
+      const ni = new Map(images);
+      const loadedBg = new Map<string, BgSource>();
       for (const id of needImg) {
         const u = await store.assetUrl(id);
         if (u) ni.set(id, await loadImage(u).catch(() => new Image()));
       }
       for (const id of needBg) {
         const u = await store.assetUrl(id);
-        if (u) nbg.set(id, await loadImage(u).catch(() => new Image()));
+        if (u) loadedBg.set(id, await loadImage(u).catch(() => new Image()));
       }
-      for (const id of [...nbg.keys()]) if (!keepBg.has(id)) nbg.delete(id);
+      if (!live) return;
       if (dropImg) for (const id of [...ni.keys()]) if (!keepImg.has(id)) ni.delete(id);
-      if (live) {
-        if (needImg.length || dropImg) setImages(ni);
-        if (needBg.length || dropBg) setBgs(nbg);
-      }
+      if (needImg.length || dropImg) setImages(ni);
+      if (needBg.length || dropBg)
+        setBgs((m) => {
+          const n = new Map(m);
+          for (const [k, v] of loadedBg) n.set(k, v);
+          for (const k of [...n.keys()])
+            if (!keepBg.has(k)) {
+              n.delete(k);
+              bgWidth.current.delete(k);
+            }
+          return n;
+        });
     })();
     return () => {
       live = false;
     };
-  }, [pages, store, images, bgs, visible, current]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, store, visible, current, settledZoom]);
 
   // Track which pages are on screen (render only those) and the current page.
   useEffect(() => {
@@ -438,6 +501,108 @@ export function Editor({
     next.splice(to, 0, p!);
     commitPages(next);
   }
+  /* ---------- Page overview actions ---------- */
+  const [overview, setOverview] = useState(false);
+  const pageClip = useRef<Page[]>([]);
+  const insertAt = useRef<number | null>(null);
+  const copyPages = (ids: string[]) => {
+    pageClip.current = pages.filter((p) => ids.includes(p.id));
+    force((x) => x + 1);
+    toast.success(`${ids.length} page${ids.length > 1 ? "s" : ""} copied`);
+  };
+  const cutPages = (ids: string[]) => {
+    pageClip.current = pages.filter((p) => ids.includes(p.id));
+    const rest = pages.filter((p) => !ids.includes(p.id));
+    commitPages(rest.length ? rest : [newPage()]);
+    setCurrent((c) => Math.min(c, Math.max(0, rest.length - 1)));
+    toast(`${ids.length} page${ids.length > 1 ? "s" : ""} cut`, {
+      action: { label: "Undo", onClick: doUndo },
+    });
+  };
+  const pastePages = (afterId: string | null) => {
+    if (!pageClip.current.length) return;
+    const at = afterId ? pages.findIndex((p) => p.id === afterId) + 1 : pages.length;
+    const copies = pageClip.current.map((p) => ({
+      ...p,
+      id: uid(),
+      notebookId,
+      elements: p.elements.map((e) => ({ ...e, id: uid() })),
+    }));
+    const next = [...pages];
+    next.splice(at, 0, ...copies);
+    commitPages(next);
+    toast.success(`Pasted ${copies.length} page${copies.length > 1 ? "s" : ""}`);
+  };
+  const rotatePages = (ids: string[]) =>
+    commitPages(
+      pages.map((p) => {
+        if (!ids.includes(p.id)) return p;
+        // A quarter turn clockwise: the page swaps its width and height and the ink turns with it.
+        const m: [number, number, number, number, number, number] = [0, 1, -1, 0, p.h, 0];
+        return {
+          ...p,
+          w: p.h,
+          h: p.w,
+          rotation: ((p.rotation ?? 0) + 1) % 4,
+          elements: p.elements.map((e) => transform(e, m, Math.PI / 2)),
+        };
+      }),
+    );
+  const bookmarkPages = (ids: string[]) => {
+    const on = pages.filter((p) => ids.includes(p.id)).some((p) => !p.bookmarked);
+    commitPages(pages.map((p) => (ids.includes(p.id) ? { ...p, bookmarked: on } : p)));
+    toast.success(on ? "Bookmarked" : "Bookmarks removed");
+  };
+  const deletePages = (ids: string[]) => {
+    const rest = pages.filter((p) => !ids.includes(p.id));
+    commitPages(rest.length ? rest : [newPage()]);
+    setCurrent((c) => Math.min(c, Math.max(0, rest.length - 1)));
+    toast(`${ids.length} page${ids.length > 1 ? "s" : ""} deleted`, {
+      action: { label: "Undo", onClick: doUndo },
+    });
+  };
+  const extractPages = async (ids: string[]) => {
+    const pick = pages.filter((p) => ids.includes(p.id));
+    const id = uid();
+    const now = Date.now();
+    await store.putNotebook({
+      ...nb!,
+      id,
+      title: `${nb!.title} – pages`,
+      createdAt: now,
+      updatedAt: now,
+      openedAt: now,
+      favorite: false,
+      trashedAt: null,
+      pageCount: pick.length,
+      thumb: null,
+    });
+    await store.putPages(
+      pick.map((p, i) => ({
+        ...p,
+        id: uid(),
+        notebookId: id,
+        index: i,
+        elements: p.elements.map((e) => ({ ...e, id: uid() })),
+      })),
+    );
+    toast.success(`Made a new notebook with ${pick.length} page${pick.length > 1 ? "s" : ""}`);
+  };
+  const sharePages = (ids: string[]) =>
+    void (async () => {
+      setBusy("Preparing PDF…");
+      try {
+        await exportPdf(
+          store,
+          nb!.title,
+          pages.filter((p) => ids.includes(p.id)),
+          (d, t) => setBusy(`Preparing PDF… ${d}/${t}`),
+        );
+      } finally {
+        setBusy(null);
+      }
+    })();
+
   function patchPage(i: number, patch: Partial<Page>) {
     commitPages(pages.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   }
@@ -637,13 +802,14 @@ export function Editor({
 
   /* ---------- Import / export ---------- */
   async function addPdf(file: File) {
-    setBusy("Importing PDF…");
+    setBusy("Reading PDF…");
     try {
       const ps = await importPdf(store, file, notebookId, 0, (d, t) =>
-        setBusy(`Importing PDF… ${d}/${t}`),
+        setBusy(`Reading PDF… ${d}/${t} pages`),
       );
-      const next = [...pages];
-      next.splice(current + 1, 0, ...ps);
+      const next = [...pagesRef.current];
+      next.splice(insertAt.current ?? current + 1, 0, ...ps);
+      insertAt.current = null;
       commitPages(next);
       toast.success(`Added ${ps.length} pages`);
     } catch (e) {
@@ -959,7 +1125,7 @@ export function Editor({
     zoom,
     visible: layout === "horizontal" || visible.has(p.id),
     images,
-    bg: p.bg ? (bgs.get(p.bg) ?? null) : null,
+    bg: bgs.get(bgKey(p) ?? "") ?? null,
     tools: presenting ? { ...tools, tool: "laser" as const } : tools,
     readOnly,
     faded,
@@ -1007,7 +1173,14 @@ export function Editor({
     >
       {/* Top bar */}
       {!presenting && (
-        <header className="flex h-12 shrink-0 items-center gap-0.5 border-b bg-card/95 px-1 pt-[env(safe-area-inset-top)] backdrop-blur box-content sm:gap-1 animate-in fade-in slide-in-from-top-2 duration-300 sm:px-2">
+        <header
+          className={cn(
+            "flex h-12 shrink-0 items-center gap-0.5 bg-card/95 px-1 backdrop-blur box-content sm:gap-1 sm:px-2",
+            mobile
+              ? "border-b pt-[env(safe-area-inset-top)] animate-in fade-in slide-in-from-top-2 duration-300"
+              : "order-last pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-2 duration-300",
+          )}
+        >
           <Button
             size="icon"
             variant="ghost"
@@ -1028,7 +1201,10 @@ export function Editor({
             <PanelLeft className="h-5 w-5" />
           </Button>
           <input
-            className="w-24 min-w-0 flex-1 truncate rounded bg-transparent px-1 font-display text-lg text-primary outline-none transition-colors focus:bg-secondary sm:w-56 sm:flex-none"
+            className={cn(
+              "w-24 min-w-0 flex-1 truncate bg-transparent px-1 font-display text-lg text-primary outline-none transition-colors focus:bg-secondary sm:w-56 sm:flex-none",
+              mobile ? "rounded" : "h-9 rounded-full bg-secondary/70 px-4 text-center",
+            )}
             value={nb.title}
             onChange={(e) => setNb({ ...nb, title: e.target.value })}
             onBlur={() =>
@@ -1261,6 +1437,7 @@ export function Editor({
 
       {/* Toolbar */}
       {!presenting && !readOnly && !mobile && (
+        <div className="order-[9] shrink-0">
         <Toolbar
           mobile={mobile}
           tray={tray}
@@ -1275,6 +1452,7 @@ export function Editor({
           canPaste={!!clipboard.current}
           onPaste={() => paste()}
         />
+        </div>
       )}
       {readOnly && !presenting && (
         <div className="flex items-center justify-center gap-2 border-b bg-secondary py-1.5 text-xs text-muted-foreground">
@@ -1333,9 +1511,9 @@ export function Editor({
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {sidebar === "pages" && (
                 <PageList
+                  store={store}
                   pages={pages}
                   current={current}
-                  bgs={bgs}
                   images={images}
                   onGo={goTo}
                   onMove={movePage}
@@ -1498,13 +1676,23 @@ export function Editor({
             )}
           </div>
         </div>
-        {mobile && !presenting && (
+        {!presenting && (
           <div
             className={cn(
-              "absolute right-2 top-2 z-20 flex items-center rounded-full border bg-card/90 text-xs shadow-lg backdrop-blur transition-opacity duration-300 animate-in fade-in",
+              "absolute z-20 flex items-center rounded-full border bg-card/90 text-xs shadow-lg backdrop-blur transition-all duration-300 animate-in fade-in zoom-in-95",
+              mobile ? "right-2 top-2" : "bottom-3 left-3",
               inking && "pointer-events-none opacity-0",
             )}
           >
+            <button
+              className="grid h-9 w-9 place-items-center rounded-full text-primary transition-transform active:scale-90"
+              onClick={() => setOverview(true)}
+              aria-label="Page overview"
+              title="Page overview"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+            <span className="h-5 w-px bg-border" />
             <button
               className="grid h-9 w-8 place-items-center disabled:opacity-30"
               disabled={current === 0}
@@ -1515,10 +1703,11 @@ export function Editor({
             </button>
             <button
               className="px-1 font-semibold tabular-nums"
-              onClick={() => setSidebar("pages")}
+              onClick={() => setOverview(true)}
               aria-label="All pages"
             >
-              {current + 1}/{pages.length}
+              {current + 1}
+              <span className="font-normal text-muted-foreground"> of {pages.length}</span>
             </button>
             <button
               className="grid h-9 w-8 place-items-center disabled:opacity-30"
@@ -1537,6 +1726,27 @@ export function Editor({
               <Maximize2 className="h-3.5 w-3.5" />
               {Math.round(zoom * 100)}%
             </button>
+            {!mobile && (
+              <>
+                <button
+                  className="grid h-9 w-8 place-items-center"
+                  onClick={() => setZoom((z) => Math.max(0.25, z / 1.2))}
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <button
+                  className="grid h-9 w-8 place-items-center"
+                  onClick={() => setZoom((z) => Math.min(4, z * 1.2))}
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                <button className="h-9 rounded-r-full pl-1 pr-3 font-semibold" onClick={fitPage}>
+                  Fit page
+                </button>
+              </>
+            )}
           </div>
         )}
         {mobile && !presenting && !readOnly && !sidebar && (
@@ -1561,7 +1771,7 @@ export function Editor({
       <footer
         className={cn(
           "flex h-10 shrink-0 items-center gap-1 border-t bg-card px-2 text-xs",
-          mobile && !presenting && "hidden",
+          !presenting && "hidden",
           presenting && "absolute inset-x-0 bottom-0 border-0 bg-black/50 text-white",
         )}
       >
@@ -1626,8 +1836,47 @@ export function Editor({
         </div>
       </footer>
 
+      {overview && (
+        <PageOverview
+          store={store}
+          title={nb?.title ?? ""}
+          pages={pages}
+          current={current}
+          images={images}
+          canUndo={undo.current.length > 0}
+          canRedo={redo.current.length > 0}
+          canPaste={pageClip.current.length > 0}
+          onUndo={doUndo}
+          onRedo={doRedo}
+          onClose={() => setOverview(false)}
+          onGo={(i) => {
+            setOverview(false);
+            setTimeout(() => goTo(i), 40);
+          }}
+          onMove={movePage}
+          onInsertBlank={(at) => {
+            const next = [...pages];
+            next.splice(at, 0, newPage());
+            commitPages(next);
+          }}
+          onInsertPdf={() => {
+            insertAt.current = null;
+            pdfInput.current?.click();
+          }}
+          onInsertImages={() => imgInput.current?.click()}
+          onCut={cutPages}
+          onCopy={copyPages}
+          onPaste={pastePages}
+          onRotate={rotatePages}
+          onBookmark={bookmarkPages}
+          onDelete={deletePages}
+          onExtract={(ids) => void extractPages(ids)}
+          onShare={sharePages}
+        />
+      )}
+
       {busy && (
-        <div className="absolute inset-0 z-[60] grid place-items-center bg-black/30">
+        <div className="absolute inset-0 z-[80] grid place-items-center bg-black/30">
           <div className="rounded-xl bg-card px-6 py-4 font-semibold text-primary shadow-lg">
             {busy}
           </div>
@@ -2540,7 +2789,7 @@ function Toolbar({
     );
 
   return (
-    <div className="shrink-0 border-b bg-card/80 backdrop-blur">
+    <div className={cn("shrink-0 bg-card/80 backdrop-blur", mobile ? "border-b" : "border-y")}>
       <div className="no-scrollbar overflow-x-auto px-2 py-1.5">
         {/* Centred, so tools and their options sit evenly under the title bar. */}
         <div className="mx-auto flex w-max items-center gap-1 rounded-2xl border bg-card px-1.5 py-1 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300">
@@ -2794,38 +3043,80 @@ function SettingsPopover({
 }
 
 /* ---------------- Side panels ---------------- */
+/** A page thumbnail. Draws only once it scrolls into view, from a small cached picture. */
 function Thumb({
+  store,
   page,
-  bg,
   images,
+  width = 150,
+  className,
 }: {
+  store: Store;
   page: Page;
-  bg: HTMLImageElement | null;
   images: Map<string, HTMLImageElement>;
+  width?: number;
+  className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const s = 150 / page.w;
+  const [seen, setSeen] = useState(false);
+  const [bg, setBg] = useState<HTMLImageElement | null>(null);
+  const s = width / page.w;
   useEffect(() => {
     const c = ref.current;
-    if (!c) return;
-    c.width = 150 * 2;
+    if (!c || seen) return;
+    const io = new IntersectionObserver(
+      (en) => {
+        if (en.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(c);
+    return () => io.disconnect();
+  }, [seen]);
+  useEffect(() => {
+    if (!seen || (!page.bg && !page.pdf)) return;
+    let live = true;
+    void thumbBg(store, page, () => live)
+      .then((b) => live && setBg(b))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [seen, store, page.bg, page.pdf?.asset, page.pdf?.page]);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !seen) return;
+    c.width = Math.round(width * 2);
     c.height = Math.round(page.h * s * 2);
     const ctx = c.getContext("2d")!;
     ctx.setTransform(s * 2, 0, 0, s * 2, 0, 0);
     drawPage(ctx, page, bg, { images, paper: page.paper });
-  }, [page, bg, images, s]);
+  }, [page, bg, images, s, seen, width]);
+  const loading = seen && (page.bg || page.pdf) && !bg;
   return (
-    <canvas
-      ref={ref}
-      style={{ width: 150, height: page.h * s }}
-      className="rounded-sm bg-white shadow ring-1 ring-black/10"
-    />
+    <span className="relative block">
+      <canvas
+        ref={ref}
+        style={{ width, height: page.h * s }}
+        className={cn(
+          "block rounded-md bg-white shadow-sm ring-1 ring-black/10 transition-opacity duration-300",
+          loading && "opacity-60",
+          className,
+        )}
+      />
+      {loading && (
+        <span className="absolute inset-0 animate-pulse rounded-md bg-gradient-to-b from-[#eef7f7] to-white" />
+      )}
+    </span>
   );
 }
 function PageList({
+  store,
   pages,
   current,
-  bgs,
   images,
   onGo,
   onMove,
@@ -2834,9 +3125,9 @@ function PageList({
   onBookmark,
   onAdd,
 }: {
+  store: Store;
   pages: Page[];
   current: number;
-  bgs: Map<string, HTMLImageElement>;
   images: Map<string, HTMLImageElement>;
   onGo: (i: number) => void;
   onMove: (a: number, b: number) => void;
@@ -2864,7 +3155,7 @@ function PageList({
           )}
         >
           <button onClick={() => onGo(i)} className="block">
-            <Thumb page={p} bg={p.bg ? (bgs.get(p.bg) ?? null) : null} images={images} />
+            <Thumb store={store} page={p} images={images} />
           </button>
           <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
             <span className="truncate">
@@ -3225,5 +3516,285 @@ function PageSetupDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ---------- Page overview: every page as a grid, with page actions ---------- */
+function PageOverview({
+  store,
+  title,
+  pages,
+  current,
+  images,
+  canUndo,
+  canRedo,
+  canPaste,
+  onUndo,
+  onRedo,
+  onClose,
+  onGo,
+  onMove,
+  onInsertBlank,
+  onInsertPdf,
+  onInsertImages,
+  onCut,
+  onCopy,
+  onPaste,
+  onRotate,
+  onBookmark,
+  onDelete,
+  onExtract,
+  onShare,
+}: {
+  store: Store;
+  title: string;
+  pages: Page[];
+  current: number;
+  images: Map<string, HTMLImageElement>;
+  canUndo: boolean;
+  canRedo: boolean;
+  canPaste: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onClose: () => void;
+  onGo: (i: number) => void;
+  onMove: (from: number, to: number) => void;
+  onInsertBlank: (at: number) => void;
+  onInsertPdf: () => void;
+  onInsertImages: () => void;
+  onCut: (ids: string[]) => void;
+  onCopy: (ids: string[]) => void;
+  onPaste: (afterId: string | null) => void;
+  onRotate: (ids: string[]) => void;
+  onBookmark: (ids: string[]) => void;
+  onDelete: (ids: string[]) => void;
+  onExtract: (ids: string[]) => void;
+  onShare: (ids: string[]) => void;
+}) {
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [drag, setDrag] = useState<number | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const [tileW, setTileW] = useState(150);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const fit = () => {
+      const w = el.clientWidth;
+      const cols = w < 420 ? 3 : w < 720 ? 4 : w < 1000 ? 6 : 7;
+      setTileW(Math.floor((w - 16 * (cols + 1)) / cols));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Open on the page being read.
+  useEffect(() => {
+    const id = pages[current]?.id;
+    if (id) grid.current?.querySelector(`[data-ov="${id}"]`)?.scrollIntoView({ block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Drop selected pages that no longer exist (after cut / delete / undo).
+  useEffect(() => {
+    setSel((s) => {
+      const ids = new Set(pages.map((p) => p.id));
+      const n = new Set([...s].filter((x) => ids.has(x)));
+      return n.size === s.size ? s : n;
+    });
+  }, [pages]);
+  const ids = pages.filter((p) => sel.has(p.id)).map((p) => p.id);
+  const none = !ids.length;
+  const lastSel = ids[ids.length - 1] ?? null;
+  const toggle = (id: string) =>
+    setSel((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const actions: {
+    icon: typeof Plus;
+    label: string;
+    go?: () => void;
+    off?: boolean;
+    danger?: boolean;
+    menu?: boolean;
+  }[] = [
+    { icon: Plus, label: "Insert", menu: true },
+    { icon: Scissors, label: "Cut", go: () => onCut(ids), off: none },
+    { icon: Copy, label: "Copy", go: () => onCopy(ids), off: none },
+    { icon: ClipboardPaste, label: "Paste", go: () => onPaste(lastSel), off: !canPaste },
+    { icon: RotateCw, label: "Rotate", go: () => onRotate(ids), off: none },
+    { icon: Bookmark, label: "Bookmark", go: () => onBookmark(ids), off: none },
+    { icon: Trash2, label: "Delete", go: () => onDelete(ids), off: none, danger: true },
+    { icon: FileOutput, label: "Extract", go: () => onExtract(ids), off: none },
+    { icon: Share2, label: "Share", go: () => onShare(ids), off: none },
+  ];
+  const insertAt = lastSel ? pages.findIndex((p) => p.id === lastSel) + 1 : pages.length;
+  return (
+    <div className="fixed inset-0 z-[70] flex flex-col bg-[#e9f1f1] animate-in fade-in zoom-in-[0.98] duration-300 dark:bg-[#0b1516]">
+      <header className="flex shrink-0 items-center gap-2 bg-gradient-to-r from-[#0b3a3c] to-[#0e4c4e] px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] text-white">
+        <button
+          onClick={onClose}
+          aria-label="Close page overview"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-all duration-200 hover:bg-white/20 active:scale-90"
+        >
+          <X className="h-5 w-5" />
+        </button>
+        <div className="flex shrink-0 items-center rounded-full bg-white/10">
+          <button
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
+            className="grid h-10 w-10 place-items-center rounded-full transition-opacity disabled:opacity-35"
+          >
+            <Undo2 className="h-5 w-5" />
+          </button>
+          <button
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+            className="grid h-10 w-10 place-items-center rounded-full transition-opacity disabled:opacity-35"
+          >
+            <Redo2 className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="truncate font-display text-lg leading-tight">{title}</p>
+          <p className="text-[11px] text-[#5fcfcb]">
+            {selecting ? `${ids.length} selected` : `${pages.length} pages`}
+          </p>
+        </div>
+        {selecting && (
+          <button
+            onClick={() =>
+              setSel(ids.length === pages.length ? new Set() : new Set(pages.map((p) => p.id)))
+            }
+            className="hidden h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-[#5fcfcb] sm:block"
+          >
+            {ids.length === pages.length ? "Select none" : "Select all"}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            setSelecting((v) => !v);
+            setSel(new Set());
+          }}
+          className={cn(
+            "h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-all duration-200 active:scale-95",
+            selecting ? "bg-[#5fcfcb] text-[#0b3a3c]" : "bg-white text-[#0b3a3c]",
+          )}
+        >
+          {selecting ? "Done" : "Select"}
+        </button>
+      </header>
+      <div className="no-scrollbar flex shrink-0 items-center gap-1 overflow-x-auto border-b bg-card/95 px-2 py-1.5 shadow-sm backdrop-blur sm:justify-center">
+        {actions.map((a, i) => {
+          const btn = (
+            <button
+              key={a.label}
+              onClick={a.go}
+              disabled={a.off}
+              style={{ animationDelay: `${i * 30}ms` }}
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 animate-in fade-in slide-in-from-top-1 fill-mode-both hover:bg-secondary active:scale-95 disabled:pointer-events-none disabled:opacity-35",
+                a.danger && !a.off ? "text-destructive" : "text-primary",
+              )}
+            >
+              <a.icon className="h-4 w-4" />
+              {a.label}
+            </button>
+          );
+          return a.menu ? (
+            <DropdownMenu key={a.label}>
+              <DropdownMenuTrigger asChild>{btn}</DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuLabel>
+                  {lastSel ? `After page ${insertAt}` : "At the end"}
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => onInsertBlank(insertAt)}>
+                  <Plus /> Blank page
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onInsertPdf}>
+                  <FileText /> PDF pages…
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onInsertImages}>
+                  <ImagePlus /> Image…
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            btn
+          );
+        })}
+      </div>
+      {!selecting && (
+        <p className="shrink-0 bg-card/60 py-1 text-center text-[11px] text-muted-foreground">
+          Tap a page to open it · tap Select to pick pages{" "}
+          <span className="hidden md:inline">· drag to reorder</span>
+        </p>
+      )}
+      <div ref={grid} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          className="grid gap-x-4 gap-y-5 p-4 pb-[calc(env(safe-area-inset-bottom)+24px)]"
+          style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${tileW}px, 1fr))` }}
+        >
+          {pages.map((p, i) => {
+            const on = sel.has(p.id);
+            return (
+              <div
+                key={p.id}
+                data-ov={p.id}
+                draggable={!selecting}
+                onDragStart={() => setDrag(i)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (drag !== null) onMove(drag, i);
+                  setDrag(null);
+                }}
+                className="flex flex-col items-center"
+                style={{ contentVisibility: "auto", containIntrinsicSize: `${tileW}px ${tileW * 1.5}px` }}
+              >
+                <button
+                  onClick={() => (selecting ? toggle(p.id) : onGo(i))}
+                  className={cn(
+                    "relative rounded-lg transition-all duration-200 active:scale-95",
+                    on && "scale-[0.96] ring-[3px] ring-[#178C8E] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
+                    !selecting && i === current && "ring-2 ring-[#5fcfcb] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
+                    !selecting && "hover:-translate-y-0.5 hover:shadow-lg",
+                  )}
+                >
+                  <Thumb store={store} page={p} images={images} width={tileW} />
+                  {p.bookmarked && (
+                    <BookmarkCheck className="absolute right-1 top-1 h-5 w-5 fill-[#5fcfcb] text-[#0b3a3c]" />
+                  )}
+                  {selecting && (
+                    <span
+                      className={cn(
+                        "absolute bottom-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full border-2 transition-all duration-200",
+                        on
+                          ? "scale-100 border-[#178C8E] bg-[#178C8E] text-white"
+                          : "border-white bg-black/20",
+                      )}
+                    >
+                      {on && <Check className="h-3.5 w-3.5 animate-in zoom-in-50 duration-200" />}
+                    </span>
+                  )}
+                </button>
+                <span
+                  className={cn(
+                    "mt-1.5 max-w-full truncate text-xs tabular-nums",
+                    i === current ? "font-semibold text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {p.title || i + 1}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }

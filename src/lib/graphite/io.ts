@@ -2,17 +2,14 @@ import type { Store } from "./store";
 import type { Flashcard, Folder, Notebook, Page, Recording, SavedElement } from "./types";
 import { uid } from "./types";
 import { drawPage, loadImage } from "./render";
+import { readPdfPages, renderPdfPage, type BgSource } from "./pdf";
 
 const PAGE_W = 794;
 
-async function pdfjs() {
-  const lib = await import("pdfjs-dist");
-  const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-  lib.GlobalWorkerOptions.workerSrc = worker;
-  return lib;
-}
-
-/** Rasterises each PDF page into a compact WebP background so it can be annotated offline. */
+/**
+ * Adds a PDF as pages. The original file is kept as one asset and pages are drawn only when
+ * they are looked at, so even a 900-page book imports in seconds without straining the device.
+ */
 export async function importPdf(
   store: Store,
   file: File,
@@ -20,55 +17,23 @@ export async function importPdf(
   startIndex: number,
   onProgress?: (done: number, total: number) => void,
 ): Promise<Page[]> {
-  const lib = await pdfjs();
-  // Phones and tablets with little memory get smaller page images so big books never crash the app.
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
-  const small = mem <= 4 || /iPhone|iPad|Android/i.test(navigator.userAgent);
-  const maxW = small ? 1100 : 1400;
-  const doc = await lib.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    disableAutoFetch: true,
-    disableStream: true,
-    isEvalSupported: false,
-    maxImageSize: small ? 4096 * 4096 : -1,
-  }).promise;
-  const pages: Page[] = [];
-  // One canvas, reused for every page and emptied at the end, instead of one per page.
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { alpha: false })!;
-  for (let i = 1; i <= doc.numPages; i++) {
-    const pg = await doc.getPage(i);
-    const v1 = pg.getViewport({ scale: 1 });
-    const scale = Math.min(small ? 1.5 : 2, maxW / v1.width);
-    const vp = pg.getViewport({ scale });
-    canvas.width = Math.round(vp.width);
-    canvas.height = Math.round(vp.height);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-    const blob = await toBlob(canvas, "image/webp", small ? 0.66 : 0.72);
-    const asset = await store.putAsset(blob);
-    const w = v1.width > v1.height ? 1123 : PAGE_W;
-    const h = Math.round(w * (v1.height / v1.width));
-    pages.push({
+  const sizes = await readPdfPages(file, onProgress);
+  const asset = await store.putAsset(file);
+  return sizes.map((v, i) => {
+    const w = v.w > v.h ? 1123 : PAGE_W;
+    return {
       id: uid(),
       notebookId,
-      index: startIndex + i - 1,
+      index: startIndex + i,
       w,
-      h,
+      h: Math.round(w * (v.h / v.w)),
       template: "blank",
       paper: "#ffffff",
-      bg: asset,
+      bg: null,
+      pdf: { asset, page: i + 1 },
       elements: [],
-    });
-    onProgress?.(i, doc.numPages);
-    pg.cleanup();
-    // Let the screen breathe between pages so the device never freezes on a long book.
-    await new Promise((r) => setTimeout(r, 0));
-  }
-  canvas.width = canvas.height = 0;
-  await doc.destroy();
-  return pages;
+    };
+  });
 }
 
 /** Downscales a picture so notes stay small on the device. */
@@ -100,8 +65,12 @@ async function imagesFor(store: Store, page: Page) {
       const u = await store.assetUrl(e.asset);
       if (u) images.set(e.asset, await loadImage(u).catch(() => new Image()));
     }
+  if (page.pdf) {
+    const bg: BgSource | null = await renderPdfPage(store, page.pdf, 1600).catch(() => null);
+    return { images, bg };
+  }
   const bgUrl = page.bg ? await store.assetUrl(page.bg) : null;
-  return { images, bg: bgUrl ? await loadImage(bgUrl).catch(() => null) : null };
+  return { images, bg: (bgUrl ? await loadImage(bgUrl).catch(() => null) : null) as BgSource | null };
 }
 
 export async function renderPageCanvas(store: Store, page: Page, scale = 2) {
@@ -204,6 +173,7 @@ export async function exportBackup(store: Store, notebookIds?: string[]) {
     pages.push(...ps);
     for (const p of ps) {
       if (p.bg) assetIds.add(p.bg);
+      if (p.pdf) assetIds.add(p.pdf.asset);
       for (const e of p.elements) if (e.kind === "image") assetIds.add(e.asset);
     }
     for (const c of nb.cards ?? []) {
@@ -290,6 +260,7 @@ export async function importBackup(store: Store, file: File) {
         id: uid(),
         notebookId: nbMap.get(p.notebookId)!,
         bg: p.bg ? (assetMap.get(p.bg) ?? null) : null,
+        pdf: p.pdf && assetMap.get(p.pdf.asset) ? { ...p.pdf, asset: assetMap.get(p.pdf.asset)! } : null,
         elements: p.elements.map((e) =>
           e.kind === "image" ? { ...e, asset: assetMap.get(e.asset) ?? e.asset } : e,
         ),

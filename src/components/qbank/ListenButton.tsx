@@ -264,81 +264,99 @@ export function ListenButton({ html, className }: { html: string; className?: st
   }
 
   const active = state !== "idle";
+  // Small round control: a progress ring around the icon, sound waves while playing.
+  const R = 17;
+  const C = 2 * Math.PI * R;
   return (
-    <div
-      className={cn(
-        "group relative flex items-center gap-2 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/10 via-card to-card p-1.5 pr-2 transition-all duration-300",
-        active && "border-accent/60 shadow-md shadow-accent/10",
-        className,
-      )}
-    >
-      <span
-        className="pointer-events-none absolute inset-y-0 left-0 bg-accent/10 transition-[width] duration-300"
-        style={{ width: `${Math.round(progress * 100)}%` }}
-        aria-hidden
-      />
+    <div className={cn("inline-flex items-center gap-1", className)}>
       <button
         type="button"
         onClick={toggle}
-        aria-label={state === "playing" ? "Pause explanation audio" : "Listen to explanation"}
+        aria-label={
+          state === "playing"
+            ? "Pause explanation audio"
+            : state === "paused"
+              ? "Resume explanation audio"
+              : state === "loading"
+                ? "Preparing explanation audio"
+                : "Listen to explanation"
+        }
+        title="Listen to explanation"
         className={cn(
-          "relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground shadow-sm transition-transform active:scale-90",
-          state === "playing" && "listen-pulse",
+          "listen-orb group relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition-all duration-300 active:scale-90",
+          state === "playing" && "listen-orb-on",
         )}
       >
-        {state === "loading" ? (
-          <Loader2 className="h-5 w-5 animate-spin" />
-        ) : state === "playing" ? (
-          <Pause className="h-5 w-5" />
-        ) : state === "paused" ? (
-          <Play className="h-5 w-5" />
-        ) : (
-          <Volume2 className="h-5 w-5" />
-        )}
-      </button>
-      <button type="button" onClick={toggle} className="relative min-w-0 flex-1 text-left">
-        <span className="block text-sm font-semibold text-primary">Listen to explanation</span>
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span
+          aria-hidden
+          className="absolute inset-[3px] rounded-full bg-gradient-to-br from-[#178C8E] to-[#0b3a3c] shadow-md shadow-[#178C8E]/40 transition-transform duration-300 group-hover:scale-105"
+        />
+        <svg aria-hidden viewBox="0 0 40 40" className="absolute inset-0 h-10 w-10 -rotate-90">
+          <circle cx="20" cy="20" r={R} fill="none" stroke="currentColor" strokeWidth="2.5" className="text-accent/20" />
+          <circle
+            cx="20"
+            cy="20"
+            r={R}
+            fill="none"
+            stroke="#5fcfcb"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - (active ? progress : 0))}
+            className={cn("transition-[stroke-dashoffset] duration-300", state === "loading" && "listen-ring-spin")}
+            style={state === "loading" ? { strokeDashoffset: C * 0.72 } : undefined}
+          />
+        </svg>
+        <span className="relative">
           {state === "loading" ? (
-            "Preparing audio…"
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : state === "playing" ? (
-            <>
-              <span className="listen-bars" aria-hidden>
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-              Playing
-            </>
+            <span className="listen-bars listen-bars-light" aria-hidden>
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
           ) : state === "paused" ? (
-            "Paused"
+            <Play className="h-4 w-4 translate-x-[1px] fill-current" />
           ) : (
-            "Clear doctor-style narration"
+            <Volume2 className="listen-idle-icon h-4 w-4" />
           )}
         </span>
       </button>
-      <button
-        type="button"
-        onClick={cycleSpeed}
-        className="relative rounded-lg px-2 py-1 text-xs font-bold tabular-nums text-accent hover:bg-accent/10"
-        aria-label="Playback speed"
-      >
-        {speed}×
-      </button>
       {active && (
-        <button
-          type="button"
-          onClick={() => {
-            cleanup();
-            setState("idle");
-            setProgress(0);
-          }}
-          className="relative grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted animate-in fade-in zoom-in-75"
-          aria-label="Stop"
-        >
-          <Square className="h-3.5 w-3.5" />
-        </button>
+        <span className="inline-flex items-center gap-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
+          {state === "playing" && (
+            <button
+              type="button"
+              onClick={toggle}
+              className="grid h-7 w-7 place-items-center rounded-full text-accent transition-colors hover:bg-accent/10"
+              aria-label="Pause"
+            >
+              <Pause className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={cycleSpeed}
+            className="h-7 rounded-full px-1.5 text-[11px] font-bold tabular-nums text-accent transition-colors hover:bg-accent/10"
+            aria-label={`Playback speed ${speed}×`}
+          >
+            {speed}×
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              cleanup();
+              setState("idle");
+              setProgress(0);
+            }}
+            className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
+            aria-label="Stop"
+          >
+            <Square className="h-3 w-3 fill-current" />
+          </button>
+        </span>
       )}
     </div>
   );

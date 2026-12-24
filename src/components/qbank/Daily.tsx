@@ -5,6 +5,7 @@ import { ReportQuestionDialog } from "./ReportQuestionDialog";
 import { fetchQuestionOfDay, quoteForDay, todayKey } from "@/lib/daily";
 import { cn } from "@/lib/utils";
 import { QuestionHtml } from "./QuestionHtml";
+import { ListenButton } from "./ListenButton";
 
 const LETTERS = "ABCDE";
 
@@ -34,16 +35,20 @@ export function QuestionOfTheDay() {
   const subject = d.subject === "Obstetrics & Gyenacology" ? "Obstetrics & Gynaecology" : d.subject;
 
   return (
-    <section className="rounded-2xl border bg-card p-6 sm:p-8">
+    <section className="qotd-card relative overflow-hidden rounded-2xl border bg-card p-6 animate-in fade-in slide-in-from-bottom-3 duration-500 sm:p-8">
+      <span aria-hidden className="qotd-glow pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-          <Sparkles className="h-4 w-4" /> Question of the day
+          <Sparkles className="qotd-spark h-4 w-4" /> Question of the day
         </p>
-        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">
+        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary animate-in fade-in zoom-in-90 duration-500">
           {subject}
         </span>
       </div>
-      <QuestionHtml html={d.stem} className="mt-4 text-lg leading-relaxed" />
+      <QuestionHtml
+        html={d.stem}
+        className="relative mt-4 text-lg leading-relaxed animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500 [animation-delay:120ms]"
+      />
       <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
         {d.options.map((o, k) => {
           const L = LETTERS[k] ?? String(k);
@@ -62,23 +67,39 @@ export function QuestionOfTheDay() {
                 }
               }}
               onClick={() => pick(L)}
+              style={{ animationDelay: `${200 + k * 70}ms` }}
               className={cn(
-                "flex items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm leading-snug transition-colors",
-                !done && "hover:border-accent hover:bg-secondary",
-                right && "border-success bg-success-soft",
-                wrong && "border-destructive bg-danger-soft",
+                "relative flex items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm leading-snug transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both",
+                !done && "cursor-pointer hover:-translate-y-0.5 hover:border-accent hover:bg-secondary hover:shadow-md active:scale-[0.98]",
+                right && "qotd-right border-success bg-success-soft",
+                wrong && "qotd-wrong border-destructive bg-danger-soft",
+                done && !right && !wrong && "opacity-60",
               )}
             >
-              <span className="font-semibold text-primary">{L}.</span>
+              <span
+                className={cn(
+                  "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors duration-300",
+                  right
+                    ? "bg-success text-white"
+                    : wrong
+                      ? "bg-destructive text-white"
+                      : "bg-secondary text-primary",
+                )}
+              >
+                {L}
+              </span>
               <QuestionHtml html={o} className="min-w-0 flex-1 break-words" />
             </div>
           );
         })}
       </div>
       {done && d.explanation && (
-        <details className="mt-4 rounded-xl bg-secondary p-4 text-sm">
+        <details className="qotd-explain mt-4 rounded-xl bg-secondary p-4 text-sm animate-in fade-in slide-in-from-top-2 duration-500">
           <summary className="cursor-pointer font-medium text-primary">See explanation</summary>
-          <QuestionHtml html={d.explanation} className="mt-3 leading-relaxed" />
+          <div className="mt-3 animate-in fade-in duration-300">
+            <ListenButton html={d.explanation} />
+            <QuestionHtml html={d.explanation} className="mt-3 leading-relaxed" />
+          </div>
         </details>
       )}
       <div className="mt-4 flex justify-end border-t border-border/40 pt-3">
