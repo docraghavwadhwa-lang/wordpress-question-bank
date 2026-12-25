@@ -682,3 +682,56 @@ html.content-protected img { -webkit-user-drag: none; }
 .test-watermark { position: fixed; inset: -20%; z-index: 80; pointer-events: none; display: flex; flex-wrap: wrap; gap: 4.5rem 6rem; align-content: flex-start;
   transform: rotate(-24deg); opacity: .06; font-size: .8rem; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; }
 @media print { .test-shield { display: none !important; } }
+
+/* ---------- Control Centre motion ---------- */
+@keyframes cc-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes cc-slide { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes cc-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes cc-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(95,207,203,.55), 0 0 18px rgba(95,207,203,.25); } 50% { box-shadow: 0 0 0 6px rgba(95,207,203,0), 0 0 26px rgba(95,207,203,.45); } }
+@keyframes cc-drift { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(6vw,4vh,0) scale(1.15); } 100% { transform: translate3d(0,0,0) scale(1); } }
+@keyframes cc-ping { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,.6); } 70% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } }
+@keyframes cc-sheen { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+@keyframes cc-wiggle { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-12deg) scale(1.12); } 60% { transform: rotate(8deg) scale(1.08); } }
+
+.cc-logo { animation: cc-glow 3.2s ease-in-out infinite; }
+.cc-sidebar { animation: cc-slide .45s cubic-bezier(.2,.8,.2,1) both; }
+.cc-nav-item { animation: cc-slide .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 28ms + 80ms); }
+.cc-nav-item::before { content: ""; position: absolute; left: -6px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: #5fcfcb; transform: scaleY(0); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+.cc-nav-item[data-active]::before { transform: scaleY(1); box-shadow: 0 0 10px #5fcfcb; }
+.cc-nav-item:hover { transform: translateX(3px); }
+.cc-nav-item:hover .cc-nav-icon { animation: cc-wiggle .5s ease; }
+.cc-badge { animation: cc-pop .45s cubic-bezier(.3,1.6,.5,1) both, cc-ping 2.2s ease-out 0.6s infinite; }
+.cc-crumb { display: inline-block; animation: cc-rise .35s cubic-bezier(.2,.8,.2,1) both; }
+.cc-topbar { animation: cc-rise .45s cubic-bezier(.2,.8,.2,1) both; }
+.cc-mobilebar { background-image: linear-gradient(100deg, transparent 30%, rgba(95,207,203,.12) 50%, transparent 70%); background-size: 200% 100%; animation: cc-sheen 6s linear infinite; }
+.cc-panel > * { animation: cc-rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.cc-panel > *:nth-child(2) { animation-delay: 60ms; } .cc-panel > *:nth-child(3) { animation-delay: 120ms; }
+.cc-panel > *:nth-child(4) { animation-delay: 180ms; } .cc-panel > *:nth-child(n+5) { animation-delay: 240ms; }
+.cc-panel :where(.rounded-xl.border, .rounded-2xl.border, [data-slot="card"]) { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease, border-color .25s ease; }
+@media (hover: hover) {
+  .cc-panel :where(.rounded-xl.border, .rounded-2xl.border, [data-slot="card"]):hover { transform: translateY(-2px); box-shadow: 0 10px 28px -14px rgba(14,69,71,.45); border-color: color-mix(in oklab, var(--primary) 40%, transparent); }
+}
+.cc-panel :where(button) { transition: transform .15s ease, background-color .2s ease, color .2s ease; }
+.cc-panel :where(button):active { transform: scale(.96); }
+.cc-blob { position: absolute; width: 42vmax; height: 42vmax; border-radius: 9999px; filter: blur(70px); opacity: .10; animation: cc-drift 22s ease-in-out infinite; }
+.cc-blob-a { background: #5fcfcb; top: -12vmax; right: -10vmax; }
+.cc-blob-b { background: #178c8e; bottom: -16vmax; left: 10vw; animation-duration: 28s; animation-delay: -8s; }
+.cc-blob-c { background: #f59e0b; top: 40%; right: 20%; width: 22vmax; height: 22vmax; opacity: .06; animation-duration: 34s; animation-delay: -15s; }
+.cc-switch { background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 12%, transparent), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .cc-logo, .cc-sidebar, .cc-nav-item, .cc-badge, .cc-crumb, .cc-topbar, .cc-mobilebar, .cc-panel > *, .cc-blob { animation: none !important; }
+  .cc-nav-item:hover, .cc-panel :where(.rounded-xl.border, .rounded-2xl.border):hover { transform: none; }
+}
+
+/* ---------- Graphite: focus/read mode, steady bars, loading pages ---------- */
+.graphite-bare .graphite-chrome { display: none !important; }
+/* Tool strips scroll sideways only: on Android a long-press drag no longer moves icons up/down. */
+.graphite-strip { touch-action: pan-x; overscroll-behavior: contain; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+.graphite-strip * { -webkit-user-drag: none; }
+@keyframes graphite-shimmer { from { background-position: -150% 0; } to { background-position: 250% 0; } }
+.graphite-page-loading {
+  background: linear-gradient(100deg, transparent 20%, rgba(23,140,142,.07) 45%, transparent 70%) no-repeat;
+  background-size: 60% 100%;
+  animation: graphite-shimmer 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .graphite-page-loading { animation: none; } }

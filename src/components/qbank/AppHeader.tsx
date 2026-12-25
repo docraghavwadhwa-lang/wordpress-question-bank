@@ -32,6 +32,7 @@ import { fetchAccess } from "@/lib/subscriptions";
 import { fetchSalesRole } from "@/lib/sales/api";
 import { useAppearance } from "@/components/AppearanceProvider";
 import { ProControl } from "./ProControl";
+import { setAdminView } from "@/lib/admin-mode";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
 import { FloatingAmbienceWidget } from "@/components/ambience/FloatingAmbienceWidget";
@@ -94,7 +95,7 @@ function GetHelpItem() {
 }
 
 /** Clean, uncluttered persistent AppHeader */
-export function AppHeader({ onHome }: { onHome?: () => void }) {
+export function AppHeader({ onHome, controlCentre = false }: { onHome?: () => void; controlCentre?: boolean }) {
   const { user } = useAuth();
   const [ambienceModalOpen, setAmbienceModalOpen] = useState(false);
   const qc = useQueryClient();
@@ -161,8 +162,8 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
 
             {user ? (
               <>
-                <NotificationBell compact />
-                <ProControl compact />
+                {!controlCentre && <NotificationBell compact />}
+                {!controlCentre && <ProControl compact />}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -184,6 +185,17 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                       {name}
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    {controlCentre && (
+                      <DropdownMenuItem
+                        className="cc-switch font-semibold text-primary"
+                        onClick={() => {
+                          setAdminView("app");
+                          void navigate({ to: "/" });
+                        }}
+                      >
+                        <Smartphone className="h-4 w-4" /> Switch to the app
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
                       <UserRound className="h-4 w-4" /> Profile & Settings
                     </DropdownMenuItem>
@@ -193,9 +205,17 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
                       </DropdownMenuItem>
                     )}
                     {access.data?.admin ? (
-                      <DropdownMenuItem onClick={() => navigate({ to: "/admin" })}>
-                        <ShieldCheck className="h-4 w-4 text-accent" /> Administration Control Centre
-                      </DropdownMenuItem>
+                      controlCentre ? null : (
+                        <DropdownMenuItem
+                          className="font-semibold"
+                          onClick={() => {
+                            setAdminView("control");
+                            void navigate({ to: "/admin" });
+                          }}
+                        >
+                          <ShieldCheck className="h-4 w-4 text-accent" /> Switch to Control Centre
+                        </DropdownMenuItem>
+                      )
                     ) : salesRole.data ? (
                       <DropdownMenuItem onClick={() => navigate({ to: "/admin", search: { tab: "sales_today" } })}>
                         <ShieldCheck className="h-4 w-4 text-accent" /> Sales desk
@@ -253,7 +273,7 @@ export function AppHeader({ onHome }: { onHome?: () => void }) {
         </Dialog>
       )}
 
-      {user && <BottomNav onHome={onHome} />}
+      {user && !controlCentre && <BottomNav onHome={onHome} />}
     </>
   );
 }

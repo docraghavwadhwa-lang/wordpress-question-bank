@@ -108,8 +108,8 @@ type Hit = { canvas: HTMLCanvasElement; w: number };
 const pagesCache = new Map<string, Hit>();
 const budget = () => (lowMemory() ? 14e6 : 48e6);
 function remember(key: string, hit: Hit) {
-  const old = pagesCache.get(key);
-  if (old && old !== hit) old.canvas.width = old.canvas.height = 0;
+  // Evicted pictures are only forgotten, never blanked: a page on screen may still be showing one,
+  // and blanking it is what made pages flash white. Unused ones are freed by the browser.
   pagesCache.delete(key);
   pagesCache.set(key, hit);
   let px = 0;
@@ -117,7 +117,6 @@ function remember(key: string, hit: Hit) {
   for (const [k, h] of pagesCache) {
     if (px <= budget() || pagesCache.size <= 3) break;
     px -= h.canvas.width * h.canvas.height;
-    h.canvas.width = h.canvas.height = 0;
     pagesCache.delete(k);
   }
 }
@@ -135,7 +134,7 @@ export function cachedPdfPage(ref: PdfRef): Hit | null {
   return pagesCache.get(`${ref.asset}:${ref.page}`) ?? null;
 }
 
-const inflight = new Map<string, Promise<HTMLCanvasElement>>();
+const inflight = new Map<string, { p: Promise<HTMLCanvasElement>; wants: (() => boolean)[] }>();
 /** Draws one PDF page about `width` pixels wide. Resolves with a canvas usable with drawImage. */
 export function renderPdfPage(
   store: Store,
@@ -152,11 +151,16 @@ export function renderPdfPage(
   }
   const fk = `${key}@${w}`;
   const running = inflight.get(fk);
-  if (running) return running;
+  if (running) {
+    // Someone else asked first: this request keeps the job alive too.
+    running.wants.push(isWanted);
+    return running.p;
+  }
+  const wants = [isWanted];
   const p = new Promise<HTMLCanvasElement>((resolve, reject) => {
     queue.push({
       dead: () => {
-        if (isWanted()) return false;
+        if (wants.some((f) => f())) return false;
         reject(new DOMException("Not needed any more", "AbortError"));
         return true;
       },
@@ -183,7 +187,7 @@ export function renderPdfPage(
     });
     pump();
   }).finally(() => inflight.delete(fk));
-  inflight.set(fk, p);
+  inflight.set(fk, { p, wants });
   return p;
 }
 

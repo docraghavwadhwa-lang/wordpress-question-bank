@@ -26,12 +26,82 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import java.util.Locale;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
 /** Serves question images (/qimg/*) from inside the APK and handles hardware volume buttons. */
 public class MainActivity extends BridgeActivity {
   private FrameLayout opening;
+  private TextToSpeech tts;
+  private boolean ttsReady = false;
+
+  /**
+   * Android's WebView has no built-in speech voice (window.speechSynthesis is missing), which is
+   * why "Listen to explanation" said audio wasn't allowed on this device. This bridge lets the
+   * page speak through the phone's own text-to-speech engine: Indian English, a female voice
+   * when the phone has one.
+   */
+  private void setUpSpeech() {
+    tts = new TextToSpeech(this, status -> {
+      if (status != TextToSpeech.SUCCESS) return;
+      Locale in = new Locale("en", "IN");
+      int r = tts.setLanguage(in);
+      if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.UK);
+      try {
+        Voice best = null;
+        int bestScore = -1000;
+        for (Voice v : tts.getVoices()) {
+          Locale l = v.getLocale();
+          if (!"en".equals(l.getLanguage())) continue;
+          String n = v.getName().toLowerCase(Locale.ROOT);
+          int score = 0;
+          if ("IN".equals(l.getCountry())) score += 20;
+          if (n.contains("female") || n.contains("-ena-") || n.contains("-enc-") || n.contains("#female")) score += 12;
+          if (n.contains("male") && !n.contains("female")) score -= 15;
+          if (v.getQuality() >= Voice.QUALITY_HIGH) score += 4;
+          if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) score -= 30;
+          if (score > bestScore) { bestScore = score; best = v; }
+        }
+        if (best != null) tts.setVoice(best);
+      } catch (Exception ignored) { }
+      tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+        @Override public void onStart(String id) { }
+        @Override public void onDone(String id) { notifySpeech("end", id); }
+        @Override public void onError(String id) { notifySpeech("error", id); }
+        @Override public void onStop(String id, boolean interrupted) { notifySpeech("end", id); }
+      });
+      ttsReady = true;
+    });
+    bridge.getWebView().addJavascriptInterface(new Object() {
+      @JavascriptInterface public boolean ready() { return ttsReady; }
+      @JavascriptInterface public void speak(String text, float rate, String id) {
+        if (!ttsReady) { notifySpeech("error", id); return; }
+        tts.setSpeechRate(Math.max(0.5f, Math.min(2.5f, rate)));
+        tts.setPitch(1.05f);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id);
+      }
+      @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+    }, "ElixirSpeech");
+  }
+
+  private void notifySpeech(String kind, String id) {
+    runOnUiThread(() -> {
+      if (bridge == null || bridge.getWebView() == null) return;
+      String safe = id == null ? "" : id.replaceAll("[^A-Za-z0-9_-]", "");
+      bridge.getWebView().evaluateJavascript(
+          "window.dispatchEvent(new CustomEvent('elixir-speech', { detail: { kind: '" + kind + "', id: '" + safe + "' } }));", null);
+    });
+  }
+
+  @Override
+  public void onDestroy() {
+    if (tts != null) { tts.stop(); tts.shutdown(); }
+    super.onDestroy();
+  }
 
   private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
   private void finishOpening() {
@@ -163,6 +233,9 @@ public class MainActivity extends BridgeActivity {
     // Block screenshots and screen recording of the app's content (also hides it in the recent-apps preview).
     getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
     showOpening();
+    setUpSpeech();
+    // Let explanation audio start from the tap without the WebView's extra gesture rule.
+    bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
     bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
       @Override
       public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {

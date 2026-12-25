@@ -18,5 +18,5 @@ function AdminPage() {
   const sales = useQuery({ queryKey: ["sales", "role", user?.id], queryFn: () => fetchSalesRole().catch(() => null), enabled: !!user && access.isSuccess && !access.data?.admin, staleTime: 60_000 });
   const role = access.data?.admin ? "admin" : sales.data ?? null;
   const pending = access.isPending || (!access.data?.admin && access.isSuccess && sales.isPending);
-  return <div className="min-h-screen bg-background text-foreground"><AppHeader />{pending ? <main className="p-8">Checking access…</main> : access.error ? <main role="alert" className="p-8 text-destructive">Unable to verify administrator access. Please reconnect.</main> : !role ? <main className="p-8"><h1 className="text-3xl text-primary">Administrator access required</h1></main> : <AdminConsole salesRole={role} initialTab={tab} />}</div>;
+  return <div className="min-h-screen bg-background text-foreground"><AppHeader controlCentre={!!access.data?.admin} />{pending ? <main className="p-8">Checking access…</main> : access.error ? <main role="alert" className="p-8 text-destructive">Unable to verify administrator access. Please reconnect.</main> : !role ? <main className="p-8"><h1 className="text-3xl text-primary">Administrator access required</h1></main> : <AdminConsole salesRole={role} initialTab={tab} />}</div>;
 }

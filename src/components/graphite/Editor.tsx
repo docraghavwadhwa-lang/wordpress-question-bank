@@ -62,6 +62,7 @@ import {
   StopCircle,
   ChevronUp,
   Maximize2,
+  Focus,
   SlidersHorizontal,
   Check,
   Palette,
@@ -174,6 +175,20 @@ export function Editor({
   const [editing, setEditing] = useState<{ pageId: string; id: string } | null>(null);
   const [readOnly, setReadOnly] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  // Focus mode: only the page is on screen (no bars, no page numbers), with the chosen tool.
+  const [focus, setFocus] = useState(false);
+  const bare = (focus || readOnly) && !presenting;
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<number | null>(null);
+  const showPeek = useCallback(() => {
+    setPeek(true);
+    if (peekTimer.current) window.clearTimeout(peekTimer.current);
+    peekTimer.current = window.setTimeout(() => setPeek(false), 2600);
+  }, []);
+  useEffect(() => {
+    if (bare) showPeek();
+    else setPeek(false);
+  }, [bare, showPeek]);
   const mobile = useIsMobile();
   const [tray, setTray] = useState(false);
   const [inking, setInking] = useState(false);
@@ -333,16 +348,25 @@ export function Editor({
   // Book (PDF) pages are drawn on demand at the size the screen needs: a quick small version
   // first, then a sharp one, the current page before its neighbours.
   const bgWidth = useRef(new Map<string, number>());
+  // Pages whose picture is still wanted. Checked by queued renders, so a quick scroll never
+  // throws away a page that is already being drawn (that left pages white for a while).
+  const wantedBg = useRef(new Set<string>());
   useEffect(() => {
     let live = true;
     const near = pages.filter((p) => visible.has(p.id) || p.index === current);
     const keepBg = new Set(near.map((p) => bgKey(p)).filter(Boolean) as string[]);
+    wantedBg.current = keepBg;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const wanted = () => live;
     // Pages furthest from the current one first, so the current page (queued last) draws first.
     const order = [...near].sort(
       (x, y) => Math.abs(y.index - current) - Math.abs(x.index - current),
     );
+    const apply = (key: string, c: HTMLCanvasElement, w: number) => {
+      if (!wantedBg.current.has(key) || (bgWidth.current.get(key) ?? 0) >= w) return;
+      bgWidth.current.set(key, w);
+      setBgs((m) => new Map(m).set(key, c));
+    };
+    const quick: (() => void)[] = [];
     for (const p of order) {
       if (!p.pdf) continue;
       const key = bgKey(p)!;
@@ -350,21 +374,22 @@ export function Editor({
       const have = bgWidth.current.get(key) ?? 0;
       if (have >= need) continue;
       const pdf = p.pdf;
-      const apply = (c: HTMLCanvasElement, w: number) => {
-        if ((bgWidth.current.get(key) ?? 0) >= w) return;
-        bgWidth.current.set(key, w);
-        setBgs((m) => new Map(m).set(key, c));
-      };
+      const wanted = () => wantedBg.current.has(key);
       const cached = cachedPdfPage(pdf);
-      if (cached && cached.w > have) apply(cached.canvas, cached.w);
-      if (!have && !cached && need > 760)
-        void renderPdfPage(store, pdf, 600, wanted)
-          .then((c) => live && apply(c, 600))
-          .catch(() => undefined);
+      if (cached && cached.w > have) apply(key, cached.canvas, cached.w);
+      // Sharp versions are queued first; the quick small ones after, so (newest first) every
+      // nearby page shows something within moments and then sharpens.
       void renderPdfPage(store, pdf, need, wanted)
-        .then((c) => live && apply(c, need))
+        .then((c) => apply(key, c, need))
         .catch(() => undefined);
+      if (!have && !cached && need > 480)
+        quick.push(() =>
+          void renderPdfPage(store, pdf, 480, wanted)
+            .then((c) => apply(key, c, 480))
+            .catch(() => undefined),
+        );
     }
+    for (const q of quick) q();
     void (async () => {
       const keepImg = new Set<string>();
       for (const p of near)
@@ -977,6 +1002,8 @@ export function Editor({
       if (e.key === "Escape") {
         setSelection(null);
         if (presenting) setPresenting(false);
+        if (focus) setFocus(false);
+        else if (readOnly) setReadOnly(false);
         return;
       }
       if (mod && (e.key === "=" || e.key === "+")) {
@@ -1028,12 +1055,37 @@ export function Editor({
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    // Trackpad pinch / Ctrl+wheel: like the finger pinch, the column is scaled on the GPU while
+    // the gesture runs, and the real zoom is applied once, a moment after it stops.
+    let wz: { z: number; s: number; x: number; y: number; t: number } | null = null;
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      // Zoom towards the cursor so the spot being looked at stays put.
-      captureAnchor(e.clientX, e.clientY);
-      setZoom((z) => Math.max(0.25, Math.min(4, z * Math.exp(-e.deltaY * 0.0045))));
+      const inner = content.current;
+      if (!wz) {
+        wz = { z: zoomRef.current, s: 1, x: e.clientX, y: e.clientY, t: 0 };
+        if (inner) {
+          const r = inner.getBoundingClientRect();
+          inner.style.transformOrigin = `${e.clientX - r.left}px ${e.clientY - r.top}px`;
+          inner.style.willChange = "transform";
+        }
+      }
+      const w = wz;
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      w.s = Math.max(0.25 / w.z, Math.min(4 / w.z, w.s * Math.exp(-dy * 0.0055)));
+      if (inner) inner.style.transform = `scale(${w.s})`;
+      window.clearTimeout(w.t);
+      w.t = window.setTimeout(() => {
+        wz = null;
+        const nz = Math.max(0.25, Math.min(4, w.z * w.s));
+        captureAnchor(w.x, w.y, w.x, w.y, true);
+        if (Math.abs(nz - zoomRef.current) < 0.002) {
+          anchor.current = null;
+          if (inner) inner.style.transform = inner.style.transformOrigin = inner.style.willChange = "";
+          return;
+        }
+        setZoom(nz);
+      }, 140);
     };
     // Pinch is done with a GPU transform on the page column while the fingers move, so it stays
     // smooth even on long PDFs; the real zoom is set once when the fingers lift, anchored at the
@@ -1231,6 +1283,7 @@ export function Editor({
   const pageProps = (p: Page) => ({
     page: p,
     zoom,
+    drawZoom: settledZoom,
     visible: layout === "horizontal" || visible.has(p.id),
     images,
     bg: bgs.get(bgKey(p) ?? "") ?? null,
@@ -1274,7 +1327,10 @@ export function Editor({
 
   return (
     <div
-      onPointerDownCapture={wake}
+      onPointerDownCapture={(e) => {
+        wake();
+        if (bare && e.pointerType !== "pen") showPeek();
+      }}
       onPointerMoveCapture={(e) => {
         if (e.pointerType === "mouse") wake();
       }}
@@ -1283,16 +1339,40 @@ export function Editor({
         "fixed inset-0 z-50 flex flex-col bg-[#e9f1f1] dark:bg-[#0b1516]",
         presenting && "bg-black",
         idle && "graphite-idle",
+        bare && "graphite-bare",
       )}
     >
+      {bare && (
+        <div
+          className={cn(
+            "fixed right-3 top-[calc(env(safe-area-inset-top)+10px)] z-[60] transition-all duration-300",
+            peek ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
+          )}
+        >
+          <div className="flex items-center gap-1.5 rounded-full border bg-card/90 p-1 pl-3 text-xs font-semibold text-muted-foreground shadow-lg backdrop-blur-md animate-in fade-in zoom-in-95">
+            {readOnly ? <Lock className="h-3.5 w-3.5" /> : <Focus className="h-3.5 w-3.5" />}
+            {readOnly ? "Reading" : "Focus"}
+            <button
+              className="rounded-full bg-primary px-3 py-1.5 text-primary-foreground transition-transform active:scale-95"
+              onClick={() => {
+                setFocus(false);
+                setReadOnly(false);
+              }}
+            >
+              {readOnly ? "Edit" : "Exit"}
+            </button>
+          </div>
+        </div>
+      )}
       {/* Top bar */}
       {!presenting && (
         <header
           className={cn(
-            "graphite-chrome flex h-12 shrink-0 items-center gap-0.5 bg-card/95 px-1 backdrop-blur box-content sm:gap-1 sm:px-2",
+            // Same surface as the tool bar: one rounded, softly shadowed card language for both.
+            "graphite-chrome graphite-bar flex h-12 shrink-0 items-center gap-0.5 rounded-2xl border bg-card/95 px-1 shadow-sm backdrop-blur sm:gap-1 sm:px-1.5",
             mobile
-              ? "border-b pt-[env(safe-area-inset-top)] animate-in fade-in slide-in-from-top-2 duration-300"
-              : "order-last pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-2 duration-300",
+              ? "mx-2 mt-[calc(env(safe-area-inset-top)+6px)] mb-1 animate-in fade-in slide-in-from-top-2 duration-300"
+              : "order-last mx-auto mb-[calc(env(safe-area-inset-bottom)+8px)] mt-0.5 w-[min(100%-1rem,72rem)] animate-in fade-in slide-in-from-bottom-2 duration-300",
           )}
         >
           <Button
@@ -1330,7 +1410,19 @@ export function Editor({
             }
             aria-label="Notebook title"
           />
-          <div className="no-scrollbar ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto">
+          <div className="graphite-strip no-scrollbar ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => {
+                setSidebar(null);
+                setFocus(true);
+              }}
+              aria-label="Focus mode"
+              title="Focus mode: only the page, with your tool"
+            >
+              <Focus className="h-5 w-5" />
+            </Button>
             <Button
               size="icon"
               variant="ghost"
@@ -1528,6 +1620,14 @@ export function Editor({
                 <DropdownMenuItem onClick={() => setPresenting(true)}>
                   <Presentation /> Presentation mode
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    setSidebar(null);
+                    setFocus(true);
+                  }}
+                >
+                  <Focus /> Focus mode — only the page
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setReadOnly((r) => !r)}>
                   {readOnly ? <Unlock /> : <Lock />}{" "}
                   {readOnly ? "Turn off read-only" : "Read-only mode"}
@@ -1568,7 +1668,7 @@ export function Editor({
         />
         </div>
       )}
-      {readOnly && !presenting && (
+      {false && (
         <div className="flex items-center justify-center gap-2 border-b bg-secondary py-1.5 text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5" /> Read-only — tap tape to reveal it.{" "}
           <button className="font-semibold text-accent" onClick={() => setReadOnly(false)}>
@@ -1732,7 +1832,7 @@ export function Editor({
           }}
           onPointerDownCapture={(e) => {
             if (tray) setTray(false);
-            if (mobile && (e.target as HTMLElement).tagName === "CANVAS") setInking(true);
+            if (mobile && (e.target as HTMLElement).tagName === "CANVAS" && (e.pointerType === "pen" || tools.fingerDraw)) setInking(true);
           }}
           onPointerUpCapture={() => setInking(false)}
           onPointerCancelCapture={() => setInking(false)}
@@ -1772,7 +1872,7 @@ export function Editor({
                   }
                 >
                   <PageCanvas {...pageProps(p)} />
-                  {!presenting && (
+                  {!presenting && !bare && (
                     <span className="pointer-events-none absolute -bottom-4 right-0 text-[10px] text-muted-foreground">
                       {p.bookmarked && "★ "}
                       {i + 1} / {pages.length}
@@ -2866,7 +2966,7 @@ function Toolbar({
       >
         {tray && (
           <div className="pointer-events-auto max-w-full rounded-2xl border bg-card/95 p-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 zoom-in-95 duration-200">
-            <div className="no-scrollbar flex min-h-10 items-center gap-2.5 overflow-x-auto px-1">
+            <div className="graphite-strip no-scrollbar flex min-h-10 items-center gap-2.5 overflow-x-auto overflow-y-hidden px-1">
               {options}
             </div>
           </div>
@@ -2896,7 +2996,7 @@ function Toolbar({
             />
           </button>
           <span className="h-7 w-px shrink-0 bg-border" />
-          <div className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto">
+          <div className="graphite-strip no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden">
             {toolBtns}
           </div>
         </div>
@@ -2904,8 +3004,8 @@ function Toolbar({
     );
 
   return (
-    <div className={cn("shrink-0 bg-card/80 backdrop-blur", mobile ? "border-b" : "border-y")}>
-      <div className="no-scrollbar overflow-x-auto px-2 py-1.5">
+    <div className="shrink-0">
+      <div className="graphite-strip no-scrollbar overflow-x-auto overflow-y-hidden px-2 pt-1.5 pb-1">
         {/* Centred, so tools and their options sit evenly under the title bar. */}
         <div className="mx-auto flex w-max items-center gap-1 rounded-2xl border bg-card px-1.5 py-1 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300">
           {toolBtns}

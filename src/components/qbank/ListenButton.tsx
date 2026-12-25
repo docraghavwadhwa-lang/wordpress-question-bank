@@ -33,6 +33,13 @@ const savedSpeed = () => {
 };
 const rate = (s: number) => s * BASE_RATE;
 
+type NativeSpeech = { ready(): boolean; speak(text: string, rate: number, id: string): void; stop(): void };
+const nativeSpeech = (): NativeSpeech | null => {
+  if (typeof window === "undefined") return null;
+  const n = (window as unknown as { ElixirSpeech?: NativeSpeech }).ElixirSpeech;
+  return n && typeof n.speak === "function" ? n : null;
+};
+
 /** "Listen to explanation": plays a natural voice reading of the explanation, chunk by chunk. */
 export function ListenButton({ html, className }: { html: string; className?: string }) {
   const [state, setState] = useState<State>("idle");
@@ -45,6 +52,8 @@ export function ListenButton({ html, className }: { html: string; className?: st
   const pauseTimer = useRef<number | null>(null);
   const streamCtx = useRef<AudioContext | null>(null);
   const streaming = useRef<StreamPlayer | null>(null);
+  const retried = useRef(false);
+  const noStream = useRef(false);
   speedRef.current = speed;
   // Reset only when the words change (not when image links in the HTML are rewritten).
   const chunks = useMemo(() => narrationChunks(html), [html]);
@@ -59,6 +68,7 @@ export function ListenButton({ html, className }: { html: string; className?: st
     pauseTimer.current = null;
     if (typeof speechSynthesis !== "undefined" && (device.current || speechSynthesis.speaking))
       speechSynthesis.cancel();
+    if (device.current) nativeSpeech()?.stop();
     device.current = false;
   };
   // Another Listen player starting stops this one, so voices never overlap.
@@ -103,7 +113,17 @@ export function ListenButton({ html, className }: { html: string; className?: st
 
   function speakOnDevice(from: number, id: number) {
     if (typeof speechSynthesis === "undefined") {
-      toast.error("Audio isn't available on this device.");
+      // Android app: speak through the phone's own voice engine.
+      if (nativeSpeech()) return speakNative(from, id);
+      // No device voice here (Android WebView): try the Elixir voice once more as whole clips,
+      // which play through the regular audio player instead of a live stream.
+      if (!retried.current) {
+        retried.current = true;
+        noStream.current = true;
+        void start(true);
+        return;
+      }
+      toast.error("Couldn't play the explanation. Check your volume and connection, then tap again.");
       setState("idle");
       return;
     }
@@ -140,6 +160,42 @@ export function ListenButton({ html, className }: { html: string; className?: st
     next();
   }
 
+  /** Android app bridge to the phone's text-to-speech (see mobile/MainActivity.java). */
+  function speakNative(from: number, id: number) {
+    const ns = nativeSpeech()!;
+    device.current = true;
+    let i = from;
+    const next = () => {
+      if (run.current !== id) return;
+      if (i >= chunks.length) {
+        setState("idle");
+        setProgress(1);
+        device.current = false;
+        return;
+      }
+      const key = `u${id}_${i}`;
+      const on = (e: Event) => {
+        const d = (e as CustomEvent<{ kind: string; id: string }>).detail;
+        if (d?.id !== key) return;
+        window.removeEventListener("elixir-speech", on);
+        if (run.current !== id) return;
+        if (d.kind === "error") {
+          setState("idle");
+          device.current = false;
+          return;
+        }
+        i++;
+        setProgress(i / chunks.length);
+        if (chunks[i - 1]!.pauseAfter) void wait(1000, id).then((ok) => ok && next());
+        else next();
+      };
+      window.addEventListener("elixir-speech", on);
+      ns.speak(chunks[i]!.text, speedRef.current, key);
+    };
+    setState("playing");
+    next();
+  }
+
   /** One audio element per player, unlocked during the user's tap. */
   function unlockedAudio() {
     const a = audio.current ?? new Audio();
@@ -164,8 +220,12 @@ export function ListenButton({ html, className }: { html: string; className?: st
     }
   }
 
-  async function start() {
+  async function start(retry = false) {
     if (!chunks.length) return;
+    if (!retry) {
+      retried.current = false;
+      noStream.current = false;
+    }
     cleanup();
     claimNarration(stopFromOutside.current);
     markListenUsed();
@@ -174,7 +234,7 @@ export function ListenButton({ html, className }: { html: string; className?: st
     // At normal speed the opening is streamed: it starts speaking while it is still being made.
     // (Other speeds use whole clips, which keep the pitch natural when sped up.)
     const ctx =
-      speedRef.current === 1 ? (streamCtx.current ??= tapAudioContext()) : null;
+      speedRef.current === 1 && !noStream.current ? (streamCtx.current ??= tapAudioContext()) : null;
     if (ctx) void ctx.resume().catch(() => undefined);
     if (voiceLimited()) {
       speakOnDevice(0, run.current);
@@ -277,6 +337,12 @@ export function ListenButton({ html, className }: { html: string; className?: st
         streaming.current.resume();
         setState("playing");
       }
+      return;
+    }
+    if (device.current && typeof speechSynthesis === "undefined") {
+      // The phone's voice can't pause mid-sentence: stop, and play from the start next time.
+      cleanup();
+      setState("idle");
       return;
     }
     if (device.current) {

@@ -22,6 +22,8 @@ import { lowMemory, type BgSource } from "@/lib/graphite/pdf";
 export type PageCanvasProps = {
   page: Page;
   zoom: number;
+  /** Zoom the page picture is drawn for (follows `zoom` once zooming settles). */
+  drawZoom?: number;
   visible: boolean;
   images: Map<string, HTMLImageElement>;
   bg: BgSource | null;
@@ -86,7 +88,11 @@ export function PageCanvas(p: PageCanvasProps) {
   // Caps each page's pixel size (smaller on phones and low-memory devices) so a zoomed book
   // page never grows into a canvas that stalls or crashes the browser.
   const maxSide = lowMemory() ? 2600 : 4096;
-  const res = Math.min(zoom * dpr, maxSide / Math.max(page.w, page.h));
+  // Sharpness steps in quarter-octaves of the settled zoom: zooming only stretches the picture
+  // (cheap, on the GPU) and the page is re-drawn once, when the zoom has settled.
+  const dz = p.drawZoom ?? zoom;
+  const stepZoom = Math.pow(2, Math.ceil(Math.log2(Math.max(0.05, dz)) * 4 - 0.05) / 4);
+  const res = Math.min(stepZoom * dpr, maxSide / Math.max(page.w, page.h));
   const cssW = page.w * zoom,
     cssH = page.h * zoom;
   const hidden = useRef(new Set<string>());
@@ -153,6 +159,8 @@ export function PageCanvas(p: PageCanvasProps) {
   }
 
   const drawing = !p.readOnly && p.tools.tool !== "hand";
+  const drawingRef = useRef(drawing);
+  drawingRef.current = drawing;
 
   function pressure(e: PointerEvent | React.PointerEvent, speed: number) {
     const pc = p.tools.pencil;
@@ -211,17 +219,8 @@ export function PageCanvas(p: PageCanvasProps) {
         return;
       }
       if (!p.tools.fingerDraw && p.tools.tool !== "laser") {
-        // Fingers scroll the notebook (the browser's own panning is off so the pencil never scrolls).
-        const sc = base.current!.closest("[data-graphite-scroller]") as HTMLElement | null;
-        gesture.current = {
-          kind: "pan",
-          sx: e.clientX,
-          sy: e.clientY,
-          scroller: sc,
-          left: sc?.scrollLeft ?? 0,
-          top: sc?.scrollTop ?? 0,
-        };
-        capture(e);
+        // Fingers scroll the notebook with the device's own scrolling: exact under the finger,
+        // with the system's natural momentum (no extra glide that overshoots pages).
         return;
       }
     }
@@ -316,28 +315,8 @@ export function PageCanvas(p: PageCanvasProps) {
     }
     capture(e);
   }
-  const panVel = useRef({ x: 0, y: 0, t: 0, vx: 0, vy: 0 });
-  /** Finger scroll keeps gliding after release, like native scrolling. */
-  function glide(sc: HTMLElement) {
-    let { vx, vy } = panVel.current;
-    if (performance.now() - panVel.current.t > 80) return;
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = now - last;
-      last = now;
-      sc.scrollLeft += vx * dt;
-      sc.scrollTop += vy * dt;
-      const k = Math.pow(0.95, dt / 16);
-      vx *= k;
-      vy *= k;
-      if (Math.abs(vx) + Math.abs(vy) > 0.02 && !gesture.current) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
   function capture(e: React.PointerEvent) {
     smooth.current = toPage(e);
-    panVel.current = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
     pointerId.current = e.pointerId;
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   }
@@ -452,12 +431,6 @@ export function PageCanvas(p: PageCanvasProps) {
         if (g.scroller) {
           g.scroller.scrollLeft = g.left - (e.clientX - g.sx);
           g.scroller.scrollTop = g.top - (e.clientY - g.sy);
-          const now = performance.now();
-          const v = panVel.current;
-          const dt = Math.max(1, now - v.t);
-          v.vx = 0.8 * ((v.x - e.clientX) / dt) + 0.2 * v.vx;
-          v.vy = 0.8 * ((v.y - e.clientY) / dt) + 0.2 * v.vy;
-          v.x = e.clientX; v.y = e.clientY; v.t = now;
         }
         break;
       default:
@@ -542,7 +515,6 @@ export function PageCanvas(p: PageCanvasProps) {
     }
     gesture.current = null;
     pointerId.current = null;
-    if (g.kind === "pan" && g.scroller && e.pointerType !== "mouse") glide(g.scroller);
     const ctx = over.current ? octx() : null;
     void ctx;
     switch (g.kind) {
@@ -714,8 +686,28 @@ export function PageCanvas(p: PageCanvasProps) {
     [],
   );
 
-  // Never let the browser pan under a drawing tool: on iPad that is what made the pencil scroll.
-  const touchAction = drawing ? "none" : "pan-x pan-y pinch-zoom";
+  // Fingers pan natively. The pencil is stopped from scrolling by the touch listener below
+  // (it cancels stylus touches), so drawing never moves the page. With finger drawing on,
+  // the browser may not pan at all.
+  const fingerInk = drawing && p.tools.fingerDraw;
+  const touchAction = fingerInk ? "none" : "pan-x pan-y";
+  useEffect(() => {
+    const c = over.current;
+    if (!c) return;
+    const stop = (e: TouchEvent) => {
+      const stylus = Array.from(e.changedTouches).some(
+        (t) => (t as Touch & { touchType?: string }).touchType === "stylus",
+      );
+      // A pencil/stylus touch (or one landing while the pencil writes) never scrolls the book.
+      if ((stylus || penRecently()) && drawingRef.current && e.cancelable) e.preventDefault();
+    };
+    c.addEventListener("touchstart", stop, { passive: false });
+    c.addEventListener("touchmove", stop, { passive: false });
+    return () => {
+      c.removeEventListener("touchstart", stop);
+      c.removeEventListener("touchmove", stop);
+    };
+  }, [p.visible]);
   const cursor = !drawing
     ? "grab"
     : p.tools.tool === "text"
@@ -732,6 +724,7 @@ export function PageCanvas(p: PageCanvasProps) {
       className="relative mx-auto shadow-[0_2px_14px_rgba(10,46,48,0.14)] ring-1 ring-black/5"
       style={{ width: cssW, height: cssH, background: page.paper }}
     >
+      {p.page.pdf && !p.bg && <div aria-hidden className="graphite-page-loading absolute inset-0" />}
       {p.visible && (
         <>
           <canvas ref={base} className="absolute inset-0" style={{ width: cssW, height: cssH }} />

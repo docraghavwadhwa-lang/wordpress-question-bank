@@ -1,7 +1,9 @@
 import { useState, useDeferredValue, useEffect, useMemo } from "react";
+import type { CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAdminSeen, useUnreadCounts, unreadSince, isSeenKey, SEEN_KEYS, type SeenKey } from "@/lib/admin-seen";
 import { adminReleaseDevice } from "@/lib/device-access";
+import { setAdminView } from "@/lib/admin-mode";
 import {
   Search,
   RefreshCw,
@@ -370,7 +372,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
       {/* Brand & WordPress style header */}
       <div className="flex items-center justify-between border-b border-[#0e4547] p-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5fcfcb] text-[#072a2b] font-bold shadow-xs">
+          <div className="cc-logo flex h-8 w-8 items-center justify-center rounded-lg bg-[#5fcfcb] text-[#072a2b] font-bold shadow-xs">
             E
           </div>
           <div>
@@ -382,8 +384,9 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         </div>
         <Link
           to="/"
+          onClick={() => setAdminView("app")}
           className="rounded p-1.5 text-xs text-[#f3fbfb]/70 hover:bg-[#0e4547] hover:text-[#5fcfcb] transition-colors"
-          title="Return to Student App"
+          title="Switch to the app"
         >
           <ExternalLink className="h-4 w-4" />
         </Link>
@@ -391,26 +394,28 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
 
       {/* Menu Categories */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {menuGroups.map((group) => (
-          <div key={group.title} className="space-y-1">
+        {menuGroups.map((group, gi) => (
+          <div key={group.title} className="space-y-1 cc-nav-group" style={{ "--g": gi } as CSSProperties}>
             <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#5fcfcb]/80">
               {group.title}
             </p>
             <div className="space-y-0.5 pt-1">
-              {group.items.map((item) => {
+              {group.items.map((item, ii) => {
                 const active = tab === item.key;
                 const count = item.badgeCount ?? 0;
                 return (
                   <button
                     key={item.key}
                     type="button"
+                    style={{ "--i": gi * 4 + ii } as CSSProperties}
+                    data-active={active || undefined}
                     onClick={() => {
                       setTab(item.key);
                       setMobileNavOpen(false);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                     className={cn(
-                      "group flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all cursor-pointer",
+                      "cc-nav-item group relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all cursor-pointer",
                       active
                         ? "bg-[#0e4547] text-[#f3fbfb] shadow-xs font-semibold ring-1 ring-[#5fcfcb]/40"
                         : "text-[#f3fbfb]/80 hover:bg-[#0e4547]/50 hover:text-[#f3fbfb]"
@@ -419,13 +424,13 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
                     <div className="flex items-center gap-2.5 truncate">
                       {/* Notice: Badge written in front of the item as requested */}
                       {count > 0 && (
-                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white shadow-xs animate-pulse">
+                        <span className="cc-badge inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white shadow-xs">
                           {count}
                         </span>
                       )}
                       <item.icon
                         className={cn(
-                          "h-4 w-4 shrink-0 transition-colors",
+                          "cc-nav-icon h-4 w-4 shrink-0 transition-colors",
                           active ? "text-[#5fcfcb]" : "text-[#f3fbfb]/60 group-hover:text-[#f3fbfb]"
                         )}
                       />
@@ -460,14 +465,19 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+    <div className="cc-root relative min-h-screen bg-background flex flex-col md:flex-row">
+      <div aria-hidden className="cc-aurora pointer-events-none fixed inset-0 -z-0 overflow-hidden">
+        <span className="cc-blob cc-blob-a" />
+        <span className="cc-blob cc-blob-b" />
+        <span className="cc-blob cc-blob-c" />
+      </div>
       {/* Desktop WordPress Sidebar */}
-      <div className="hidden md:block w-64 shrink-0 border-r border-[#0e4547] bg-[#072a2b] sticky top-0 h-screen">
+      <div className="cc-sidebar relative z-10 hidden md:block w-64 shrink-0 border-r border-[#0e4547] bg-[#072a2b] sticky top-0 h-screen">
         <SidebarContent />
       </div>
 
       {/* Mobile Header with Hamburger Trigger */}
-      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b bg-[#072a2b] px-4 py-3 text-[#f3fbfb]">
+      <div className="cc-mobilebar md:hidden sticky top-0 z-40 flex items-center justify-between border-b bg-[#072a2b] px-4 py-3 text-[#f3fbfb]">
         <div className="flex items-center gap-2.5">
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
@@ -486,23 +496,23 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
           <span className="font-display font-semibold text-sm">Control Centre</span>
         </div>
 
-        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#0e4547] text-[#5fcfcb]">
+        <span key={currentItemLabel} className="cc-crumb text-xs font-semibold px-2 py-0.5 rounded bg-[#0e4547] text-[#5fcfcb]">
           {currentItemLabel}
         </span>
       </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="relative z-10 flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Top Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
+        <div className="cc-topbar flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-primary transition-colors flex items-center gap-1">
+            <Link to="/" onClick={() => setAdminView("app")} className="hover:text-primary transition-colors flex items-center gap-1">
               <ArrowLeft className="h-3 w-3" /> App
             </Link>
             <span>/</span>
             <span>Control centre</span>
             <span>/</span>
-            <span className="font-semibold text-foreground">{currentItemLabel}</span>
+            <span key={currentItemLabel} className="cc-crumb font-semibold text-foreground">{currentItemLabel}</span>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -519,6 +529,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
           </div>
         </div>
 
+        <div key={tab} className="cc-panel space-y-6">
         {/* Student search on every Sales desk page */}
         {(SALES_TABS as readonly string[]).includes(tab) && <StudentSearch role={salesRole} />}
         {(SALES_TABS as readonly string[]).includes(tab) && !["sales_scripts", "sales_settings"].includes(tab) && <SalesFilterBar />}
@@ -574,6 +585,7 @@ export function AdminConsole({ salesRole = "admin", initialTab }: { salesRole?: 
         {tab === "elixir_ai" && <ElixirAINotesAdmin />}
         {tab === "audit" && <><Audit /></>}
         </>}
+        </div>
       </main>
 
       {/* Target Subscription Allocation Modal */}
