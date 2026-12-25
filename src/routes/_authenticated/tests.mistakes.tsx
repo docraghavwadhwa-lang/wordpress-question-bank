@@ -10,6 +10,7 @@ import { QuestionHtml } from "@/components/qbank/QuestionHtml";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
+import { TestShield } from "@/components/security/TestShield";
 import { exportPdf } from "@/lib/graphite/io";
 import { makeStore } from "@/lib/graphite/store";
 import { groupMistakes, loadMistakes, NOTEBOOK_ID, seriesLabel, syncMistakeNotebook, type Mistake } from "@/lib/mistake-notebook";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/tests/mistakes")({
   head: () => ({ meta: [{ title: "Mistake notebook · Elixir" }] }),
-  component: MistakeNotebookPage,
+  component: () => <TestShield><MistakeNotebookPage /></TestShield>,
 });
 
 function MistakeNotebookPage() {

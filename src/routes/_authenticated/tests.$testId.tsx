@@ -14,6 +14,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
+import { TestShield } from "@/components/security/TestShield";
 import { fetchProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import {
@@ -23,7 +24,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/tests/$testId")({
   head: () => ({ meta: [{ title: "Test — Elixir" }] }),
-  component: TestPage,
+  component: ProtectedTestPage,
 });
 
 /** `answers` holds saved answers only; `visited` drives the palette status (older saved progress has none). */
@@ -34,6 +35,10 @@ function loadProgress(id: string): Progress | null {
 }
 function saveProgress(id: string, p: Progress | null) {
   try { if (p) localStorage.setItem(storeKey(id), JSON.stringify(p)); else localStorage.removeItem(storeKey(id)); } catch { /* storage full or blocked */ }
+}
+
+function ProtectedTestPage() {
+  return <TestShield><TestPage /></TestShield>;
 }
 
 function TestPage() {

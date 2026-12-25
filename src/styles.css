@@ -670,3 +670,15 @@ html.content-protected img { -webkit-user-drag: none; }
 .graphite-chrome { transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
 .graphite-idle .graphite-chrome { opacity: 0 !important; pointer-events: none !important; }
 .graphite-idle .graphite-chrome * { pointer-events: none !important; }
+
+/* ---------- Test pages: no selection, blur on capture attempts, traceable watermark ---------- */
+.test-shield, .test-shield * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+.test-shield :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text !important; user-select: text !important; }
+.test-shield img { -webkit-user-drag: none; pointer-events: auto; }
+.test-shield-content { transition: filter .15s ease; }
+.test-shield-content.is-hidden { filter: blur(22px) saturate(.4); pointer-events: none; }
+.test-shield-cover { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: .35rem; text-align: center;
+  background: color-mix(in oklab, var(--background) 55%, transparent); color: var(--foreground); backdrop-filter: blur(6px); cursor: pointer; }
+.test-watermark { position: fixed; inset: -20%; z-index: 80; pointer-events: none; display: flex; flex-wrap: wrap; gap: 4.5rem 6rem; align-content: flex-start;
+  transform: rotate(-24deg); opacity: .06; font-size: .8rem; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; }
+@media print { .test-shield { display: none !important; } }
