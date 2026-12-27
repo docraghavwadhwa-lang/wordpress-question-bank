@@ -4,7 +4,7 @@ import { formatFocusDuration } from "@/lib/apothecary";
 import { Play, Pause } from "lucide-react";
 
 /** Slim floating focus pill above bottom nav when timer is running and minimized */
-export function FloatingMiniTimer() {
+export function FloatingMiniTimer({ inline = false }: { inline?: boolean } = {}) {
   const { state, isOverlayOpen, openOverlay, pauseTimer, resumeTimer } = useLibraryTimer();
 
   // Only show when timer is active/running/paused, and overlay is minimized/closed
@@ -22,7 +22,12 @@ export function FloatingMiniTimer() {
       role="region"
       aria-label="Active Focus Timer"
       onClick={openOverlay}
-      className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border border-[#5fcfcb]/40 bg-[#072a2b]/95 px-3.5 py-1.5 shadow-2xl backdrop-blur-md transition-all duration-200 hover:border-[#5fcfcb] hover:scale-105 cursor-pointer sm:bottom-20 sm:right-6"
+      className={
+        (inline
+          ? "relative h-10 animate-in fade-in zoom-in-95 duration-300 "
+          : "fixed bottom-20 right-4 z-40 sm:bottom-20 sm:right-6 ") +
+        "flex items-center gap-2 rounded-full border border-[#5fcfcb]/40 bg-[#072a2b]/95 px-3.5 py-1.5 shadow-2xl backdrop-blur-md transition-all duration-200 hover:border-[#5fcfcb] hover:scale-105 cursor-pointer"
+      }
     >
       <span className="relative flex h-2 w-2">
         {state.isRunning && (
@@ -45,7 +50,11 @@ export function FloatingMiniTimer() {
         aria-label={state.isRunning ? "Pause focus timer" : "Resume focus timer"}
         className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0e4547] text-[#f3fbfb] hover:bg-[#127a7c] transition-colors ml-0.5"
       >
-        {state.isRunning ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5 ml-0.5" />}
+        {state.isRunning ? (
+          <Pause className="h-2.5 w-2.5" />
+        ) : (
+          <Play className="h-2.5 w-2.5 ml-0.5" />
+        )}
       </button>
     </div>
   );

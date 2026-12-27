@@ -1,3 +1,7 @@
+import { FloatingMiniTimer } from "@/components/library/FloatingMiniTimer";
+import { AmbiencePopover } from "@/components/ambience/AmbiencePopover";
+import { ambientSound } from "@/lib/ambient-sound";
+import { readGraphitePosition, saveGraphitePosition } from "@/lib/graphite/resume";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ElixirSelect } from "@/components/ui/elixir-pickers";
@@ -209,7 +213,14 @@ export function Editor({
   const clipboard = useRef<{ elements: Element[] } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const anchor = useRef<{ pid: string; fx: number; fy: number; tx: number; ty: number; clearTransform?: boolean } | null>(null);
+  const anchor = useRef<{
+    pid: string;
+    fx: number;
+    fy: number;
+    tx: number;
+    ty: number;
+    clearTransform?: boolean;
+  } | null>(null);
   /** Remembers which point of which page is at (x, y) now, to be put back at (tx, ty) after zooming. */
   const captureAnchor = (x: number, y: number, tx = x, ty = y, clearTransform = false) => {
     const el = scroller.current;
@@ -396,10 +407,11 @@ export function Editor({
         .then((c) => apply(key, c, need))
         .catch(() => undefined);
       if (!have && !cached && need > 480)
-        quick.push(() =>
-          void renderPdfPage(store, pdf, 480, wanted)
-            .then((c) => apply(key, c, 480))
-            .catch(() => undefined),
+        quick.push(
+          () =>
+            void renderPdfPage(store, pdf, 480, wanted)
+              .then((c) => apply(key, c, 480))
+              .catch(() => undefined),
         );
     }
     for (const q of quick) q();
@@ -408,9 +420,7 @@ export function Editor({
       for (const p of near)
         for (const e of p.elements) if (e.kind === "image") keepImg.add(e.asset);
       const needImg = [...keepImg].filter((id) => !images.has(id));
-      const needBg = near
-        .filter((p) => p.bg && !p.pdf && !bgs.has(p.bg))
-        .map((p) => p.bg!);
+      const needBg = near.filter((p) => p.bg && !p.pdf && !bgs.has(p.bg)).map((p) => p.bg!);
       const dropBg = [...bgs.keys()].some((id) => !keepBg.has(id));
       const dropImg = images.size > 80 && [...images.keys()].some((id) => !keepImg.has(id));
       if (!needImg.length && !needBg.length && !dropBg && !dropImg) return;
@@ -1094,7 +1104,8 @@ export function Editor({
         captureAnchor(w.x, w.y, w.x, w.y, true);
         if (Math.abs(nz - zoomRef.current) < 0.002) {
           anchor.current = null;
-          if (inner) inner.style.transform = inner.style.transformOrigin = inner.style.willChange = "";
+          if (inner)
+            inner.style.transform = inner.style.transformOrigin = inner.style.willChange = "";
           return;
         }
         setZoom(nz);
@@ -1103,7 +1114,15 @@ export function Editor({
     // Pinch is done with a GPU transform on the page column while the fingers move, so it stays
     // smooth even on long PDFs; the real zoom is set once when the fingers lift, anchored at the
     // point between them.
-    let pinch: { d: number; z: number; sx: number; sy: number; mx: number; my: number; s: number } | null = null;
+    let pinch: {
+      d: number;
+      z: number;
+      sx: number;
+      sy: number;
+      mx: number;
+      my: number;
+      s: number;
+    } | null = null;
     // Fingers only: the Apple Pencil also reports as a touch on iPad and must never pinch or scroll.
     const fingers = (t: TouchList) =>
       Array.from(t).filter((x) => (x as Touch & { touchType?: string }).touchType !== "stylus");
@@ -1162,9 +1181,10 @@ export function Editor({
       const raw = dist(f) / pinch.d;
       // Dead-zone: a two-finger scroll that barely changes the finger gap stays a pure pan,
       // so the page doesn't wobble in and out while you move it.
-      const s = Math.abs(raw - 1) < 0.035 && Math.abs(pinch.s - 1) < 0.035
-        ? 1
-        : Math.max(0.25 / pinch.z, Math.min(4 / pinch.z, raw));
+      const s =
+        Math.abs(raw - 1) < 0.035 && Math.abs(pinch.s - 1) < 0.035
+          ? 1
+          : Math.max(0.25 / pinch.z, Math.min(4 / pinch.z, raw));
       pinch.s = s;
       const inner = content.current;
       if (inner)
@@ -1318,6 +1338,92 @@ export function Editor({
     if (w < 768) setZoom(Math.max(0.2, Math.min((w - 16) / pw, (h - 24) / ph)));
     else setZoom(Math.min(1.25, Math.max(0.3, (w - 32) / pw)));
   }, [loaded]);
+  // Reopen exactly where the reader left off: same page, same spot on that page.
+  const restored = useRef(false);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const rememberPosition = useCallback(() => {
+    if (!restored.current) return;
+    const ps = pagesRef.current;
+    if (scroller.current && !scroller.current.isConnected) return;
+    if (!ps.length) return;
+    const el = scroller.current;
+    let i = currentRef.current;
+    let f = 0;
+    if (el && layoutRef.current === "vertical") {
+      const top = el.getBoundingClientRect().top;
+      const nodes = Array.from(el.querySelectorAll<HTMLElement>("[data-pid]"));
+      for (const n of nodes) {
+        const r = n.getBoundingClientRect();
+        if (r.bottom > top + 1) {
+          const k = ps.findIndex((x) => x.id === n.dataset["pid"]);
+          if (k >= 0) {
+            i = k;
+            f = Math.max(0, Math.min(1, (top - r.top) / Math.max(1, r.height)));
+          }
+          break;
+        }
+      }
+    }
+    const page = ps[Math.max(0, Math.min(ps.length - 1, i))];
+    if (page) saveGraphitePosition(notebookId, { pid: page.id, i, f });
+  }, [notebookId]);
+  useEffect(() => {
+    if (!loaded || restored.current) return;
+    const saved = readGraphitePosition(notebookId);
+    const ps = pagesRef.current;
+    const byId = saved ? ps.findIndex((x) => x.id === saved.pid) : -1;
+    const i = saved ? (byId >= 0 ? byId : Math.min(saved.i, ps.length - 1)) : 0;
+    if (!saved || (i <= 0 && !saved.f)) {
+      restored.current = true;
+      return;
+    }
+    // Two frames: let the opening zoom lay the pages out before scrolling to the spot.
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        setCurrent(i);
+        const el = scroller.current;
+        const node = el?.querySelector<HTMLElement>(`[data-pid="${ps[i]?.id}"]`);
+        if (el && node && layoutRef.current === "vertical") {
+          const r = node.getBoundingClientRect();
+          el.scrollTop += r.top - el.getBoundingClientRect().top + (saved.f || 0) * r.height;
+        }
+        restored.current = true;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [loaded, notebookId]);
+  useEffect(() => {
+    if (!loaded) return;
+    const el = scroller.current;
+    let t = 0;
+    const later = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(rememberPosition, 250);
+    };
+    const now = () => rememberPosition();
+    const onVis = () => document.visibilityState === "hidden" && now();
+    el?.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("pagehide", now);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearTimeout(t);
+      now();
+      el?.removeEventListener("scroll", later);
+      window.removeEventListener("pagehide", now);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [loaded, rememberPosition]);
+  useEffect(() => {
+    if (loaded) rememberPosition();
+  }, [current, layout, loaded, rememberPosition]);
+
   const fitWidth = () => {
     setZoom(fitWidthZoom());
     if (scroller.current) scroller.current.scrollLeft = 0;
@@ -1748,20 +1854,20 @@ export function Editor({
       {/* Toolbar */}
       {!presenting && !readOnly && !mobile && (
         <div className="graphite-chrome order-[9] shrink-0">
-        <Toolbar
-          mobile={mobile}
-          tray={tray}
-          setTray={setTray}
-          dim={inking}
-          tools={tools}
-          setTools={setTools}
-          onImage={() => imgInput.current?.click()}
-          onSticker={insertSticker}
-          onLabel={(l) => void insertLabel(l)}
-          onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
-          canPaste={!!clipboard.current}
-          onPaste={() => paste()}
-        />
+          <Toolbar
+            mobile={mobile}
+            tray={tray}
+            setTray={setTray}
+            dim={inking}
+            tools={tools}
+            setTools={setTools}
+            onImage={() => imgInput.current?.click()}
+            onSticker={insertSticker}
+            onLabel={(l) => void insertLabel(l)}
+            onElements={() => setSidebar((s) => (s === "elements" ? null : "elements"))}
+            canPaste={!!clipboard.current}
+            onPaste={() => paste()}
+          />
         </div>
       )}
       {false && (
@@ -1928,7 +2034,12 @@ export function Editor({
           }}
           onPointerDownCapture={(e) => {
             if (tray) setTray(false);
-            if (mobile && (e.target as HTMLElement).tagName === "CANVAS" && (e.pointerType === "pen" || tools.fingerDraw)) setInking(true);
+            if (
+              mobile &&
+              (e.target as HTMLElement).tagName === "CANVAS" &&
+              (e.pointerType === "pen" || tools.fingerDraw)
+            )
+              setInking(true);
           }}
           onPointerUpCapture={() => setInking(false)}
           onPointerCancelCapture={() => setInking(false)}
@@ -1988,6 +2099,7 @@ export function Editor({
             )}
           </div>
         </div>
+        {!presenting && <ApothecaryPills mobile={mobile} hidden={inking} />}
         {!presenting && (
           <div
             className={cn(
@@ -2292,7 +2404,10 @@ function LaserIcon({ className }: { className?: string }) {
       <path d="m11 13 2.2-2.2" strokeWidth={1.6} />
       <path d="M14.2 9.8 16 8" strokeDasharray="0.1 2.6" />
       <circle cx="18.5" cy="5.5" r="2.2" fill="currentColor" stroke="none" />
-      <path d="M18.5 1.2v1.2M22.8 5.5h-1.2M21.6 2.4l-.8.8M21.6 8.6l-.8-.8M15.4 2.4l.8.8" strokeWidth={1.6} />
+      <path
+        d="M18.5 1.2v1.2M22.8 5.5h-1.2M21.6 2.4l-.8.8M21.6 8.6l-.8-.8M15.4 2.4l.8.8"
+        strokeWidth={1.6}
+      />
     </svg>
   );
 }
@@ -4096,14 +4211,20 @@ function PageOverview({
                   setDrag(null);
                 }}
                 className="flex flex-col items-center"
-                style={{ contentVisibility: "auto", containIntrinsicSize: `${tileW}px ${tileW * 1.5}px` }}
+                style={{
+                  contentVisibility: "auto",
+                  containIntrinsicSize: `${tileW}px ${tileW * 1.5}px`,
+                }}
               >
                 <button
                   onClick={() => (selecting ? toggle(p.id) : onGo(i))}
                   className={cn(
                     "relative rounded-lg transition-all duration-200 active:scale-95",
-                    on && "scale-[0.96] ring-[3px] ring-[#178C8E] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
-                    !selecting && i === current && "ring-2 ring-[#5fcfcb] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
+                    on &&
+                      "scale-[0.96] ring-[3px] ring-[#178C8E] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
+                    !selecting &&
+                      i === current &&
+                      "ring-2 ring-[#5fcfcb] ring-offset-2 ring-offset-[#e9f1f1] dark:ring-offset-[#0b1516]",
                     !selecting && "hover:-translate-y-0.5 hover:shadow-lg",
                   )}
                 >
@@ -4137,6 +4258,36 @@ function PageOverview({
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The Apothecary focus timer and "now playing" sound control, carried into the notebook
+ * so a running session and ambience stay one tap away while reading or writing.
+ */
+function ApothecaryPills({ mobile, hidden }: { mobile: boolean; hidden: boolean }) {
+  const [playing, setPlaying] = useState(() => ambientSound?.getIsPlaying() ?? false);
+  useEffect(() => {
+    const sound = ambientSound;
+    if (!sound) return;
+    setPlaying(sound.getIsPlaying());
+    return sound.subscribe(() => setPlaying(sound.getIsPlaying()));
+  }, []);
+  return (
+    <div
+      className={cn(
+        "graphite-chrome absolute z-20 flex items-center gap-2 transition-all duration-300",
+        mobile ? "left-2 top-2" : "bottom-3 right-3",
+        hidden && "pointer-events-none opacity-0",
+      )}
+    >
+      <FloatingMiniTimer inline />
+      {playing && (
+        <div className="animate-in fade-in zoom-in-95 duration-300">
+          <AmbiencePopover floating />
+        </div>
+      )}
     </div>
   );
 }
