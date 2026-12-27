@@ -43,6 +43,15 @@ export class SeamlessLoop {
   private timer: ReturnType<typeof setInterval> | null = null;
   private volume: number;
   private stopped = false;
+  /** Waiting for the second player to actually start before fading. */
+  private pending = false;
+  /**
+   * Set when the browser refuses to start the second player outside a tap (iPhone,
+   * Android WebView). From then on the first player just repeats on its own instead of
+   * retrying every tick, which used to pulse the volume and sound like "tu-tu-tu".
+   */
+  private crossfadeBlocked = false;
+  private fadeOutTimer: ReturnType<typeof setInterval> | null = null;
   /** Per-player gain stages when Web Audio routing is available (needed on iPhone). */
   private gains = new Map<HTMLAudioElement, GainNode>();
   onError: (() => void) | null = null;
@@ -114,10 +123,27 @@ export class SeamlessLoop {
     if (!this.fading) this.level(this.cur, v);
   }
 
+  /** Fades both players out over `ms`, then stops — used when handing over to Web Audio. */
+  fadeOutAndStop(ms = 1200) {
+    if (this.stopped) return;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    const from = [this.a, this.b].map((el) => this.gains.get(el)?.gain.value ?? el.volume);
+    const t0 = performance.now();
+    this.fadeOutTimer = setInterval(() => {
+      const k = Math.max(0, 1 - (performance.now() - t0) / ms);
+      this.level(this.a, (from[0] ?? 0) * k);
+      this.level(this.b, (from[1] ?? 0) * k);
+      if (k <= 0) this.stop();
+    }, 50);
+  }
+
   stop() {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.fadeOutTimer) clearInterval(this.fadeOutTimer);
+    this.fadeOutTimer = null;
     for (const a of [this.a, this.b]) {
       try {
         a.pause();
@@ -129,7 +155,11 @@ export class SeamlessLoop {
       }
     }
     for (const gain of this.gains.values()) {
-      try { gain.disconnect(); } catch { /* ignore */ }
+      try {
+        gain.disconnect();
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -153,21 +183,36 @@ export class SeamlessLoop {
       return;
     }
 
+    if (this.pending || this.crossfadeBlocked) return;
     const fade = crossfadeFor(cur.duration);
     if (!fade || cur.paused) return;
     const remaining = cur.duration - cur.currentTime;
     // Start a little early so a slow timer tick never lets the track hit its end.
     if (remaining <= fade + 0.4) {
-      this.fadeLength = Math.max(0.2, Math.min(fade, remaining - 0.05));
       next.currentTime = 0;
       this.level(next, 0);
-      const p = next.play();
-      p?.catch(() => {
-        /* the active player keeps looping on its own */
-        this.fading = false;
+      this.pending = true;
+      const begin = () => {
+        if (this.stopped) return;
+        this.pending = false;
+        const left = cur.duration - cur.currentTime;
+        this.fadeLength = Math.max(0.2, Math.min(fade, left > 0.25 ? left - 0.05 : fade));
+        this.fading = true;
+        this.fadeStartedAt = performance.now();
+      };
+      let p: Promise<void> | undefined;
+      try {
+        p = next.play();
+      } catch {
+        p = Promise.reject(new Error("play failed"));
+      }
+      (p ?? Promise.resolve()).then(begin, () => {
+        // Not allowed to start the second player: keep the first one looping natively.
+        this.pending = false;
+        this.crossfadeBlocked = true;
+        this.level(next, 0);
+        this.level(cur, this.volume);
       });
-      this.fading = true;
-      this.fadeStartedAt = performance.now();
     }
   }
 }

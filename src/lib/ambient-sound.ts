@@ -4,16 +4,11 @@
  * and automatic fallback to Web Audio procedural synthesis.
  */
 
+import { BufferLoop, isLoopBufferReady, loadLoopBuffer } from "./buffer-loop";
 import { perceivedGain, SeamlessLoop } from "./seamless-loop";
 
 export type SoundscapePreset =
-  | "rain"
-  | "library"
-  | "cafe"
-  | "lofi"
-  | "whitenoise"
-  | "fireplace"
-  | "keyboard";
+  "rain" | "library" | "cafe" | "lofi" | "whitenoise" | "fireplace" | "keyboard";
 
 export interface AmbienceTrackInfo {
   id: SoundscapePreset;
@@ -39,7 +34,7 @@ export const AMBIENCE_TRACKS: AmbienceTrackInfo[] = [
     id: "library",
     slug: "library-sounds",
     label: "Quiet Library",
-    filename: "/sounds/library%20sounds.mp3",
+    filename: "/sounds/library-loop.mp3",
     description: "Soft acoustic stillness and peaceful reading room tone",
     iconName: "BookOpen",
   },
@@ -71,7 +66,7 @@ export const AMBIENCE_TRACKS: AmbienceTrackInfo[] = [
     id: "fireplace",
     slug: "fireplace-loop",
     label: "Fireplace Crackling",
-    filename: "/sounds/king_of_the_christmas-fireplace-loop-original-noise-178209.mp3",
+    filename: "/sounds/fireplace-loop.mp3",
     description: "Warm hearth embers and gentle wooden sparks",
     iconName: "Flame",
   },
@@ -93,6 +88,10 @@ class AmbientSoundEngine {
   private masterGain: GainNode | null = null;
   private activeNodes: { stop: () => void }[] = [];
   private currentLoop: SeamlessLoop | null = null;
+  /** Sample-accurate Web Audio loop; takes over from `currentLoop` once decoded. */
+  private currentBuffer: BufferLoop | null = null;
+  /** Bumped on every play/stop so late async work from an old track is ignored. */
+  private playToken = 0;
   private currentPreset: SoundscapePreset | null = null;
   private volume: number = 0.7;
   private isPlaying: boolean = false;
@@ -144,15 +143,21 @@ class AmbientSoundEngine {
     const bufferSize = ctx.sampleRate * seconds;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    let b0 = 0,
+      b1 = 0,
+      b2 = 0,
+      b3 = 0,
+      b4 = 0,
+      b5 = 0,
+      b6 = 0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
       b0 = 0.99886 * b0 + white * 0.0555179;
       b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.76160 * b5 - white * 0.0168980;
+      b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856;
+      b4 = 0.55 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.016898;
       const sample = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
       data[i] = sample;
       b6 = white * 0.115926;
@@ -186,6 +191,7 @@ class AmbientSoundEngine {
   public setVolume(val: number) {
     this.volume = Math.max(0, Math.min(1, val));
     this.currentLoop?.setVolume(perceivedGain(this.volume));
+    this.currentBuffer?.setVolume(perceivedGain(this.volume));
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(perceivedGain(this.volume), this.ctx.currentTime, 0.05);
     }
@@ -214,6 +220,9 @@ class AmbientSoundEngine {
   }
 
   public stop() {
+    this.playToken++;
+    this.currentBuffer?.stop();
+    this.currentBuffer = null;
     if (this.currentLoop) {
       this.currentLoop.stop();
       this.currentLoop = null;
@@ -242,31 +251,84 @@ class AmbientSoundEngine {
     const audioPath = info ? info.filename : null;
 
     if (audioPath && typeof window !== "undefined" && typeof Audio !== "undefined") {
+      const token = this.playToken;
+      // iPhone: let the sound play like music (also with the ringer switch on silent).
       try {
-        // Endless, gap-free loop: the full track plays every time, cross-faded into itself.
-        let ctx: AudioContext | null = null;
-        try { ctx = this.getAudioContext(); } catch { ctx = null; }
-        const loop = new SeamlessLoop(audioPath, perceivedGain(this.volume), ctx);
-        this.currentLoop = loop;
-        const fallback = () => {
-          if (this.currentLoop !== loop) return;
-          loop.stop();
-          this.currentLoop = null;
-          this.playProcedural(preset);
-        };
-        loop.onError = fallback;
-        loop.play().catch((err) => {
-          console.warn("Audio element play error, falling back to Web Audio synthesis:", err);
-          fallback();
-        });
-        return;
+        const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+        if (session) session.type = "playback";
       } catch {
-        this.playProcedural(preset);
+        /* unsupported */
+      }
+      let ctx: AudioContext | null = null;
+      try {
+        ctx = this.getAudioContext();
+      } catch {
+        ctx = null;
+      }
+
+      // Already decoded: go straight to the gap-free Web Audio loop.
+      if (ctx && isLoopBufferReady(audioPath)) {
+        const c = ctx;
+        loadLoopBuffer(c, audioPath)
+          .then((buf) => {
+            if (token !== this.playToken) return;
+            this.currentBuffer = new BufferLoop(c, buf, perceivedGain(this.volume), 0.25);
+          })
+          .catch(() => {
+            if (token === this.playToken) this.playElement(preset, audioPath, ctx);
+          });
         return;
       }
+
+      // First play: start at once with the audio element, decode in the background,
+      // then cross-fade into the Web Audio loop, which repeats with no seam or stutter.
+      this.playElement(preset, audioPath, ctx);
+      if (ctx) {
+        const c = ctx;
+        loadLoopBuffer(c, audioPath)
+          .then((buf) => {
+            if (token !== this.playToken || !this.isPlaying) return;
+            this.currentBuffer = new BufferLoop(c, buf, perceivedGain(this.volume), 1.2);
+            const old = this.currentLoop;
+            this.currentLoop = null;
+            old?.fadeOutAndStop(1200);
+            this.activeNodes.forEach((n) => {
+              try {
+                n.stop();
+              } catch {
+                /* ignore */
+              }
+            });
+            this.activeNodes = [];
+          })
+          .catch(() => {
+            /* the element loop keeps playing */
+          });
+      }
+      return;
     }
 
     this.playProcedural(preset);
+  }
+
+  private playElement(preset: SoundscapePreset, audioPath: string, ctx: AudioContext | null) {
+    try {
+      const loop = new SeamlessLoop(audioPath, perceivedGain(this.volume), ctx);
+      this.currentLoop = loop;
+      const fallback = () => {
+        if (this.currentLoop !== loop) return;
+        loop.stop();
+        this.currentLoop = null;
+        if (!this.currentBuffer) this.playProcedural(preset);
+      };
+      loop.onError = fallback;
+      loop.play().catch((err) => {
+        console.warn("Audio element play error, falling back to Web Audio synthesis:", err);
+        fallback();
+      });
+    } catch {
+      this.playProcedural(preset);
+    }
   }
 
   private playProcedural(preset: SoundscapePreset) {

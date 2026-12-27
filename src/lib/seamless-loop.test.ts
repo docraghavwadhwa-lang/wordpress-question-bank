@@ -4,10 +4,10 @@ import { crossfadeFor, crossfadeGains, perceivedGain, SeamlessLoop } from "./sea
 // Durations of the real files in public/sounds (seconds).
 const TRACKS: Record<string, number> = {
   rain: 180.024,
-  library: 905.28,
+  library: 180,
   cafe: 20.427755,
   whitenoise: 9.952653,
-  fireplace: 297.247347,
+  fireplace: 180,
   keyboard: 62.688,
 };
 
@@ -82,7 +82,11 @@ describe("seamless ambient loop", () => {
     const gains: { gain: { value: number }; connect: () => void; disconnect: () => void }[] = [];
     const ctx = {
       destination: {},
-      createGain: () => { const g = { gain: { value: 1 }, connect: () => {}, disconnect: () => {} }; gains.push(g); return g; },
+      createGain: () => {
+        const g = { gain: { value: 1 }, connect: () => {}, disconnect: () => {} };
+        gains.push(g);
+        return g;
+      },
       createMediaElementSource: () => ({ connect: () => {} }),
     } as unknown as AudioContext;
     const loop = new SeamlessLoop("/sounds/rain.mp3", 0.5, ctx);
@@ -125,7 +129,7 @@ describe("seamless ambient loop", () => {
         now += 50;
         a.sync();
         b.sync();
-        vi.advanceTimersByTime(50);
+        await vi.advanceTimersByTimeAsync(50);
         const audible = [a, b].some((p) => !p.paused && p.volume > 0.01);
         if (!audible) silentTicks++;
       }
@@ -136,4 +140,24 @@ describe("seamless ambient loop", () => {
       expect(a.paused && b.paused).toBe(true);
     });
   }
+
+  it("never pulses the volume when the phone refuses to start the second player", async () => {
+    FakeAudio.nextDuration = 10;
+    const loop = new SeamlessLoop("/sounds/whitenoise.mp3", 0.7);
+    await loop.play();
+    const a = FakeAudio.all[0]!;
+    const b = FakeAudio.all[1]!;
+    b.play = () => Promise.reject(new Error("NotAllowedError"));
+    const levels: number[] = [];
+    for (let ms = 0; ms < 60 * 1000; ms += 50) {
+      now += 50;
+      a.sync();
+      await vi.advanceTimersByTimeAsync(50);
+      levels.push(a.volume);
+    }
+    // The first player keeps going at full volume, repeating on its own.
+    expect(a.paused).toBe(false);
+    expect(Math.min(...levels.slice(-1000))).toBeCloseTo(0.7, 5);
+    loop.stop();
+  });
 });
