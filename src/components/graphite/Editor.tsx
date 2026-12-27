@@ -53,7 +53,6 @@ import {
   ClipboardPaste,
   Eye,
   EyeOff,
-  Pointer,
   Minus,
   MoveRight,
   Triangle,
@@ -2276,6 +2275,27 @@ function RecTimer({ start }: { start: number }) {
 }
 
 /* ---------------- Toolbar ---------------- */
+/** Laser pointer: a slim pointer pen with a glowing beam dot. */
+function LaserIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M3.5 20.5 12 12" strokeWidth={3.2} />
+      <path d="m11 13 2.2-2.2" strokeWidth={1.6} />
+      <path d="M14.2 9.8 16 8" strokeDasharray="0.1 2.6" />
+      <circle cx="18.5" cy="5.5" r="2.2" fill="currentColor" stroke="none" />
+      <path d="M18.5 1.2v1.2M22.8 5.5h-1.2M21.6 2.4l-.8.8M21.6 8.6l-.8-.8M15.4 2.4l.8.8" strokeWidth={1.6} />
+    </svg>
+  );
+}
 function ToolButton({
   active,
   onClick,
@@ -2348,6 +2368,39 @@ function isLight(hex: string) {
     g = (n >> 8) & 255,
     b = n & 255;
   return 0.299 * r + 0.587 * g + 0.114 * b > 170;
+}
+/** The pen's fixed quick colours: always four different inks, never rewritten by a pick. */
+const PEN_QUICK = ["#0a2e30", "#178C8E", "#2563eb", "#dc2626"];
+/**
+ * A fixed row of distinct quick colours plus one "custom" slot. Picking any other colour only
+ * fills that single slot, so the quick colours never all turn into the colour you just chose.
+ */
+function QuickColors({
+  quick,
+  value,
+  all,
+  onChange,
+}: {
+  quick: string[];
+  value: string;
+  all: string[];
+  onChange: (c: string) => void;
+}) {
+  const custom = quick.some((c) => c.toLowerCase() === value.toLowerCase()) ? null : value;
+  return (
+    <SwatchGroup>
+      {quick.map((c) => (
+        <Swatch
+          key={c}
+          color={c}
+          active={c.toLowerCase() === value.toLowerCase()}
+          onClick={() => onChange(c)}
+        />
+      ))}
+      {custom && <Swatch key="custom" color={custom} active onClick={() => onChange(custom)} />}
+      <ColorPicker value={value} colors={all} onChange={onChange} />
+    </SwatchGroup>
+  );
 }
 /** Groups swatches with even spacing so the bar reads as one palette. */
 function SwatchGroup({ children }: { children: React.ReactNode }) {
@@ -2736,7 +2789,7 @@ function Toolbar({
         </PopoverContent>
       </Popover>
       <ToolButton active={t === "laser"} onClick={() => pick("laser")} label="Laser pointer (X)">
-        <Pointer className="h-5 w-5" />
+        <LaserIcon className="h-5 w-5" />
       </ToolButton>
       <ToolButton active={t === "hand"} onClick={() => pick("hand")} label="Scroll / read (Space)">
         <Hand className="h-5 w-5" />
@@ -2779,35 +2832,12 @@ function Toolbar({
             ]}
           />
           <ToolDivider />
-          <SwatchGroup>
-            {[
-              ...new Set(
-                tools.penFavorites.includes(tools.pen.color)
-                  ? tools.penFavorites
-                  : [tools.pen.color, ...tools.penFavorites.slice(0, 2)],
-              ),
-            ].map((c) => (
-              <Swatch
-                key={c}
-                color={c}
-                active={tools.pen.color === c}
-                onClick={() => sub("pen", { color: c })}
-              />
-            ))}
-            <ColorPicker
-              value={tools.pen.color}
-              colors={INK_COLORS}
-              onChange={(c) =>
-                setTools((s) => ({
-                  ...s,
-                  pen: { ...s.pen, color: c },
-                  penFavorites: s.penFavorites.includes(c)
-                    ? s.penFavorites
-                    : [c, ...s.penFavorites.slice(0, 2)],
-                }))
-              }
-            />
-          </SwatchGroup>
+          <QuickColors
+            quick={PEN_QUICK}
+            value={tools.pen.color}
+            all={INK_COLORS}
+            onChange={(c) => sub("pen", { color: c })}
+          />
           <ToolDivider />
           <Widths
             value={tools.pen.width}
@@ -2824,21 +2854,12 @@ function Toolbar({
       )}
       {t === "highlighter" && (
         <>
-          <SwatchGroup>
-            {HIGHLIGHT_COLORS.slice(0, 4).map((c) => (
-              <Swatch
-                key={c}
-                color={c}
-                active={tools.highlighter.color === c}
-                onClick={() => sub("highlighter", { color: c })}
-              />
-            ))}
-            <ColorPicker
-              value={tools.highlighter.color}
-              colors={HIGHLIGHT_COLORS}
-              onChange={(c) => sub("highlighter", { color: c })}
-            />
-          </SwatchGroup>
+          <QuickColors
+            quick={HIGHLIGHT_COLORS.slice(0, 4)}
+            value={tools.highlighter.color}
+            all={HIGHLIGHT_COLORS}
+            onChange={(c) => sub("highlighter", { color: c })}
+          />
           <ToolDivider />
           <Widths
             value={tools.highlighter.width}

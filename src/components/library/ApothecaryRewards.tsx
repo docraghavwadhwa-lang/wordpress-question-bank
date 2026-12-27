@@ -207,7 +207,7 @@ export function ApothecaryRewards({
       </section>
 
       {/* Vial shop */}
-      <section className="space-y-3">
+      <section id="vial-cabinet" className="scroll-mt-20 space-y-3">
         <div>
           <h3 className="font-display text-lg text-[#f3fbfb]">Vial cabinet</h3>
           <p className="text-xs text-[#f3fbfb]/60">

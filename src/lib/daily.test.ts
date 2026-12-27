@@ -26,3 +26,16 @@ describe("qotdKindOf", () => {
     expect(qotdKindOf("<b>Drug of choice</b> for absence seizures is:")).toBe("oneliner");
   });
 });
+
+describe("qotd style is decided by length alone", () => {
+  it("a short question with 'or' is a single liner", () => {
+    expect(qotdKindOf("Which is more common, direct or indirect inguinal hernia?")).toBe("oneliner");
+  });
+  it("a long question is a vignette even without case words", () => {
+    expect(
+      qotdKindOf(
+        "Regarding the mechanism of action, adverse effects, contraindications and monitoring requirements of amiodarone or dronedarone, which of the following statements is correct?",
+      ),
+    ).toBe("vignette");
+  });
+});

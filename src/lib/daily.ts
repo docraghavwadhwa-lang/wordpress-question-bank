@@ -47,12 +47,19 @@ function stemText(html: string) {
   return html.replace(/<[^>]*>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
 }
 
-const CASE_WORDS = /\b(\d+\s*-?\s*(year|yr|month|day|week)s?[- ]old|presents?|presented|presenting|complain(s|ed|ing)?|brought|admitted|history of|on examination|patient)\b/i;
+/** Questions at or above this many characters of text are clinical vignettes; shorter ones are single liners. */
+export const VIGNETTE_MIN_CHARS = 120;
 
-/** Clinical vignette = a case scenario; single liner = a short direct fact question. */
+/** Every question is exactly one of the two: the long ones are clinical vignettes, the short ones single liners. */
 export function qotdKindOf(stem: string): QotdKind {
-  const text = stemText(stem);
-  return text.length >= 160 || (text.length >= 90 && CASE_WORDS.test(text)) ? "vignette" : "oneliner";
+  return stemText(stem).length >= VIGNETTE_MIN_CHARS ? "vignette" : "oneliner";
+}
+/** Best stand-in when no question of the asked style is nearby: the longest for a vignette, the shortest for a single liner. */
+function closestToKind(rows: (Question | undefined)[], kind: QotdKind) {
+  const ok = rows.filter((r): r is Question => !!r && isWellFormedQuestion(r));
+  if (!ok.length) return undefined;
+  const len = (r: Question) => stemText(r.stem).length;
+  return ok.reduce((a, b) => (kind === "vignette" ? (len(b) > len(a) ? b : a) : len(b) < len(a) ? b : a));
 }
 
 export async function fetchQuestionOfDay(key: string, kind?: QotdKind): Promise<Question & { subject: string }> {
@@ -79,9 +86,19 @@ export async function fetchQuestionOfDay(key: string, kind?: QotdKind): Promise<
       return (data ?? []) as unknown as Question[];
     };
     // Start at today's pick and walk forward (wrapping) to the first cleanly imported question.
-    const end = n + window - 1;
-    const rows = end < total ? await read(n, end) : [...await read(n, total - 1), ...await read(0, end - total)];
-    const pick = rows.find(fits) ?? rows.find(isWellFormedQuestion);
+    const readWindow = async (from: number) => {
+      const end = from + window - 1;
+      return end < total ? read(from, end) : [...await read(from, total - 1), ...await read(0, end - total)];
+    };
+    let rows = await readWindow(n);
+    let pick = rows.find(fits);
+    // Asked for a style and none nearby: look further along (up to three windows) before settling.
+    for (let k = 1; !pick && kind && k < 3 && k * window < total; k++) {
+      const more = await readWindow((n + k * window) % total);
+      rows = [...rows, ...more];
+      pick = more.find(fits);
+    }
+    pick ??= kind ? closestToKind(rows, kind) : rows.find(isWellFormedQuestion);
     if (!pick) throw new Error("No question of the day available");
     return { ...pick, subject };
   } catch (e) {
@@ -93,7 +110,7 @@ export async function fetchQuestionOfDay(key: string, kind?: QotdKind): Promise<
     const rows = await offlineQuestionsByIds(tryIds);
     const byId = new Map((rows ?? []).map(r => [Number(r.id), r]));
     const tried = tryIds.map(id => byId.get(Number(id)));
-    const question = tried.find(fits) ?? tried.find(isWellFormedQuestion);
+    const question = tried.find(fits) ?? (kind ? closestToKind(tried, kind) : tried.find(isWellFormedQuestion));
     if (!question) throw new Error(OFFLINE_GUIDANCE);
     return { ...question, subject };
   }

@@ -1,4 +1,3 @@
-import { ForestFocusGoalCard } from "./ForestFocusGoalCard";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useLibraryTimer } from "@/contexts/LibraryTimerContext";
 import { SUBJECT_ORDER, subjectLabel } from "@/lib/subjects";
@@ -76,6 +75,17 @@ export function FocusTimerOverlay() {
   const [sessionTitle, setSessionTitle] = useState("");
   const [shareCardOpen, setShareCardOpen] = useState(false);
   const [view, setView] = useState<"focus" | "rack" | "rewards" | "together" | "friends">("focus");
+  // Tapping the vial in the focus ring opens Drops & badges straight at the vial cabinet.
+  const openCabinet = () => {
+    setView("rewards");
+    window.setTimeout(
+      () =>
+        document
+          .getElementById("vial-cabinet")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      120,
+    );
+  };
   const profileQ = useProfileQuery({
     queryKey: ["profile", user?.id],
     queryFn: () => (user ? fetchProfile(user.id) : Promise.resolve(null)),
@@ -414,12 +424,12 @@ export function FocusTimerOverlay() {
                   : "text-[#f3fbfb]/80 hover:translate-x-1 hover:bg-[#0e4547]",
               )}
             >
-              <Icon className="h-4 w-4" />
-              <span className="flex-1 text-left">{label}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left">{label}</span>
               {k === "rewards" && dropsQuery.data && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold",
                     view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]",
                   )}
                 >
@@ -429,7 +439,7 @@ export function FocusTimerOverlay() {
               {k === "rack" && sessionsQuery.data && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold",
                     view === k ? "bg-[#072a2b]/15" : "bg-[#0e4547] text-[#5fcfcb]",
                   )}
                 >
@@ -498,8 +508,6 @@ export function FocusTimerOverlay() {
           view !== "focus" && "hidden",
         )}
       >
-        {/* Prominent Forest-Style Focus Goal Hero Module */}
-        <ForestFocusGoalCard focusHrs={todayFocusHours} goalHrs={goalHours} hideButton={true} />
 
         {/* Timer container card */}
         <div className="rounded-3xl border border-[#0e4547] bg-[#072a2b] p-6 shadow-2xl flex flex-col items-center">
@@ -649,6 +657,13 @@ export function FocusTimerOverlay() {
 
             {/* Inner Alembic Flask & Time Display */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+              <button
+                type="button"
+                onClick={openCabinet}
+                aria-label="Open the vial cabinet"
+                title="Choose your vial"
+                className="pointer-events-auto rounded-full transition-transform duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5fcfcb]"
+              >
               <ApothecaryFlask
                 fillPercent={
                   timerState.isRunning
@@ -671,6 +686,7 @@ export function FocusTimerOverlay() {
                 skin={equipped}
                 goldCork={goldCork}
               />
+              </button>
 
               <div className="font-mono text-3xl font-bold tracking-tight text-[#f3fbfb] mt-1">
                 {timerState.isRunning
