@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Flag, Quote, Sparkles } from "lucide-react";
+import { Flag, Quote, Sparkles, Stethoscope, Zap } from "lucide-react";
 import { ReportQuestionDialog } from "./ReportQuestionDialog";
-import { fetchQuestionOfDay, quoteForDay, todayKey } from "@/lib/daily";
+import { fetchQuestionOfDay, quoteForDay, todayKey, type QotdKind } from "@/lib/daily";
 import { cn } from "@/lib/utils";
 import { QuestionHtml } from "./QuestionHtml";
 import { ListenButton } from "./ListenButton";
@@ -12,14 +12,27 @@ const LETTERS = "ABCDE";
 /** Question of the day — answered locally only; never recorded as an attempt. */
 export function QuestionOfTheDay() {
   const key = todayKey();
+  const [kind, setKind] = useState<QotdKind>(() => {
+    if (typeof localStorage === "undefined") return "vignette";
+    return localStorage.getItem("qb_qotd_kind") === "oneliner" ? "oneliner" : "vignette";
+  });
   const q = useQuery({
-    queryKey: ["qotd", key],
-    queryFn: () => fetchQuestionOfDay(key),
+    queryKey: ["qotd", key, kind],
+    queryFn: () => fetchQuestionOfDay(key, kind),
     staleTime: Infinity,
+    placeholderData: (prev) => prev,
   });
   const [chosen, setChosen] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
-  const store = `qb_qotd_${key}`;
+  const store = `qb_qotd_${key}_${kind}`;
+  function chooseKind(k: QotdKind) {
+    setKind(k);
+    try {
+      localStorage.setItem("qb_qotd_kind", k);
+    } catch {
+      /* ignore */
+    }
+  }
   useEffect(() => setChosen(localStorage.getItem(store)), [store]);
 
   function pick(L: string) {
@@ -28,7 +41,7 @@ export function QuestionOfTheDay() {
     localStorage.setItem(store, L);
   }
 
-  if (q.isLoading) return <div className="h-48 animate-pulse rounded-2xl border bg-card" />;
+  if (q.isLoading && !q.data) return <div className="h-48 animate-pulse rounded-2xl border bg-card" />;
   if (!q.data) return null;
   const d = q.data;
   const done = !!chosen;
@@ -50,11 +63,46 @@ export function QuestionOfTheDay() {
           {subject}
         </span>
       </div>
+      <div
+        role="tablist"
+        aria-label="Question style"
+        className="relative mt-4 inline-grid grid-cols-2 rounded-full border bg-secondary/70 p-1 text-xs font-semibold"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary shadow-md transition-transform duration-300 ease-out",
+            kind === "oneliner" && "translate-x-full",
+          )}
+        />
+        {(
+          [
+            ["vignette", "Clinical vignette", Stethoscope],
+            ["oneliner", "Single liner", Zap],
+          ] as const
+        ).map(([k, label, Icon]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={kind === k}
+            onClick={() => chooseKind(k)}
+            className={cn(
+              "relative z-10 flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 transition-colors duration-300",
+              kind === k ? "text-primary-foreground" : "text-primary hover:text-accent",
+            )}
+          >
+            <Icon className={cn("h-3.5 w-3.5 transition-transform duration-500", kind === k && "scale-110")} />
+            {label}
+          </button>
+        ))}
+      </div>
       <QuestionHtml
+        key={`${kind}-${d.id}`}
         html={d.stem}
         className="relative mt-4 text-lg leading-relaxed animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500 [animation-delay:120ms]"
       />
-      <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+      <div key={`opts-${kind}-${d.id}`} className={cn("mt-5 grid gap-2.5 sm:grid-cols-2", q.isFetching && "opacity-60 transition-opacity")}>
         {d.options.map((o, k) => {
           const L = LETTERS[k] ?? String(k);
           const right = done && d.answer === L;

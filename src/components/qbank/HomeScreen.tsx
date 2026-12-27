@@ -648,7 +648,7 @@ export function HomeScreen({ quizzes = false }: { quizzes?: boolean }) {
               <div>
                 {!isApp && (
                   <p className="sg-kicker mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-                    The question bank
+                    The quizzes
                   </p>
                 )}
                 <h1

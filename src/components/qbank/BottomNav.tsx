@@ -4,7 +4,7 @@ import { useFeatures } from "./FeatureGate";
 import { cn } from "@/lib/utils";
 import type { FeatureKey } from "@/lib/features";
 
-/** Persistent navigation bar across the app: Home | Q-Banks | Tests | Progress */
+/** Persistent navigation bar across the app: Home | Quizzes | Tests | Progress */
 export function BottomNav({ onHome }: { onHome?: (() => void) | undefined }) {
   const features = useFeatures();
   const { pathname, hash } = useLocation();

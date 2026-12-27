@@ -237,6 +237,20 @@ export function Editor({
       clearTransform,
     };
   };
+  /** The zoom at which the widest page exactly fills the width of the screen. */
+  const fitWidthZoom = () => {
+    const el = scroller.current;
+    const w = el?.clientWidth ?? 800;
+    const pw = Math.max(1, ...pagesRef.current.map((x) => x.w));
+    return Math.max(0.25, (w - (w < 768 ? 12 : 32)) / pw);
+  };
+  /** Pinch/trackpad zooms that end close to "fit width" or 100% click into place. */
+  const snapZoom = (z: number) => {
+    const fw = fitWidthZoom();
+    if (Math.abs(z / fw - 1) < 0.07) return fw;
+    if (Math.abs(z - 1) < 0.04) return 1;
+    return z;
+  };
   /** Zoom from the middle of the visible area (buttons and keyboard). */
   const zoomBy = (f: number) => {
     const el = scroller.current;
@@ -1077,7 +1091,7 @@ export function Editor({
       window.clearTimeout(w.t);
       w.t = window.setTimeout(() => {
         wz = null;
-        const nz = Math.max(0.25, Math.min(4, w.z * w.s));
+        const nz = snapZoom(Math.max(0.25, Math.min(4, w.z * w.s)));
         captureAnchor(w.x, w.y, w.x, w.y, true);
         if (Math.abs(nz - zoomRef.current) < 0.002) {
           anchor.current = null;
@@ -1101,7 +1115,7 @@ export function Editor({
       const p = pinch;
       pinch = null;
       const inner = content.current;
-      const nz = Math.max(0.25, Math.min(4, p.z * p.s));
+      const nz = snapZoom(Math.max(0.25, Math.min(4, p.z * p.s)));
       captureAnchor(p.sx, p.sy, p.mx, p.my, true);
       if (Math.abs(nz - zoomRef.current) < 0.002) {
         if (inner) {
@@ -1146,7 +1160,12 @@ export function Editor({
       e.preventDefault();
       pinch.mx = (f[0]!.clientX + f[1]!.clientX) / 2;
       pinch.my = (f[0]!.clientY + f[1]!.clientY) / 2;
-      const s = Math.max(0.25 / pinch.z, Math.min(4 / pinch.z, dist(f) / pinch.d));
+      const raw = dist(f) / pinch.d;
+      // Dead-zone: a two-finger scroll that barely changes the finger gap stays a pure pan,
+      // so the page doesn't wobble in and out while you move it.
+      const s = Math.abs(raw - 1) < 0.035 && Math.abs(pinch.s - 1) < 0.035
+        ? 1
+        : Math.max(0.25 / pinch.z, Math.min(4 / pinch.z, raw));
       pinch.s = s;
       const inner = content.current;
       if (inner)
@@ -1206,6 +1225,84 @@ export function Editor({
     el.scrollLeft += r.left + a.fx * r.width - a.tx;
     el.scrollTop += r.top + a.fy * r.height - a.ty;
   }, [zoom]);
+  // Sideways movement only exists when a page is wider than the screen. When every page fits,
+  // the column is locked horizontally so vertical reading never drifts left or right.
+  const [fitsX, setFitsX] = useState(true);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => {
+      const pw = Math.max(1, ...pagesRef.current.map((x) => x.w));
+      const pad = el.clientWidth < 768 ? 12 : 32;
+      const fits = pw * zoomRef.current + pad <= el.clientWidth + 1;
+      setFitsX(fits);
+      if (fits && el.scrollLeft !== 0) el.scrollLeft = 0;
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [zoom, loaded, pages.length]);
+  // Zoomed in: once a one-finger scroll shows its direction, the other axis is held still for
+  // the rest of that scroll (including its glide), like a native PDF reader.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || fitsX) return;
+    let start: { x: number; y: number; left: number; top: number } | null = null;
+    let lock: null | "x" | "y" = null;
+    let hold = { left: 0, top: 0 };
+    let release = 0;
+    const ts = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        start = null;
+        lock = null;
+        return;
+      }
+      const t = e.touches[0]!;
+      start = { x: t.clientX, y: t.clientY, left: el.scrollLeft, top: el.scrollTop };
+      lock = null;
+      window.clearTimeout(release);
+    };
+    const tm = (e: TouchEvent) => {
+      if (!start || lock || e.touches.length !== 1) return;
+      const t = e.touches[0]!;
+      const dx = Math.abs(t.clientX - start.x),
+        dy = Math.abs(t.clientY - start.y);
+      if (dx + dy < 10) return;
+      if (dy > dx * 1.8) lock = "y";
+      else if (dx > dy * 1.8) lock = "x";
+      else start = null; // a real diagonal pan: leave it free
+      hold = { left: start?.left ?? el.scrollLeft, top: start?.top ?? el.scrollTop };
+    };
+    const onScroll = () => {
+      if (!lock) return;
+      if (lock === "y" && el.scrollLeft !== hold.left) el.scrollLeft = hold.left;
+      if (lock === "x" && el.scrollTop !== hold.top) el.scrollTop = hold.top;
+      window.clearTimeout(release);
+      release = window.setTimeout(() => {
+        if (!start) lock = null;
+      }, 140);
+    };
+    const te = (e: TouchEvent) => {
+      if (e.touches.length) return;
+      start = null;
+      window.clearTimeout(release);
+      release = window.setTimeout(() => (lock = null), 140);
+    };
+    el.addEventListener("touchstart", ts, { passive: true });
+    el.addEventListener("touchmove", tm, { passive: true });
+    el.addEventListener("touchend", te, { passive: true });
+    el.addEventListener("touchcancel", te, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(release);
+      el.removeEventListener("touchstart", ts);
+      el.removeEventListener("touchmove", tm);
+      el.removeEventListener("touchend", te);
+      el.removeEventListener("touchcancel", te);
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [fitsX, loaded]);
   // Opening zoom: on phones show the whole first page; on larger screens fit its width.
   // Measured after the scroller exists (it isn't rendered while the notebook loads).
   const fittedOnOpen = useRef(false);
@@ -1223,8 +1320,8 @@ export function Editor({
     else setZoom(Math.min(1.25, Math.max(0.3, (w - 32) / pw)));
   }, [loaded]);
   const fitWidth = () => {
-    const w = scroller.current?.clientWidth ?? 800;
-    setZoom(Math.max(0.25, (w - (w < 768 ? 12 : 32)) / (curPage?.w ?? 794)));
+    setZoom(fitWidthZoom());
+    if (scroller.current) scroller.current.scrollLeft = 0;
   };
   const fitPage = () => {
     const el = scroller.current;
@@ -1838,6 +1935,7 @@ export function Editor({
           onPointerCancelCapture={() => setInking(false)}
           className={cn(
             "relative min-w-0 flex-1 overflow-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scroll-behavior:auto]",
+            fitsX && !presenting && "overflow-x-hidden [touch-action:pan-y]",
             presenting && "grid place-items-center",
           )}
         >

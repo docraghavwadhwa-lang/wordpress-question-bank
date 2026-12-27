@@ -439,6 +439,23 @@ export function ListenButton({ html, className }: { html: string; className?: st
           )}
         </span>
       </button>
+      <button
+        type="button"
+        onClick={toggle}
+        tabIndex={-1}
+        aria-hidden
+        className="listen-caption -ml-0.5 pr-1 text-[11px] font-semibold leading-none text-accent transition-colors hover:text-primary"
+      >
+        <span key={state} className="inline-block animate-in fade-in slide-in-from-left-1 duration-300">
+          {state === "loading"
+            ? "Preparing…"
+            : state === "playing"
+              ? "Playing"
+              : state === "paused"
+                ? "Paused"
+                : "Listen to explanation"}
+        </span>
+      </button>
       {active && (
         <span className="inline-flex items-center gap-0.5 animate-in fade-in slide-in-from-left-2 duration-200">
           {state === "playing" && (

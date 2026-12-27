@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QOTD_SUBJECTS, quoteForDay, subjectForDay } from "./daily";
+import { QOTD_SUBJECTS, qotdKindOf, quoteForDay, subjectForDay } from "./daily";
 
 describe("question of the day", () => {
   it("only uses Radiology, Medicine, OBG, Paediatrics and Psychiatry, all of them", () => {
@@ -11,5 +11,18 @@ describe("question of the day", () => {
     expect(subjectForDay("2026-10-26")).toBe(subjectForDay("2026-10-26"));
     const qs = new Set(Array.from({ length: 30 }, (_, i) => quoteForDay(`2026-11-${i}`)));
     expect(qs.size).toBeGreaterThan(20);
+  });
+});
+
+describe("qotdKindOf", () => {
+  it("treats a case scenario as a clinical vignette", () => {
+    expect(
+      qotdKindOf(
+        "A 45-year-old man presents with sudden onset chest pain radiating to the back and unequal pulses in both arms. What is the most likely diagnosis?",
+      ),
+    ).toBe("vignette");
+  });
+  it("treats a short direct question as a single liner", () => {
+    expect(qotdKindOf("<b>Drug of choice</b> for absence seizures is:")).toBe("oneliner");
   });
 });

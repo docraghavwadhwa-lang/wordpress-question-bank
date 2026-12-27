@@ -98,11 +98,13 @@ export function SubjectGrid({
             asChild
             variant="outline"
             size="icon"
-            className="shrink-0 rounded-full"
-            title="Elixir guide"
+            className="guide-info-btn relative shrink-0 overflow-visible rounded-full"
+            title="How to use Elixir"
           >
-            <Link to="/guide" aria-label="Elixir guide">
-              <Info className="h-5 w-5" />
+            <Link to="/guide" aria-label="How to use Elixir">
+              <span aria-hidden className="guide-info-ring" />
+              <span aria-hidden className="guide-info-ring guide-info-ring-2" />
+              <Info className="guide-info-icon relative h-5 w-5" />
             </Link>
           </Button>
         )}

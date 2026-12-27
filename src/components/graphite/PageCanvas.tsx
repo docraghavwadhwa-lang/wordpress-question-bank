@@ -131,6 +131,14 @@ export function PageCanvas(p: PageCanvasProps) {
     const ctx = c.getContext("2d")!;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
+    // Reset everything a previous tool may have left behind (the laser's glow, alpha,
+    // blend mode, dashes) so the next tool's live stroke is drawn clean.
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.setLineDash([]);
+    ctx.filter = "none";
     ctx.setTransform(res, 0, 0, res, 0, 0);
     return ctx;
   };
@@ -674,11 +682,27 @@ export function PageCanvas(p: PageCanvasProps) {
         ctx.beginPath();
         ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = "transparent";
         raf.current = requestAnimationFrame(tick);
-      } else raf.current = null;
+      } else {
+        raf.current = null;
+        if (over.current) octx();
+      }
     };
     raf.current = requestAnimationFrame(tick);
   }
+  // Leaving the laser wipes its trail at once, so it never bleeds into the next tool.
+  useEffect(() => {
+    if (p.tools.tool === "laser") return;
+    laser.current = [];
+    if (raf.current) {
+      cancelAnimationFrame(raf.current);
+      raf.current = null;
+    }
+    if (over.current && p.visible) octx();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.tools.tool]);
   useEffect(
     () => () => {
       if (raf.current) cancelAnimationFrame(raf.current);

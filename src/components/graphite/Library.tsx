@@ -234,7 +234,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
       createdAt: now,
       updatedAt: now,
       openedAt: now,
-      favorite: false,
+      favorite: view.kind === "favorites",
       trashedAt: null,
       pageCount: 1,
       defaults: { template: "ruled-narrow", paper: "#ffffff", ...PAGE_SIZES["A4 portrait"] },
@@ -498,38 +498,114 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
     setView({ kind: "folder", id });
   };
 
-  const newMenu = (trigger: React.ReactNode) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onClick={() => setCreating("notebook")}>
-          <NotebookPen /> Notebook
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void quickNote()}>
-          <Zap /> Quick note
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setCreating("flashcards")}>
-          <Layers /> Flashcard deck
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void newFolder(folderId)}>
-          <FolderPlus /> Folder
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => pdfIn.current?.click()}>
-          <FileText /> Import books
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => imgIn.current?.click()}>
-          <ImagePlus /> Import images / scans
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => backupIn.current?.click()}>
-          <Upload /> Open Graphite file
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void exportBackup(store)}>
-          <Download /> Back up all notes
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  // What makes sense to create from the section you're looking at.
+  const canCreateHere = view.kind !== "trash" && view.kind !== "search";
+  const scopedOptions = {
+    notes: view.kind !== "books",
+    folder: view.kind === "folder",
+    books: true,
+    tools: false,
+  };
+  const newMenu = (trigger: React.ReactNode, scoped = false) => {
+    const o = scoped ? scopedOptions : { notes: true, folder: true, books: true, tools: true };
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+        <DropdownMenuContent align={scoped ? "start" : "end"} className="w-56">
+          {scoped && (
+            <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Add to {title}
+            </p>
+          )}
+          {o.notes && (
+            <>
+              <DropdownMenuItem onClick={() => setCreating("notebook")}>
+                <NotebookPen /> Notebook
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void quickNote()}>
+                <Zap /> Quick note
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setCreating("flashcards")}>
+                <Layers /> Flashcard deck
+              </DropdownMenuItem>
+            </>
+          )}
+          {o.folder && (
+            <DropdownMenuItem onClick={() => void newFolder(folderId)}>
+              <FolderPlus /> {folderId ? "Folder inside" : "Folder"}
+            </DropdownMenuItem>
+          )}
+          {o.notes && o.books && <DropdownMenuSeparator />}
+          {o.books && (
+            <>
+              <DropdownMenuItem onClick={() => pdfIn.current?.click()}>
+                <FileText /> Import books
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => imgIn.current?.click()}>
+                <ImagePlus /> Import images / scans
+              </DropdownMenuItem>
+            </>
+          )}
+          {o.tools && (
+            <>
+              <DropdownMenuItem onClick={() => backupIn.current?.click()}>
+                <Upload /> Open Graphite file
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void exportBackup(store)}>
+                <Download /> Back up all notes
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+  /** "+" tile that sits inside the current section, first in its grid or list. */
+  const newTile = (big = false) =>
+    newMenu(
+      <button
+        aria-label={`Add to ${title}`}
+        className={cn(
+          "graphite-new-tile group text-left animate-in fade-in zoom-in-95 fill-mode-both duration-300",
+          big
+            ? "mx-auto flex w-full max-w-xs flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-accent/40 bg-accent/5 px-6 py-10 text-center transition-colors hover:border-accent hover:bg-accent/10"
+            : grid
+              ? "block w-full"
+              : "flex w-full items-center gap-3 py-2.5",
+        )}
+      >
+        <span
+          className={cn(
+            "grid place-items-center border-2 border-dashed border-accent/45 text-accent transition-all duration-300 group-hover:border-accent group-hover:bg-accent/10 group-active:scale-95",
+            big
+              ? "h-16 w-16 rounded-full border-solid bg-gradient-to-br from-[#0b3a3c] to-[#178C8E] text-white shadow-xl shadow-[#178C8E]/30"
+              : grid
+                ? "aspect-[3/4] w-full rounded-xl bg-accent/[0.04]"
+                : "h-11 w-11 shrink-0 rounded-xl",
+          )}
+        >
+          <Plus
+            className={cn(
+              "graphite-new-plus transition-transform duration-300 group-hover:rotate-90",
+              big ? "h-8 w-8" : grid ? "h-9 w-9" : "h-5 w-5",
+            )}
+          />
+        </span>
+        {big ? (
+          <span>
+            <span className="block font-semibold text-primary">Nothing here yet</span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Tap + to add {view.kind === "books" ? "a book or scans" : "a notebook, note, deck or book"}
+            </span>
+          </span>
+        ) : (
+          <span className={cn("block font-semibold text-accent", grid ? "mt-2 text-sm" : "text-sm")}>
+            New
+          </span>
+        )}
+      </button>,
+      true,
+    );
 
   const folderRow = (f: Folder, depth: number): React.ReactNode => {
     const kids = liveFolders
@@ -799,7 +875,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
             ))}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-4 sm:px-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-4 sm:px-5">
             <div
               key={`${view.kind}-${folderId}`}
               className="mb-4 flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-300"
@@ -845,13 +921,13 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                   onDeck={() => setCreating("flashcards")}
                 />
               ) : (
-                <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground animate-in fade-in duration-300">
-                  {view.kind === "trash"
-                    ? "Trash is empty."
-                    : view.kind === "search"
-                      ? "Nothing matches."
-                      : "Nothing here yet."}
-                </p>
+                canCreateHere ? (
+                  <div className="py-6">{newTile(true)}</div>
+                ) : (
+                  <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground animate-in fade-in duration-300">
+                    {view.kind === "trash" ? "Trash is empty." : "Nothing matches."}
+                  </p>
+                )
               ))}
 
             {items.folders.length > 0 && (
@@ -979,7 +1055,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
               </div>
             ))}
             </div>
-            {items.notebooks.length > 0 && (
+            {(items.notebooks.length > 0 || (canCreateHere && items.folders.length > 0)) && (
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Notebooks
               </p>
@@ -991,6 +1067,7 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
                   : "divide-y"
               }
             >
+            {canCreateHere && (items.notebooks.length > 0 || items.folders.length > 0) && newTile()}
             {items.notebooks.map((nb, i) => (
               <NotebookTile
                 key={nb.id}
@@ -1026,14 +1103,6 @@ export function Library({ store, onOpen }: { store: Store; onOpen: (nb: Notebook
             </div>
           </div>
 
-          {newMenu(
-            <button
-              aria-label="New"
-              className="absolute bottom-5 right-5 z-10 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#0b3a3c] to-[#178C8E] text-white shadow-xl shadow-[#178C8E]/40 transition-transform duration-200 animate-in zoom-in-50 hover:scale-105 active:scale-90"
-            >
-              <Plus className="h-6 w-6" />
-            </button>,
-          )}
         </section>
       </div>
 

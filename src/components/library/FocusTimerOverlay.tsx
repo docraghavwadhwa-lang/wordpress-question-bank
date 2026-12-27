@@ -70,6 +70,8 @@ export function FocusTimerOverlay() {
     timerState.subject || SUBJECT_ORDER[0],
   );
   const [setupModalOpen, setSetupModalOpen] = useState(false);
+  // "No fixed time": an open-ended stopwatch session that simply records how long you study
+  const [openEnded, setOpenEnded] = useState(timerState.mode === "stopwatch");
   const [sessionGoal, setSessionGoal] = useState("");
   const [sessionTitle, setSessionTitle] = useState("");
   const [shareCardOpen, setShareCardOpen] = useState(false);
@@ -105,6 +107,7 @@ export function FocusTimerOverlay() {
   const updateRingFromAngle = useCallback(
     (clientX: number, clientY: number) => {
       if (!ringRef.current || timerState.isRunning) return;
+      setOpenEnded(false);
       const rect = ringRef.current.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
@@ -237,7 +240,9 @@ export function FocusTimerOverlay() {
     ? isPomodoro
       ? Math.min(1, Math.max(0, timerState.elapsedSeconds / Math.max(1, timerState.targetSeconds)))
       : Math.min(1, Math.max(0, (timerState.elapsedSeconds % 3600) / 3600))
-    : Math.min(1, Math.max(0, (ringMinutes - 15) / (180 - 15)));
+    : openEnded
+      ? 0
+      : Math.min(1, Math.max(0, (ringMinutes - 15) / (180 - 15)));
 
   const strokeDashoffset = ringCircumference * (1 - strokeFrac);
 
@@ -251,7 +256,7 @@ export function FocusTimerOverlay() {
   const handleConfirmStart = async () => {
     setSetupModalOpen(false);
     await startTimer({
-      mode: "pomodoro",
+      mode: openEnded ? "stopwatch" : "pomodoro",
       subject: selectedSubject,
       sessionTitle: sessionTitle.trim(),
       intentNote: sessionGoal.trim(),
@@ -647,12 +652,15 @@ export function FocusTimerOverlay() {
               <ApothecaryFlask
                 fillPercent={
                   timerState.isRunning
-                    ? Math.min(
-                        100,
-                        Math.floor(
-                          (timerState.elapsedSeconds / Math.max(1, timerState.targetSeconds)) * 100,
-                        ),
-                      )
+                    ? isPomodoro
+                      ? Math.min(
+                          100,
+                          Math.floor(
+                            (timerState.elapsedSeconds / Math.max(1, timerState.targetSeconds)) *
+                              100,
+                          ),
+                        )
+                      : Math.min(100, 15 + Math.floor((timerState.elapsedSeconds / 3600) * 85))
                     : 15
                 }
                 durationMinutes={currentDurationMinutes}
@@ -665,8 +673,17 @@ export function FocusTimerOverlay() {
               />
 
               <div className="font-mono text-3xl font-bold tracking-tight text-[#f3fbfb] mt-1">
-                {timerState.isRunning ? formatFocusDuration(displaySeconds) : `${ringMinutes}m`}
+                {timerState.isRunning
+                  ? formatFocusDuration(displaySeconds)
+                  : openEnded
+                    ? "∞"
+                    : `${ringMinutes}m`}
               </div>
+              {(timerState.isRunning ? !isPomodoro : openEnded) && (
+                <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#f3fbfb]/55">
+                  {timerState.isRunning ? "Recording" : "No fixed time"}
+                </div>
+              )}
 
               <div className="text-[11px] font-semibold text-[#5fcfcb] uppercase tracking-wider mt-0.5 max-w-[140px] truncate">
                 {subjectLabel(selectedSubject)}
@@ -682,11 +699,12 @@ export function FocusTimerOverlay() {
                   key={dur}
                   type="button"
                   onClick={() => {
+                    setOpenEnded(false);
                     setRingMinutes(dur);
                     setTargetMinutes(dur);
                   }}
                   className={`h-7 px-2.5 rounded-full text-xs font-semibold transition-all ${
-                    ringMinutes === dur
+                    !openEnded && ringMinutes === dur
                       ? "bg-[#5fcfcb] text-[#072a2b] font-bold shadow-md scale-105"
                       : "bg-[#0e4547] text-[#f3fbfb]/80 hover:bg-[#127a7c] hover:text-[#f3fbfb]"
                   }`}
@@ -695,6 +713,35 @@ export function FocusTimerOverlay() {
                 </button>
               ))}
             </div>
+          )}
+
+          {/* No fixed time: open-ended session that just records how long you study */}
+          {!timerState.isRunning && (
+            <button
+              type="button"
+              aria-pressed={openEnded}
+              onClick={() => setOpenEnded((v) => !v)}
+              className={cn(
+                "group mt-3 flex h-9 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-all duration-300 active:scale-95",
+                openEnded
+                  ? "border-[#5fcfcb] bg-[#5fcfcb] text-[#072a2b] shadow-lg shadow-[#5fcfcb]/25"
+                  : "border-[#5fcfcb]/40 bg-transparent text-[#5fcfcb] hover:border-[#5fcfcb] hover:bg-[#5fcfcb]/10",
+              )}
+            >
+              <Timer
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-500",
+                  openEnded ? "rotate-[360deg]" : "group-hover:rotate-12",
+                )}
+              />
+              No fixed time
+              {openEnded && <Check className="h-3.5 w-3.5 animate-in zoom-in" />}
+            </button>
+          )}
+          {!timerState.isRunning && openEnded && (
+            <p className="mt-2 text-center text-[11px] text-[#f3fbfb]/55 animate-in fade-in">
+              The clock just records your study time. Stop whenever you're done.
+            </p>
           )}
 
           {/* Subject picker */}
@@ -755,7 +802,8 @@ export function FocusTimerOverlay() {
                 onClick={() => setSetupModalOpen(true)}
                 className="w-full bg-[#5fcfcb] text-[#072a2b] font-bold text-sm hover:bg-[#5fcfcb]/90 shadow-xl gap-2"
               >
-                <Play className="h-4 w-4 fill-[#072a2b]" /> Start {ringMinutes}m Focus Session
+                <Play className="h-4 w-4 fill-[#072a2b]" />{" "}
+                {openEnded ? "Start open session" : `Start ${ringMinutes}m Focus Session`}
               </Button>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
@@ -786,8 +834,21 @@ export function FocusTimerOverlay() {
                 >
                   {isWithinGracePeriod ? "Cancel" : "Give up"}
                 </Button>
+                {!isPomodoro && (
+                  <Button
+                    size="default"
+                    onClick={() => void completeSession()}
+                    disabled={timerState.elapsedSeconds < 10}
+                    className="col-span-2 gap-1.5 bg-[#5fcfcb] text-xs font-bold text-[#072a2b] hover:bg-[#5fcfcb]/90"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Finish &amp; seal ·{" "}
+                    {formatFocusDuration(timerState.elapsedSeconds)}
+                  </Button>
+                )}
                 <p className="col-span-2 mt-1 text-center text-[11px] text-[#f3fbfb]/55">
-                  Your vial seals itself when the timer ends. Giving up cracks it.
+                  {isPomodoro
+                    ? "Your vial seals itself when the timer ends. Giving up cracks it."
+                    : "No fixed time — tap Finish & seal when you're done. Giving up cracks it."}
                 </p>
               </div>
             )}
@@ -832,7 +893,7 @@ export function FocusTimerOverlay() {
               onClick={handleConfirmStart}
               className="w-full bg-[#5fcfcb] text-[#072a2b] font-bold text-xs hover:bg-[#5fcfcb]/90 shadow-lg mt-2"
             >
-              Begin {ringMinutes}m Session
+              {openEnded ? "Begin open session" : `Begin ${ringMinutes}m Session`}
             </Button>
           </div>
         </DialogContent>

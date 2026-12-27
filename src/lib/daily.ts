@@ -4,9 +4,6 @@ import quotes from "./quotes.json";
 import type { Question } from "./qbank";
 import { isWellFormedQuestion } from "./question-quality";
 
-/** How many neighbouring questions to try when today's pick was imported badly. */
-const QOTD_WINDOW = 30;
-
 /** Local calendar date as YYYY-MM-DD. */
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -43,8 +40,26 @@ export function quoteForDay(key: string): string {
   return list[hash(key + "quote") % list.length] ?? "";
 }
 
-export async function fetchQuestionOfDay(key: string): Promise<Question & { subject: string }> {
+export type QotdKind = "vignette" | "oneliner";
+
+/** Plain text of a question stem (HTML tags and entities removed). */
+function stemText(html: string) {
+  return html.replace(/<[^>]*>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+const CASE_WORDS = /\b(\d+\s*-?\s*(year|yr|month|day|week)s?[- ]old|presents?|presented|presenting|complain(s|ed|ing)?|brought|admitted|history of|on examination|patient)\b/i;
+
+/** Clinical vignette = a case scenario; single liner = a short direct fact question. */
+export function qotdKindOf(stem: string): QotdKind {
+  const text = stemText(stem);
+  return text.length >= 160 || (text.length >= 90 && CASE_WORDS.test(text)) ? "vignette" : "oneliner";
+}
+
+export async function fetchQuestionOfDay(key: string, kind?: QotdKind): Promise<Question & { subject: string }> {
   const subject = subjectForDay(key);
+  // How many neighbouring questions to try (for a bad import or the requested style).
+  const QOTD_WINDOW = kind ? 120 : 30;
+  const fits = (r: Question | undefined) => !!r && isWellFormedQuestion(r) && (!kind || qotdKindOf(r.stem) === kind);
   try {
     if (isOffline()) throw new Error(OFFLINE_GUIDANCE);
     const { count, error } = await networkRead(supabase.from("questions").select("id", { count: "exact", head: true }).eq("subject", subject).eq("is_free", true));
@@ -66,7 +81,7 @@ export async function fetchQuestionOfDay(key: string): Promise<Question & { subj
     // Start at today's pick and walk forward (wrapping) to the first cleanly imported question.
     const end = n + window - 1;
     const rows = end < total ? await read(n, end) : [...await read(n, total - 1), ...await read(0, end - total)];
-    const pick = rows.find(isWellFormedQuestion);
+    const pick = rows.find(fits) ?? rows.find(isWellFormedQuestion);
     if (!pick) throw new Error("No question of the day available");
     return { ...pick, subject };
   } catch (e) {
@@ -77,7 +92,8 @@ export async function fetchQuestionOfDay(key: string): Promise<Question & { subj
     const tryIds = Array.from({ length: window }, (_, k) => ids[(start + k) % ids.length]).filter((id): id is number => id !== undefined);
     const rows = await offlineQuestionsByIds(tryIds);
     const byId = new Map((rows ?? []).map(r => [Number(r.id), r]));
-    const question = tryIds.map(id => byId.get(Number(id))).find(isWellFormedQuestion);
+    const tried = tryIds.map(id => byId.get(Number(id)));
+    const question = tried.find(fits) ?? tried.find(isWellFormedQuestion);
     if (!question) throw new Error(OFFLINE_GUIDANCE);
     return { ...question, subject };
   }

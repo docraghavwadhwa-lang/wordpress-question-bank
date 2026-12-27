@@ -735,3 +735,22 @@ html.content-protected img { -webkit-user-drag: none; }
   animation: graphite-shimmer 1.3s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .graphite-page-loading { animation: none; } }
+
+/* "How to use Elixir" info button: gentle breathing rings + a periodic nod */
+.guide-info-btn { isolation: isolate; transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+.guide-info-btn:hover { transform: translateY(-1px) scale(1.06); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--accent) 55%, transparent); }
+.guide-info-btn:active { transform: scale(.92); }
+.guide-info-ring { position: absolute; inset: -1px; border-radius: 9999px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); z-index: -1; pointer-events: none; animation: guide-info-ring 2.8s cubic-bezier(.2,.7,.3,1) infinite; }
+.guide-info-ring-2 { animation-delay: 1.4s; }
+.guide-info-icon { color: var(--accent); transform-origin: 50% 60%; animation: guide-info-nod 4.2s ease-in-out infinite; }
+.guide-info-btn:hover .guide-info-icon { animation: guide-info-spin .7s cubic-bezier(.2,.8,.2,1); }
+@keyframes guide-info-ring { 0% { transform: scale(1); opacity: .75; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes guide-info-nod { 0%, 70%, 100% { transform: rotate(0) scale(1); } 76% { transform: rotate(-14deg) scale(1.12); } 82% { transform: rotate(10deg) scale(1.12); } 88% { transform: rotate(-4deg) scale(1.04); } }
+@keyframes guide-info-spin { from { transform: rotate(0) scale(1); } 60% { transform: rotate(320deg) scale(1.18); } to { transform: rotate(360deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .guide-info-ring, .guide-info-icon { animation: none !important; } .guide-info-ring { opacity: 0; } }
+
+/* Graphite: "+" tile inside each section */
+.graphite-new-tile .graphite-new-plus { animation: graphite-plus-breathe 3.2s ease-in-out infinite; }
+.graphite-new-tile:hover .graphite-new-plus { animation: none; }
+@keyframes graphite-plus-breathe { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.12); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .graphite-new-tile .graphite-new-plus { animation: none; } }
